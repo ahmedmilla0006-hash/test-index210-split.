@@ -30,3 +30,28 @@
   background:#f59e0b;
   border:1px solid #d97706;
 }
+
+
+/* === راحة العين: ورق أهدأ وخلفية أقل وهجاً === */
+/* دفء خفيف جداً لصورة الصفحة دون تغيير الرسم أو مواضع الكلمات. */
+body:not(.night-mode) .page{
+  filter:brightness(.97) sepia(.055) contrast(1.04);
+}
+
+/* لون عاجي هادئ للمساحة المحيطة بالمصحف في الوضع النهاري. */
+body:not(.night-mode) .reader{
+  background:#f2eee5 !important;
+}
+
+/* خفض وهج الخلفية المتحركة مع إبقاء صورتها وتأثيرها العام. */
+body.interface-new{
+  background-image:
+    linear-gradient(rgba(3,10,16,.46), rgba(3,10,16,.64)),
+    url("https://storage.radiosarajevo.ba/image/795011/1180x732/dzamija-u-medini-3juni24-aa-6.jpg") !important;
+}
+body.interface-new .app::before{
+  opacity:.58 !important;
+}
+body.interface-new .app::after{
+  opacity:.32 !important;
+}
