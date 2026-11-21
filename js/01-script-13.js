@@ -1169,6 +1169,8 @@ function onLongPressAyah(clientX, clientY){
         const s = Number(item._surah || item.surah || (typeof timingSurahLoaded !== "undefined" ? timingSurahLoaded : 0) || (typeof currentAudioSurah !== "undefined" ? currentAudioSurah : 0) || (typeof getSurahNumberForPage === "function" ? getSurahNumberForPage(currentPage) : 1));
         window.__lastTafsirRef = { surah: s || 1, ayah: Number(item.ayah) || 1 };
       }catch(e){}
+      /* عند بدء التلاوة من آية، أبقِ واجهة القراءة مخفية؛ الضغط القصير على الصفحة يعيد إظهارها أو إخفاءها. */
+      if(typeof setReadingUIHidden === "function") setReadingUIHidden(true);
       seekToAyahItem(item, {autoPlay:true});
       try{
         if(navigator.vibrate) navigator.vibrate(18);
