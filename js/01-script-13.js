@@ -3487,12 +3487,10 @@ function setAudioLoading(on){
       playButton.textContent = "";
       playButton.classList.add("is-loading");
       playButton.setAttribute("aria-busy", "true");
-      /* أظهر الواجهة أثناء التحميل ولا تُخفِها */
+      /* لا تُظهر المشغّل تلقائياً إذا كان مخفياً؛ أوقف مؤقت الإخفاء فقط عندما تكون الواجهة ظاهرة. */
       try{
-        if(typeof setReadingUIHidden === "function" && readingUIHidden){
-          setReadingUIHidden(false);
-        }else{
-          if(typeof clearReadingUIAutoHide === "function") clearReadingUIAutoHide();
+        if(!readingUIHidden && typeof clearReadingUIAutoHide === "function"){
+          clearReadingUIAutoHide();
         }
       }catch(e){}
     }else{
