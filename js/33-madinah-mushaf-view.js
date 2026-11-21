@@ -243,17 +243,13 @@
   }
 
   /* واجهة ربط يستخدمها مشغّل آية الأصلي؛ لا ننشئ مشغلاً بديلاً. */
+  /* لا نعترض على مشغل آية: لا نبدّل مصدر الصوت ولا نتدخل في انتقال السور والآيات.
+     سيُفعّل ربط الكلمات فقط بعد توفير توقيتات مطابقة لتسجيلات آية نفسها. */
   window.__ayaMadinahAudioBridge={
-    isEnabled:()=>enabled,
-    changeReader:({surah,ayah,play})=>switchToSurah(surah,{readerKey:readerKeyNow(),ayah,play}),
-    updateSource:({surah,ayah,play,keepPosition})=>{
-      const target=Number(surah)||activeSurah();
-      if(target===wordSurah&&wordReaderKey===readerKeyNow()&&wordTimings.length&&!ayah){
-        return Promise.resolve(true);
-      }
-      return switchToSurah(target,{readerKey:readerKeyNow(),ayah:ayah||null,play:!!play});
-    },
-    getCurrentAyah:currentAyah,
+    isEnabled:()=>false,
+    changeReader:()=>Promise.resolve(false),
+    updateSource:()=>Promise.resolve(false),
+    getCurrentAyah:()=>null,
     setStatus:setPlayerStatus
   };
 
@@ -268,8 +264,12 @@
     button.textContent=enabled?"العودة للمصحف الحالي":"مصحف المدينة";
     localStorage.setItem("ayaMadinahMushaf",enabled?"1":"0");
     status.textContent="";
-    if(enabled){ originalAudioUrl=String(audioEl&& (audioEl.currentSrc||audioEl.src)||""); renderPage(currentPageNumber()); loadWordRecitation(true); }
-    else { restoreOriginalRecitation(); host.replaceChildren(); }
+    if(enabled){
+      renderPage(currentPageNumber());
+      setPlayerStatus("تم عرض مصحف المدينة؛ صوت آية الأصلي محفوظ. مزامنة الكلمات قيد التجهيز.");
+    } else {
+      host.replaceChildren();
+    }
   }
   async function getSvg(pageNo){
     if(cache.has(pageNo)) return cache.get(pageNo);
@@ -353,7 +353,6 @@
   const observer=new MutationObserver(()=>{
     if(enabled){
       renderPage(currentPageNumber());
-      if(wordSurah&&activeSurah()!==wordSurah) loadWordRecitation(true);
     }
   });
   observer.observe(pageImage,{attributes:true,attributeFilter:["src"]});
