@@ -429,12 +429,6 @@ jobs:
                       count=1,
                   )
 
-          if "android:usesCleartextTraffic" not in text:
-              text = text.replace(
-                  "<application",
-                  '<application android:usesCleartextTraffic="true"',
-                  1,
-              )
 
 
           manifest.write_text(text, encoding="utf-8")
