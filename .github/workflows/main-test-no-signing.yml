@@ -370,12 +370,6 @@ jobs:
                       count=1,
                   )
 
-          if "android:usesCleartextTraffic" not in text:
-              text = text.replace(
-                  "<application",
-                  '<application android:usesCleartextTraffic="true"',
-                  1,
-              )
 
           if "androidx.core.content.FileProvider" not in text:
               provider_xml = """
