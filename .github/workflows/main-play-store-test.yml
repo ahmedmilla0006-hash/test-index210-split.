@@ -1,4 +1,4 @@
-name: Build Aya Android — Google Play (separate)
+name: Build آية Android — Release
 
 on:
   workflow_dispatch:
@@ -55,28 +55,12 @@ jobs:
         working-directory: android-app
         run: npx cap add android
 
-      - name: Set separate experimental application ID
+      - name: Verify standard Aya application ID
         run: |
-          python3 << 'PY'
-          from pathlib import Path
-          import re
-
-          gradle = Path("android-app/android/app/build.gradle")
-          if not gradle.exists():
-              gradle = Path("android-app/android/app/build.gradle.kts")
-          if not gradle.exists():
-              raise SystemExit("ERROR: Android app Gradle file not found")
-
-          text = gradle.read_text(encoding="utf-8")
-          pattern = r"(applicationId\s+)(['\"])(com\.aya\.alquran)(['\"])"
-          updated, count = re.subn(pattern, r"\1\2com.aya.alquran.test\4", text, count=1)
-          if count != 1:
-              raise SystemExit("ERROR: Could not safely set applicationId to com.aya.alquran.test")
-          gradle.write_text(updated, encoding="utf-8")
-          if "applicationId 'com.aya.alquran.test'" not in updated and 'applicationId "com.aya.alquran.test"' not in updated and 'applicationId("com.aya.alquran.test")' not in updated:
-              raise SystemExit("ERROR: Experimental application ID verification failed")
-          print("Experimental application ID configured: com.aya.alquran.test")
-          PY
+          set -e
+          grep -q 'applicationId.*com.aya.alquran' android-app/android/app/build.gradle || \
+            grep -q 'applicationId.*com.aya.alquran' android-app/android/app/build.gradle.kts
+          echo "Verified standard application ID: com.aya.alquran"
 
       - name: Install Pillow
         run: |
@@ -1046,7 +1030,7 @@ jobs:
           import os
 
           version = os.environ["VERSION_NAME"]
-          display_version = version + " – تجريبي"
+          display_version = version
           roots = [
               Path("android-app/www"),
               Path("android-app/android/app/src/main/assets/public"),
@@ -1086,7 +1070,7 @@ jobs:
 
           index = packaged / "index.html"
           if not index.exists() or display_version not in index.read_text(encoding="utf-8"):
-              raise SystemExit("ERROR: experimental display version not found in packaged index.html")
+              raise SystemExit("ERROR: standard display version not found in packaged index.html")
 
           print(f"Injected display version {display_version}; changed files: {changed}")
           print("Verified no raw version placeholder remains in packaged web assets.")
@@ -1097,7 +1081,7 @@ jobs:
           fi
           echo "Verified: packaged assets have no in-app updater."
 
-      - name: Set experimental Android display name after sync
+      - name: Set Android app display name after sync
         run: |
           python3 <<'PY_APP_NAME'
           from pathlib import Path
@@ -1115,7 +1099,7 @@ jobs:
               content = strings.read_text(encoding="utf-8")
               updated, count = re.subn(
                   r'(<string\s+name=["\'](?:app_name|title_activity_main)["\']\s*>).*?(</string>)',
-                  r'\1آية تجريبي\2',
+                  r'\1آية\2',
                   content,
                   flags=re.DOTALL,
               )
@@ -1127,14 +1111,14 @@ jobs:
           xml = manifest.read_text(encoding="utf-8")
           updated, count = re.subn(
               r'(<application\b[^>]*\bandroid:label=)["\'][^"\']*["\']',
-              r'\1"آية تجريبي"',
+              r'\1"آية"',
               xml,
               count=1,
           )
           if count == 0:
               updated, count = re.subn(
                   r'<application\b',
-                  '<application android:label="آية تجريبي"',
+                  '<application android:label="آية"',
                   xml,
                   count=1,
               )
@@ -1143,9 +1127,9 @@ jobs:
           manifest.write_text(updated, encoding="utf-8")
 
           final_xml = manifest.read_text(encoding="utf-8")
-          if 'android:label="آية تجريبي"' not in final_xml:
+          if 'android:label="آية"' not in final_xml:
               raise SystemExit("ERROR: Launcher label verification failed")
-          print(f"Verified launcher label: آية تجريبي; localized string entries updated: {found}")
+          print(f"Verified launcher label: آية; localized string entries updated: {found}")
           PY_APP_NAME
 
       - name: Build signed release APK
@@ -1187,7 +1171,7 @@ jobs:
 
           # Give the downloadable APK a clear, user-friendly filename.
           APK_DIR=$(dirname "$APK")
-          APK_NAMED="$APK_DIR/Aya-Test-${{ steps.ver.outputs.versionName }}.apk"
+          APK_NAMED="$APK_DIR/Aya-${{ steps.ver.outputs.versionName }}.apk"
           cp "$APK" "$APK_NAMED"
           echo "APK: $APK_NAMED"
           echo "AAB: $AAB"
@@ -1212,13 +1196,13 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: aya-play-store-apk-${{ steps.ver.outputs.versionName }}
-          path: android-app/android/app/build/outputs/apk/release/Aya-Test-*.apk
+          name: aya-release-apk-${{ steps.ver.outputs.versionName }}
+          path: android-app/android/app/build/outputs/apk/release/Aya-*.apk
           if-no-files-found: error
 
-      - name: Upload AAB (Google Play)
+      - name: Upload AAB (Release)
         uses: actions/upload-artifact@v4
         with:
-          name: aya-play-store-aab-${{ steps.ver.outputs.versionName }}
+          name: aya-release-aab-${{ steps.ver.outputs.versionName }}
           path: android-app/android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
