@@ -1174,7 +1174,12 @@ jobs:
           APK_NAMED="$APK_DIR/Aya-${{ steps.ver.outputs.versionName }}.apk"
           cp "$APK" "$APK_NAMED"
           echo "APK: $APK_NAMED"
-          echo "AAB: $AAB"
+
+          # Give the Google Play bundle the same versioned filename format.
+          AAB_DIR=$(dirname "$AAB")
+          AAB_NAMED="$AAB_DIR/Aya-${{ steps.ver.outputs.versionName }}.aab"
+          cp "$AAB" "$AAB_NAMED"
+          echo "AAB: $AAB_NAMED"
 
           AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt -o -name aapt2 | head -n 1)
           if [ -z "$AAPT" ]; then
@@ -1204,5 +1209,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: aya-release-aab-${{ steps.ver.outputs.versionName }}
-          path: android-app/android/app/build/outputs/bundle/release/*.aab
+          path: android-app/android/app/build/outputs/bundle/release/Aya-*.aab
           if-no-files-found: error
