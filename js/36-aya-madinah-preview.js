@@ -68,6 +68,7 @@
           imported.querySelectorAll('.ayahPolygon.active').forEach(x=>x.classList.remove('active'));
           poly.classList.add('active');
           activeAyah={surah:poly.getAttribute('surah'),ayah:poly.getAttribute('ayah')};
+          renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
 
           // استخدم توقيت القارئ المحدد في مشغل آية لتشغيل الآية نفسها.
           const surahNumber=Number(activeAyah.surah);
@@ -97,10 +98,7 @@
         });
       });
       layer.replaceChildren(imported);
-      if(activeAyah){
-        const same=imported.querySelector('.ayahPolygon[surah="'+activeAyah.surah+'"][ayah="'+activeAyah.ayah+'"]');
-        if(same) same.classList.add('active');
-      }
+      if(activeAyah) renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
       syncMadinahAyah();
     }catch(error){
       if(token===requestId) {
@@ -112,25 +110,58 @@
       }
     }
   }
-  // تلوين الآية الحالية تلقائياً وفق توقيت التلاوة، مثل المصحف العادي.
-  function syncMadinahAyah(){
+  // تلوين حروف الآية نفسها: ننسخ مسارات خط الصفحة ونقصّ النسخة
+  // على حدود الآية الحالية، بدلاً من وضع خلفية ملونة فوقها.
+  function renderMadinahAyahText(surahValue,ayahValue){
     if(!enabled) return;
     const svg=layer.querySelector('svg');
+    if(!svg) return;
+    const surah=Number(surahValue), ayah=Number(ayahValue);
+    const polygon=svg.querySelector('.ayahPolygon[surah="'+surah+'"][ayah="'+ayah+'"]');
+    const pageDrawing=Array.from(svg.children).find(node=>node.localName==='g');
+    if(!polygon||!pageDrawing) return;
+    const overlayId='ayaMadinahColoredGlyphs';
+    const previous=svg.querySelector('#'+overlayId);
+    if(previous) previous.remove();
+    let defs=svg.querySelector(':scope > defs');
+    if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');svg.insertBefore(defs,svg.firstChild);}
+    let clip=defs.querySelector('#ayaMadinahAyahClip');
+    if(clip) clip.remove();
+    clip=document.createElementNS('http://www.w3.org/2000/svg','clipPath');
+    clip.setAttribute('id','ayaMadinahAyahClip');
+    clip.setAttribute('clipPathUnits','userSpaceOnUse');
+    const clipShape=document.createElementNS('http://www.w3.org/2000/svg','path');
+    clipShape.setAttribute('d',polygon.getAttribute('d')||'');
+    clip.appendChild(clipShape);
+    defs.appendChild(clip);
+    const colored=pageDrawing.cloneNode(true);
+    colored.setAttribute('id',overlayId);
+    colored.setAttribute('clip-path','url(#ayaMadinahAyahClip)');
+    colored.querySelectorAll('path').forEach(path=>{
+      path.setAttribute('fill','#168443');
+      path.style.setProperty('fill','#168443','important');
+    });
+    // وضع نسخة الحروف فوق الأصل مع بقاء بقية الصفحة كما هي.
+    svg.insertBefore(colored,polygon);
+    svg.querySelectorAll('.ayahPolygon.active').forEach(node=>node.classList.remove('active'));
+    polygon.classList.add('active');
+  }
+
+  function syncMadinahAyah(){
+    if(!enabled) return;
     const audioEl=document.getElementById('audio');
-    if(!svg||!audioEl||typeof currentTiming==='undefined'||!Array.isArray(currentTiming)||!currentTiming.length) return;
+    if(!audioEl||typeof currentTiming==='undefined'||!Array.isArray(currentTiming)||!currentTiming.length) return;
     const now=audioEl.currentTime*1000;
     const item=currentTiming.find(entry=>{
       const start=Number(entry.start_time), end=Number(entry.end_time);
       return Number.isFinite(start)&&Number.isFinite(end)&&now>=start&&now<end;
     });
     if(!item) return;
-    const surah=Number(item._surah||item.surah|| (typeof timingSurahLoaded!=='undefined'?timingSurahLoaded:0));
+    const surah=Number(item._surah||item.surah||(typeof timingSurahLoaded!=='undefined'?timingSurahLoaded:0));
     const ayah=Number(item.ayah);
     if(!Number.isInteger(surah)||!Number.isInteger(ayah)||surah<1||ayah<1) return;
     activeAyah={surah:String(surah),ayah:String(ayah)};
-    svg.querySelectorAll('.ayahPolygon.active').forEach(poly=>poly.classList.remove('active'));
-    const current=svg.querySelector('.ayahPolygon[surah="'+surah+'"][ayah="'+ayah+'"]');
-    if(current) current.classList.add('active');
+    renderMadinahAyahText(surah,ayah);
   }
   const recitationAudio=document.getElementById('audio');
   if(recitationAudio){
