@@ -56,10 +56,36 @@
       svg.setAttribute('role','img');svg.setAttribute('aria-label','صفحة '+n+' من مصحف المدينة');
       const imported=document.importNode(svg,true);
       imported.querySelectorAll('.ayahPolygon').forEach(poly=>{
-        poly.addEventListener('click',()=>{
+        poly.addEventListener('click',async()=>{
           imported.querySelectorAll('.ayahPolygon.active').forEach(x=>x.classList.remove('active'));
           poly.classList.add('active');
           activeAyah={surah:poly.getAttribute('surah'),ayah:poly.getAttribute('ayah')};
+
+          // استخدم توقيت القارئ المحدد في مشغل آية لتشغيل الآية نفسها.
+          const surahNumber=Number(activeAyah.surah);
+          const ayahNumber=Number(activeAyah.ayah);
+          if(!Number.isInteger(surahNumber)||!Number.isInteger(ayahNumber)) return;
+          if(typeof fetchTimingForSurah!=='function'||typeof seekToAyahItem!=='function'){
+            console.warn('Aya audio timing functions are not available yet.');
+            return;
+          }
+          try{
+            const timings=await fetchTimingForSurah(surahNumber);
+            const item=timings.find(entry=>
+              Number(entry.ayah)===ayahNumber &&
+              Number(entry._surah||surahNumber)===surahNumber
+            );
+            if(!item){
+              if(typeof setStatus==='function') setStatus('توقيت هذه الآية غير متوفر لهذا القارئ');
+              return;
+            }
+            if(typeof currentTiming!=='undefined') currentTiming=timings;
+            if(typeof timingSurahLoaded!=='undefined') timingSurahLoaded=surahNumber;
+            seekToAyahItem(item,{autoPlay:true});
+          }catch(error){
+            console.error('Aya Madinah ayah playback failed:',error);
+            if(typeof setStatus==='function') setStatus('تعذر تشغيل الآية؛ تحقق من اتصال الإنترنت');
+          }
         });
       });
       layer.replaceChildren(imported);
