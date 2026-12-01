@@ -87,7 +87,7 @@
   // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
   // ومطوّلة لبدء التلاوة من الآية المحددة.
   let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false, suppressMadinahClick=false, madinahTouchHandled=false;
-  const TAFSIR_PRESS_MS=200, LONG_PRESS_MS=700, TAP_MOVE_MAX=12;
+  const TAFSIR_PRESS_MS=350, LONG_PRESS_MS=700, TAP_MOVE_MAX=12;
   function clearAyahPress(){
     if(ayahPressTimer){clearTimeout(ayahPressTimer);ayahPressTimer=null;}
   }
