@@ -86,7 +86,7 @@
   }
   // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
   // ومطوّلة لبدء التلاوة من الآية المحددة.
-  let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false;
+  let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false, suppressMadinahClick=false;
   const TAFSIR_PRESS_MS=200, LONG_PRESS_MS=700, TAP_MOVE_MAX=12;
   function clearAyahPress(){
     if(ayahPressTimer){clearTimeout(ayahPressTimer);ayahPressTimer=null;}
@@ -146,6 +146,17 @@
       ayahPressStart=null;
     }
   },{passive:true});
+  // نعتمد حدث click الأصلي للنقرة السريعة؛ بعض أجهزة Android لا تُكمل
+  // pointerup بالطريقة المتوقعة فوق مسارات SVG الشفافة.
+  layer.addEventListener('click',e=>{
+    e.stopPropagation();
+    if(!enabled) return;
+    if(suppressMadinahClick){
+      suppressMadinahClick=false;
+      return;
+    }
+    if(typeof toggleReadingUI==='function') toggleReadingUI();
+  });
   layer.addEventListener('pointerup',e=>{
     e.stopPropagation();
     if(!ayahPressStart) return;
@@ -153,17 +164,17 @@
     if(ayahPressStart.tafsirTimer)clearTimeout(ayahPressStart.tafsirTimer);
     const press=ayahPressStart;ayahPressStart=null;
     const moved=Math.abs(e.clientX-press.x)>=TAP_MOVE_MAX||Math.abs(e.clientY-press.y)>=TAP_MOVE_MAX;
-    if(moved||ayahPressLong){ayahPressLong=false;ayahPressTafsir=false;return;}
+    if(moved||ayahPressLong){suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);ayahPressLong=false;ayahPressTafsir=false;return;}
     if(ayahPressTafsir){
       const ref=selectPolygon(press.poly);
       if(ref&&typeof window.__ayaOpenTafsir==='function'){
         window.__lastTafsirRef={surah:ref.surah,ayah:ref.ayah};
         window.__ayaOpenTafsir({surah:ref.surah,ayah:ref.ayah});
       }
+      suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
       ayahPressTafsir=false;
       return;
     }
-    if(Date.now()-press.time<TAFSIR_PRESS_MS&&typeof toggleReadingUI==='function') toggleReadingUI();
   },{passive:true});
   layer.addEventListener('pointercancel',e=>{
     e.stopPropagation();
