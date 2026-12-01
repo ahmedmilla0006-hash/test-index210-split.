@@ -18,13 +18,18 @@
   pageArea.appendChild(layer);
   pageArea.appendChild(toggle);
 
-  let enabled=false, requestId=0, activeAyah=null;
+  let enabled=false, requestId=0, activeAyah=null, loadedPage=0;
   function getPageNumber(){
+    // اعتمد رقم الصفحة من مصدر الصفحة المعروض أولاً؛ currentPage قد يتأخر
+    // عن تحديث الصورة أثناء التنقل السريع بين الصفحات.
+    const src=pageImage.getAttribute('src')||'';
+    const match=src.match(/(?:^|[^0-9])(\d{1,3})(?=\.(?:svg|png|jpe?g|webp)(?:[?#]|$))/i)
+      ||src.match(/(?:page|pages)[/_-](\d{1,3})/i);
+    if(match) return Math.max(1,Math.min(604,Number(match[1])));
     try{
       if(typeof currentPage!=='undefined' && Number.isFinite(Number(currentPage))) return Math.max(1,Math.min(604,Number(currentPage)));
     }catch(e){}
-    const match=(pageImage.getAttribute('src')||'').match(/(\d{3})\.svg(?:[?#]|$)/);
-    return match?Math.max(1,Math.min(604,Number(match[1]))):1;
+    return 1;
   }
   function setMode(on){
     enabled=!!on;
@@ -40,6 +45,8 @@
   async function loadPage(number){
     const n=Math.max(1,Math.min(604,Number(number)||1));
     const token=++requestId;
+    loadedPage=n;
+    activeAyah=null;
     layer.replaceChildren();
     const label=document.createElement('div');
     label.textContent='جارٍ تحميل صفحة مصحف المدينة…';
@@ -171,6 +178,18 @@
   }
   toggle.addEventListener('click',()=>setMode(!enabled));
   pageImage.addEventListener('load',()=>{if(enabled)loadPage(getPageNumber());});
-  const observer=new MutationObserver(()=>{if(enabled)loadPage(getPageNumber());});
+  const observer=new MutationObserver(()=>{
+    if(enabled){
+      const next=getPageNumber();
+      if(next!==loadedPage) loadPage(next);
+    }
+  });
   observer.observe(pageImage,{attributes:true,attributeFilter:['src']});
+  // بعض إصدارات القارئ تحدّث رقم الصفحة قبل أن يتغيّر src للصورة.
+  window.setInterval(()=>{
+    if(enabled){
+      const next=getPageNumber();
+      if(next!==loadedPage) loadPage(next);
+    }
+  },350);
 })();
