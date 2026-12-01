@@ -28,6 +28,7 @@
   }
   function setMode(on){
     enabled=!!on;
+    pageArea.classList.toggle('aya-madinah-mode',enabled);
     layer.classList.toggle('active',enabled);
     pageImage.style.visibility=enabled?'hidden':'';
     const oldHighlight=document.getElementById('ayahHighlightLayer');
