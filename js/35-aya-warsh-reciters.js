@@ -41,11 +41,11 @@
     if(label && select.selectedOptions[0]) label.textContent = select.selectedOptions[0].textContent.trim();
   }
 
-  function applyRewaya(rewaya){
+  function applyRewaya(rewaya, rememberCurrent){
     const isWarsh = rewaya === "warsh";
     const current = RECITERS[selectedReader];
     if(isWarsh){
-      if(current && (current.rewaya || "hafs") === "hafs"){
+      if(rememberCurrent && current && (current.rewaya || "hafs") === "hafs"){
         localStorage.setItem("quranReaderHafs", selectedReader);
       }
       if(!current || current.rewaya !== "warsh"){
@@ -61,12 +61,12 @@
   }
 
   window.addEventListener("aya:qiraatchange", function(event){
-    applyRewaya(event.detail && event.detail.rewaya);
+    applyRewaya(event.detail && event.detail.rewaya, true);
   });
 
   /* Correct the selected voice on reload when the saved mushaf is Warsh. */
   if(localStorage.getItem("ayaQiraat") === "warsh"){
-    applyRewaya("warsh");
+    applyRewaya("warsh", false);
   }else if(RECITERS[selectedReader] && RECITERS[selectedReader].rewaya === "warsh"){
     chooseReader("shatri");
   }
