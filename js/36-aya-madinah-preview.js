@@ -189,7 +189,7 @@
 
   // Android WebView: نعالج اللمس الأصلي مباشرة لأن pointerup قد لا يصل
   // بصورة مستقرة فوق مسارات SVG الشفافة.
-  let touchStart=null, touchLong=false, touchTafsir=false, touchLongTimer=null, touchTafsirTimer=null;
+  let touchStart=null, touchLong=false, touchTafsir=false, touchSwipe=false, touchLongTimer=null, touchTafsirTimer=null;
   function clearMadinahTouchTimers(){
     if(touchLongTimer){clearTimeout(touchLongTimer);touchLongTimer=null;}
     if(touchTafsirTimer){clearTimeout(touchTafsirTimer);touchTafsirTimer=null;}
@@ -209,7 +209,14 @@
     e.stopPropagation();
     if(!touchStart)return;
     const t=e.changedTouches&&e.changedTouches[0];
-    if(t&&(Math.abs(t.clientX-touchStart.x)>TAP_MOVE_MAX||Math.abs(t.clientY-touchStart.y)>TAP_MOVE_MAX)){
+    if(!t)return;
+    const dx=t.clientX-touchStart.x, dy=t.clientY-touchStart.y;
+    // السحب الأفقي يقلب صفحات المصحف، ولا يُعامل كاختيار آية.
+    if(Math.abs(dx)>=60 && Math.abs(dx)>Math.abs(dy)*1.2){
+      touchSwipe=true;clearMadinahTouchTimers();touchLong=false;touchTafsir=false;
+      return;
+    }
+    if(Math.abs(dy)>TAP_MOVE_MAX && Math.abs(dy)>Math.abs(dx)){
       clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;
     }
   },{passive:true});
@@ -218,7 +225,14 @@
     if(!touchStart)return;
     const t=e.changedTouches&&e.changedTouches[0], press=touchStart;
     clearMadinahTouchTimers();touchStart=null;
-    const moved=t&&(Math.abs(t.clientX-press.x)>=TAP_MOVE_MAX||Math.abs(t.clientY-press.y)>=TAP_MOVE_MAX);
+    const dx=t?t.clientX-press.x:0, dy=t?t.clientY-press.y:0;
+    if(touchSwipe || (Math.abs(dx)>=60 && Math.abs(dx)>Math.abs(dy)*1.2)){
+      if(dx<0 && typeof prevPage==='function') prevPage();
+      else if(dx>0 && typeof nextPage==='function') nextPage();
+      touchSwipe=false;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
+      return;
+    }
+    const moved=t&&(Math.abs(dx)>=TAP_MOVE_MAX||Math.abs(dy)>=TAP_MOVE_MAX);
     if(moved||touchLong){touchLong=false;touchTafsir=false;return;}
     if(touchTafsir){
       const ref=selectPolygon(press.poly);
@@ -231,7 +245,7 @@
     if(Date.now()-press.time<TAFSIR_PRESS_MS&&typeof toggleReadingUI==='function')toggleReadingUI();
   },{passive:true});
   layer.addEventListener('touchcancel',e=>{
-    e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;
+    e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
   },{passive:true});
   // تجاهل click الاصطناعي الذي يتبع touchend حتى لا تتكرر النقرة.
   layer.addEventListener('click',e=>{
