@@ -268,6 +268,26 @@
     const overlayId='ayaMadinahColoredGlyphs';
     const previous=svg.querySelector('#'+overlayId);
     if(previous) previous.remove();
+    svg.querySelectorAll('.ayahPolygon.active').forEach(node=>{
+      node.classList.remove('active');
+      node.style.removeProperty('fill');
+      node.style.removeProperty('fill-opacity');
+      node.style.removeProperty('stroke');
+    });
+    const mode=localStorage.getItem('highlightMode')||'word-color';
+    if(mode==='none') return;
+    if(mode==='ayah-highlight'){
+      const color=typeof getAyahDisplayColor==='function'?getAyahDisplayColor():(localStorage.getItem('highlightColor')||'#168443');
+      polygon.classList.add('active');
+      polygon.style.setProperty('fill',color,'important');
+      polygon.style.setProperty('fill-opacity','0.28','important');
+      polygon.style.setProperty('stroke',color,'important');
+      polygon.style.setProperty('stroke-width','1.2','important');
+      return;
+    }
+    polygon.classList.add('active');
+    const previous=svg.querySelector('#'+overlayId);
+    if(previous) previous.remove();
     let defs=svg.querySelector(':scope > defs');
     if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');svg.insertBefore(defs,svg.firstChild);}
     let clip=defs.querySelector('#ayaMadinahAyahClip');
@@ -349,6 +369,38 @@
       recitationAudio.addEventListener(eventName,syncMadinahAyah)
     );
   }
+  // مزامنة وضع التمييز والتكبير مع إعدادات المصحف العادي دون إعادة تحميل الصفحة.
+  let lastMadinahMode='',lastMadinahScale='';
+  function syncMadinahDisplaySettings(){
+    const mode=localStorage.getItem('highlightMode')||'word-color';
+    const scale=localStorage.getItem('quranPageScale')||'1';
+    if(scale!==lastMadinahScale){
+      lastMadinahScale=scale;
+      const value=Math.max(0.7,Math.min(2.2,Number(scale)||1));
+      const svg=layer.querySelector('svg');
+      if(svg){
+        svg.style.transform='scale('+value+')';
+        svg.style.transformOrigin='center center';
+        svg.style.transition='transform .18s ease';
+      }
+    }
+    if(mode!==lastMadinahMode){
+      lastMadinahMode=mode;
+      if(activeAyah) renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
+      else if(mode==='none'){
+        const svg=layer.querySelector('svg');
+        if(svg) svg.querySelectorAll('.ayahPolygon.active').forEach(node=>{
+          node.classList.remove('active');
+          node.style.removeProperty('fill');
+          node.style.removeProperty('fill-opacity');
+          node.style.removeProperty('stroke');
+        });
+      }
+    }
+  }
+  window.addEventListener('storage',syncMadinahDisplaySettings);
+  window.setInterval(()=>{if(enabled)syncMadinahDisplaySettings();},400);
+  window.addEventListener('resize',()=>{if(enabled)syncMadinahDisplaySettings();});
   toggle.addEventListener('click',()=>setMode(!enabled));
   pageImage.addEventListener('load',()=>{if(enabled)loadPage(getPageNumber());});
   const observer=new MutationObserver(()=>{
