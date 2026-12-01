@@ -141,13 +141,17 @@
     clipShape.setAttribute('d',polygon.getAttribute('d')||'');
     clip.appendChild(clipShape);
     defs.appendChild(clip);
-    const colored=pageDrawing.cloneNode(true);
+    // طبقة القص تكون في إحداثيات SVG الأساسية، بينما تبقى مجموعة
+    // الحروف داخلها محتفظة بتحويلاتها الأصلية؛ بذلك يطابق القص حدود الآية.
+    const colored=document.createElementNS('http://www.w3.org/2000/svg','g');
     colored.setAttribute('id',overlayId);
     colored.setAttribute('clip-path','url(#ayaMadinahAyahClip)');
-    colored.querySelectorAll('path').forEach(path=>{
+    const glyphCopy=pageDrawing.cloneNode(true);
+    glyphCopy.querySelectorAll('path').forEach(path=>{
       path.setAttribute('fill','#168443');
       path.style.setProperty('fill','#168443','important');
     });
+    colored.appendChild(glyphCopy);
     // وضع نسخة الحروف فوق الأصل مع بقاء بقية الصفحة كما هي.
     svg.insertBefore(colored,polygon);
     svg.querySelectorAll('.ayahPolygon.active').forEach(node=>node.classList.remove('active'));
