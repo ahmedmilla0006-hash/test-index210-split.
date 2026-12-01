@@ -63,6 +63,14 @@ function chooseDirectSurah(n){
       }
     );
   }
+  // The internal audio page remains on the standard page map; the visible
+  // mushaf must independently jump to the corresponding Warsh page.
+  if(localStorage.getItem("ayaQiraat")==="warsh" &&
+     window.AyaWarshReader && typeof window.AyaWarshReader.showSurah==="function"){
+    window.AyaWarshReader.showSurah(n).catch(function(error){
+      console.error("Warsh surah page lookup failed",error);
+    });
+  }
 }
 document.addEventListener("DOMContentLoaded",()=>{
   populateDirectSurahSelector();
