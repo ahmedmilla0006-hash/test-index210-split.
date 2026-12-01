@@ -37,7 +37,7 @@ const pageSourceObserver=new MutationObserver(function(records){
 });
 pageSourceObserver.observe(image,{attributes:true,attributeFilter:["src"]});
 async function showWarsh(){
-if(busy)return;busy=true;select.disabled=true;
+if(busy){pendingRestore=true;return;}busy=true;select.disabled=true;
 try{await window.AyaWarshGeometry.renderPage(warshPage,image);image.alt="صفحة القرآن الكريم — رواية ورش";if(label)label.textContent="ورش — صفحة "+warshPage+" / 722";localStorage.setItem("ayaWarshPage",String(warshPage));}
 catch(e){console.error("Warsh page load failed",e);select.value="hafs";localStorage.setItem(KEY,"hafs");restore();alert("تعذر تحميل صفحة ورش. تحقق من الاتصال بالإنترنت.");}
 finally{busy=false;select.disabled=false;syncNav();if(pendingRestore && select.value==="warsh"){pendingRestore=false;showWarsh();}}
