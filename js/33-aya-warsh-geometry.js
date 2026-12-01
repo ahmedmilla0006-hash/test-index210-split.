@@ -76,6 +76,35 @@
     return task;
   }
 
+  async function findPageForSurah(surahNumber){
+    const target = Number(surahNumber);
+    if(!target || target < 1 || target > 114) throw new Error("Invalid Warsh surah");
+    // Find the first Warsh page whose final ayah belongs to this surah.
+    let low = 1, high = TOTAL_PAGES, answer = 0;
+    while(low <= high){
+      const mid = Math.floor((low + high) / 2);
+      const data = await fetchPageData(mid);
+      const ayahs = data.ayahs || [];
+      if(!ayahs.length) throw new Error("Warsh page has no ayah metadata: " + mid);
+      const last = ayahs[ayahs.length - 1];
+      const lastSurah = Number(last.surahNumber || last.surah || 0);
+      if(lastSurah >= target){
+        answer = mid;
+        high = mid - 1;
+      }else{
+        low = mid + 1;
+      }
+    }
+    if(!answer) throw new Error("Warsh page not found for surah " + target);
+    const data = await fetchPageData(answer);
+    const firstAyah = (data.ayahs || []).find(function(item){
+      return Number(item.surahNumber || item.surah) === target &&
+             Number(item.ayahNumber || item.ayah) === 1;
+    });
+    if(!firstAyah) throw new Error("Warsh first ayah not found for surah " + target);
+    return answer;
+  }
+
   async function renderPage(pageNumber, imageElement){
     if(!imageElement) throw new Error("Warsh render target image is missing");
     const data = await fetchPageData(pageNumber);
@@ -93,6 +122,7 @@
     pageSvgUrl: pageSvgUrl,
     pageDataUrl: pageDataUrl,
     fetchPageData: fetchPageData,
+    findPageForSurah: findPageForSurah,
     renderPage: renderPage,
     parsePoints: parsePoints,
     createAyahShape: createAyahShape
