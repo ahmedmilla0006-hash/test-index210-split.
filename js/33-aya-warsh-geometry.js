@@ -7,7 +7,7 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   function parsePoints(value){
-    return String(value || "").trim().split(/\\s+/).map(function(pair){
+    return String(value || "").trim().split(/\s+/).map(function(pair){
       const xy = pair.split(",").map(Number);
       return xy.length === 2 && xy.every(Number.isFinite) ? xy : null;
     }).filter(Boolean);
