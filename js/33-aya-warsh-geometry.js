@@ -1,13 +1,24 @@
-/* Aya — Warsh page geometry support (additive; does not alter Hafs rendering).
-   Warsh source: quran-ws/quran-svg, mushafs/warsh/kfqc.
-   Ayah geometry is represented as point polygons on early pages and SVG path data later.
+/* Aya — Warsh page source and ayah geometry support.
+   Additive only: Hafs source, page counter and reader state are untouched.
+   Source: quran-ws/quran-svg, warsh/kfqc, immutable CDN release v1.1.1.
 */
 (function(global){
   "use strict";
   const SVG_NS = "http://www.w3.org/2000/svg";
+  const BASE = "https://cdn.quran.ws/svg/pages/v1.1.1/warsh-kfqc/";
+  const TOTAL_PAGES = 722;
+  const pageCache = new Map();
+
+  function pageFile(page){
+    const n = Math.max(1, Math.min(TOTAL_PAGES, Number(page) || 1));
+    return String(n).padStart(3, "0");
+  }
+
+  function pageSvgUrl(page){ return BASE + pageFile(page) + ".svg"; }
+  function pageDataUrl(page){ return BASE + pageFile(page) + ".json"; }
 
   function parsePoints(value){
-    return String(value || "").trim().split(/\s+/).map(function(pair){
+    return String(value || "").trim().split(/\\s+/).map(function(pair){
       const xy = pair.split(",").map(Number);
       return xy.length === 2 && xy.every(Number.isFinite) ? xy : null;
     }).filter(Boolean);
@@ -17,17 +28,18 @@
     if(!item || typeof item !== "object") return null;
     const opts = options || {};
     let node = null;
+    const polygon = String(item.polygon || "").trim();
 
-    // Pages 1–2: point-list geometry.
-    if(item.polygon && !/[a-zA-Z]/.test(String(item.polygon))){
-      const points = parsePoints(item.polygon);
+    // Pages 1–2 use a plain x,y point list.
+    if(polygon && !/[a-zA-Z]/.test(polygon)){
+      const points = parsePoints(polygon);
       if(points.length < 3) return null;
       node = document.createElementNS(SVG_NS, "polygon");
       node.setAttribute("points", points.map(function(p){return p[0]+","+p[1];}).join(" "));
     } else {
-      // Later pages: preserve the original SVG path, including all subpaths.
-      const d = String(item.path || item.d || item.polygon || "").trim();
-      if(!/^M/i.test(d)) return null;
+      // Later pages contain SVG path data; retain every subpath unchanged.
+      const d = String(item.path || item.d || polygon).trim();
+      if(!/^M\\s*[-+0-9.]/i.test(d)) return null;
       node = document.createElementNS(SVG_NS, "path");
       node.setAttribute("d", d);
       node.setAttribute("fill-rule", "evenodd");
@@ -42,7 +54,46 @@
     return node;
   }
 
+  async function fetchPageData(page){
+    const n = Math.max(1, Math.min(TOTAL_PAGES, Number(page) || 1));
+    if(pageCache.has(n)) return pageCache.get(n);
+    const task = Promise.all([
+      fetch(pageSvgUrl(n), {cache:"force-cache"}).then(function(r){
+        if(!r.ok) throw new Error("Warsh SVG HTTP " + r.status);
+        return r.text();
+      }),
+      fetch(pageDataUrl(n), {cache:"force-cache"}).then(function(r){
+        if(!r.ok) throw new Error("Warsh JSON HTTP " + r.status);
+        return r.json();
+      })
+    ]).then(function(result){
+      return {page:n, svgText:result[0], ayahs:Array.isArray(result[1]) ? result[1] : (result[1].ayahs || [])};
+    }).catch(function(error){
+      pageCache.delete(n);
+      throw error;
+    });
+    pageCache.set(n, task);
+    return task;
+  }
+
+  async function renderPage(pageNumber, imageElement){
+    if(!imageElement) throw new Error("Warsh render target image is missing");
+    const data = await fetchPageData(pageNumber);
+    const blob = new Blob([data.svgText], {type:"image/svg+xml"});
+    const nextUrl = URL.createObjectURL(blob);
+    const previousUrl = imageElement.getAttribute("data-aya-warsh-object-url");
+    imageElement.src = nextUrl;
+    imageElement.setAttribute("data-aya-warsh-object-url", nextUrl);
+    if(previousUrl) URL.revokeObjectURL(previousUrl);
+    return data;
+  }
+
   global.AyaWarshGeometry = Object.freeze({
+    totalPages: TOTAL_PAGES,
+    pageSvgUrl: pageSvgUrl,
+    pageDataUrl: pageDataUrl,
+    fetchPageData: fetchPageData,
+    renderPage: renderPage,
     parsePoints: parsePoints,
     createAyahShape: createAyahShape
   });
