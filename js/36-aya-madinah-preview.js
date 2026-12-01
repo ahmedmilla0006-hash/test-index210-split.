@@ -53,6 +53,13 @@
       const svg=doc.documentElement;
       if(svg.localName!=='svg'||doc.querySelector('parsererror')) throw new Error('SVG غير صالح');
       svg.removeAttribute('width');svg.removeAttribute('height');
+      svg.setAttribute('width','100%');
+      svg.setAttribute('height','100%');
+      svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+      svg.style.width='100%';
+      svg.style.height='100%';
+      svg.style.maxWidth='100%';
+      svg.style.maxHeight='100%';
       svg.setAttribute('role','img');svg.setAttribute('aria-label','صفحة '+n+' من مصحف المدينة');
       const imported=document.importNode(svg,true);
       imported.querySelectorAll('.ayahPolygon').forEach(poly=>{
