@@ -101,6 +101,7 @@
         const same=imported.querySelector('.ayahPolygon[surah="'+activeAyah.surah+'"][ayah="'+activeAyah.ayah+'"]');
         if(same) same.classList.add('active');
       }
+      syncMadinahAyah();
     }catch(error){
       if(token===requestId) {
         layer.replaceChildren();
@@ -110,6 +111,32 @@
         layer.appendChild(message);
       }
     }
+  }
+  // تلوين الآية الحالية تلقائياً وفق توقيت التلاوة، مثل المصحف العادي.
+  function syncMadinahAyah(){
+    if(!enabled) return;
+    const svg=layer.querySelector('svg');
+    const audioEl=document.getElementById('audio');
+    if(!svg||!audioEl||typeof currentTiming==='undefined'||!Array.isArray(currentTiming)||!currentTiming.length) return;
+    const now=audioEl.currentTime*1000;
+    const item=currentTiming.find(entry=>{
+      const start=Number(entry.start_time), end=Number(entry.end_time);
+      return Number.isFinite(start)&&Number.isFinite(end)&&now>=start&&now<end;
+    });
+    if(!item) return;
+    const surah=Number(item._surah||item.surah|| (typeof timingSurahLoaded!=='undefined'?timingSurahLoaded:0));
+    const ayah=Number(item.ayah);
+    if(!Number.isInteger(surah)||!Number.isInteger(ayah)||surah<1||ayah<1) return;
+    activeAyah={surah:String(surah),ayah:String(ayah)};
+    svg.querySelectorAll('.ayahPolygon.active').forEach(poly=>poly.classList.remove('active'));
+    const current=svg.querySelector('.ayahPolygon[surah="'+surah+'"][ayah="'+ayah+'"]');
+    if(current) current.classList.add('active');
+  }
+  const recitationAudio=document.getElementById('audio');
+  if(recitationAudio){
+    ['timeupdate','seeked','play','loadedmetadata'].forEach(eventName=>
+      recitationAudio.addEventListener(eventName,syncMadinahAyah)
+    );
   }
   toggle.addEventListener('click',()=>setMode(!enabled));
   pageImage.addEventListener('load',()=>{if(enabled)loadPage(getPageNumber());});
