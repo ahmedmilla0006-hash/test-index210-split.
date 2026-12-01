@@ -70,40 +70,7 @@
       svg.style.maxHeight='100%';
       svg.setAttribute('role','img');svg.setAttribute('aria-label','صفحة '+n+' من مصحف المدينة');
       const imported=document.importNode(svg,true);
-      imported.querySelectorAll('.ayahPolygon').forEach(poly=>{
-        poly.addEventListener('click',async()=>{
-          imported.querySelectorAll('.ayahPolygon.active').forEach(x=>x.classList.remove('active'));
-          poly.classList.add('active');
-          activeAyah={surah:poly.getAttribute('surah'),ayah:poly.getAttribute('ayah')};
-          renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
-
-          // استخدم توقيت القارئ المحدد في مشغل آية لتشغيل الآية نفسها.
-          const surahNumber=Number(activeAyah.surah);
-          const ayahNumber=Number(activeAyah.ayah);
-          if(!Number.isInteger(surahNumber)||!Number.isInteger(ayahNumber)) return;
-          if(typeof fetchTimingForSurah!=='function'||typeof seekToAyahItem!=='function'){
-            console.warn('Aya audio timing functions are not available yet.');
-            return;
-          }
-          try{
-            const timings=await fetchTimingForSurah(surahNumber);
-            const item=timings.find(entry=>
-              Number(entry.ayah)===ayahNumber &&
-              Number(entry._surah||surahNumber)===surahNumber
-            );
-            if(!item){
-              if(typeof setStatus==='function') setStatus('توقيت هذه الآية غير متوفر لهذا القارئ');
-              return;
-            }
-            if(typeof currentTiming!=='undefined') currentTiming=timings;
-            if(typeof timingSurahLoaded!=='undefined') timingSurahLoaded=surahNumber;
-            seekToAyahItem(item,{autoPlay:true});
-          }catch(error){
-            console.error('Aya Madinah ayah playback failed:',error);
-            if(typeof setStatus==='function') setStatus('تعذر تشغيل الآية؛ تحقق من اتصال الإنترنت');
-          }
-        });
-      });
+      // تظل الآيات قابلة للاختيار، وتُدار اللمسات من معالج موحد أدناه.
       layer.replaceChildren(imported);
       if(activeAyah) renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
       syncMadinahAyah();
@@ -117,6 +84,90 @@
       }
     }
   }
+  // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
+  // ومطوّلة لبدء التلاوة من الآية المحددة.
+  let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false;
+  const TAFSIR_PRESS_MS=200, LONG_PRESS_MS=700, TAP_MOVE_MAX=12;
+  function clearAyahPress(){
+    if(ayahPressTimer){clearTimeout(ayahPressTimer);ayahPressTimer=null;}
+  }
+  function getPressedPolygon(target){
+    return target&&target.closest?target.closest('.ayahPolygon'):null;
+  }
+  function selectPolygon(poly){
+    if(!poly) return null;
+    activeAyah={surah:poly.getAttribute('surah'),ayah:poly.getAttribute('ayah')};
+    renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
+    return {surah:Number(activeAyah.surah),ayah:Number(activeAyah.ayah)};
+  }
+  async function playSelectedAyah(poly){
+    const ref=selectPolygon(poly);
+    if(!ref||!Number.isInteger(ref.surah)||!Number.isInteger(ref.ayah)) return;
+    if(typeof setReadingUIHidden==='function') setReadingUIHidden(true);
+    if(typeof fetchTimingForSurah!=='function'||typeof seekToAyahItem!=='function') return;
+    try{
+      const timings=await fetchTimingForSurah(ref.surah);
+      const item=timings.find(entry=>Number(entry.ayah)===ref.ayah&&Number(entry._surah||ref.surah)===ref.surah);
+      if(!item){
+        if(typeof setStatus==='function') setStatus('توقيت هذه الآية غير متوفر لهذا القارئ');
+        return;
+      }
+      if(typeof currentTiming!=='undefined') currentTiming=timings;
+      if(typeof timingSurahLoaded!=='undefined') timingSurahLoaded=ref.surah;
+      seekToAyahItem(item,{autoPlay:true});
+      try{if(navigator.vibrate)navigator.vibrate(18);}catch(e){}
+    }catch(error){
+      console.error('Aya Madinah ayah playback failed:',error);
+      if(typeof setStatus==='function') setStatus('تعذر تشغيل الآية؛ تحقق من اتصال الإنترنت');
+    }
+  }
+  layer.addEventListener('pointerdown',e=>{
+    const poly=getPressedPolygon(e.target);
+    if(!enabled||!poly||e.button!==0) return;
+    ayahPressStart={x:e.clientX,y:e.clientY,time:Date.now(),poly};
+    ayahPressLong=false;ayahPressTafsir=false;clearAyahPress();
+    ayahPressTimer=setTimeout(()=>{
+      ayahPressTimer=null;ayahPressLong=true;ayahPressTafsir=false;
+      playSelectedAyah(poly);
+    },LONG_PRESS_MS);
+    // بلوغ 200ms يؤهل الضغط للتفسير عند رفع الإصبع، ما لم يبلغ 700ms.
+    ayahPressStart.tafsirTimer=setTimeout(()=>{
+      ayahPressTafsir=true;
+      try{if(navigator.vibrate)navigator.vibrate(8);}catch(err){}
+    },TAFSIR_PRESS_MS);
+  },{passive:true});
+  layer.addEventListener('pointermove',e=>{
+    if(!ayahPressStart||!ayahPressTimer) return;
+    if(Math.abs(e.clientX-ayahPressStart.x)>TAP_MOVE_MAX||Math.abs(e.clientY-ayahPressStart.y)>TAP_MOVE_MAX){
+      clearAyahPress();
+      if(ayahPressStart.tafsirTimer)clearTimeout(ayahPressStart.tafsirTimer);
+      ayahPressStart=null;
+    }
+  },{passive:true});
+  layer.addEventListener('pointerup',e=>{
+    if(!ayahPressStart) return;
+    clearAyahPress();
+    if(ayahPressStart.tafsirTimer)clearTimeout(ayahPressStart.tafsirTimer);
+    const press=ayahPressStart;ayahPressStart=null;
+    const moved=Math.abs(e.clientX-press.x)>=TAP_MOVE_MAX||Math.abs(e.clientY-press.y)>=TAP_MOVE_MAX;
+    if(moved||ayahPressLong){ayahPressLong=false;ayahPressTafsir=false;return;}
+    if(ayahPressTafsir){
+      const ref=selectPolygon(press.poly);
+      if(ref&&typeof window.__ayaOpenTafsir==='function'){
+        window.__lastTafsirRef={surah:ref.surah,ayah:ref.ayah};
+        window.__ayaOpenTafsir({surah:ref.surah,ayah:ref.ayah});
+      }
+      ayahPressTafsir=false;
+      return;
+    }
+    if(Date.now()-press.time<TAFSIR_PRESS_MS&&typeof toggleReadingUI==='function') toggleReadingUI();
+  },{passive:true});
+  layer.addEventListener('pointercancel',()=>{
+    clearAyahPress();
+    if(ayahPressStart&&ayahPressStart.tafsirTimer)clearTimeout(ayahPressStart.tafsirTimer);
+    ayahPressStart=null;ayahPressLong=false;ayahPressTafsir=false;
+  },{passive:true});
+
   // تلوين حروف الآية نفسها: ننسخ مسارات خط الصفحة ونقصّ النسخة
   // على حدود الآية الحالية، بدلاً من وضع خلفية ملونة فوقها.
   function renderMadinahAyahText(surahValue,ayahValue){
