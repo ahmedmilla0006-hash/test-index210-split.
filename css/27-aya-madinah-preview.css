@@ -1,0 +1,18 @@
+/* عرض تجريبي بديل لمصحف المدينة - حفص داخل قارئ آية */
+#pageArea{position:relative}
+#ayaMadinahLayer{
+  position:absolute;inset:0;z-index:5;display:none;
+  justify-content:center;align-items:flex-start;overflow:auto;
+  background:#fff;pointer-events:auto;
+}
+#ayaMadinahLayer.active{display:flex}
+#ayaMadinahLayer svg{display:block;height:100%;width:auto;max-width:none;flex:none;overflow:visible}
+#ayaMadinahLayer svg path:not(.ayahPolygon){pointer-events:none}
+#ayaMadinahLayer .ayahPolygon{fill:#168443;fill-opacity:0;stroke:transparent;cursor:pointer;pointer-events:all;transition:fill-opacity .12s}
+#ayaMadinahLayer .ayahPolygon.active{fill-opacity:.32;stroke:#168443;stroke-opacity:.8;stroke-width:1}
+#ayaMadinahToggle{
+ position:absolute;right:14px;top:16px;z-index:22;border:0;border-radius:22px;
+ padding:10px 13px;background:#16803b;color:#fff;font: bold 13px Tahoma,Arial,sans-serif;
+ box-shadow:0 3px 10px #0003;cursor:pointer
+}
+#ayaMadinahToggle[aria-pressed="true"]{background:#8a5b16}
