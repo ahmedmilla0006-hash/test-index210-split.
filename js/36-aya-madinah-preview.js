@@ -86,7 +86,7 @@
   }
   // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
   // ومطوّلة لبدء التلاوة من الآية المحددة.
-  let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false, suppressMadinahClick=false;
+  let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false, suppressMadinahClick=false, madinahTouchHandled=false;
   const TAFSIR_PRESS_MS=200, LONG_PRESS_MS=700, TAP_MOVE_MAX=12;
   function clearAyahPress(){
     if(ayahPressTimer){clearTimeout(ayahPressTimer);ayahPressTimer=null;}
@@ -122,6 +122,7 @@
     }
   }
   layer.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='touch') return; // اللمس على Android يعالج بأحداث touch أدناه
     // امنع معالج المصحف العادي على pageArea من ابتلاع اللمسة أو تشغيل مؤقتاته بالتوازي.
     e.stopPropagation();
     const poly=getPressedPolygon(e.target);
@@ -139,6 +140,7 @@
     },TAFSIR_PRESS_MS);
   },{passive:true});
   layer.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch') return;
     if(!ayahPressStart||!ayahPressTimer) return;
     if(Math.abs(e.clientX-ayahPressStart.x)>TAP_MOVE_MAX||Math.abs(e.clientY-ayahPressStart.y)>TAP_MOVE_MAX){
       clearAyahPress();
@@ -158,6 +160,7 @@
     if(typeof toggleReadingUI==='function') toggleReadingUI();
   });
   layer.addEventListener('pointerup',e=>{
+    if(e.pointerType==='touch') return;
     e.stopPropagation();
     if(!ayahPressStart) return;
     clearAyahPress();
@@ -177,11 +180,63 @@
     }
   },{passive:true});
   layer.addEventListener('pointercancel',e=>{
+    if(e.pointerType==='touch') return;
     e.stopPropagation();
     clearAyahPress();
     if(ayahPressStart&&ayahPressStart.tafsirTimer)clearTimeout(ayahPressStart.tafsirTimer);
     ayahPressStart=null;ayahPressLong=false;ayahPressTafsir=false;
   },{passive:true});
+
+  // Android WebView: نعالج اللمس الأصلي مباشرة لأن pointerup قد لا يصل
+  // بصورة مستقرة فوق مسارات SVG الشفافة.
+  let touchStart=null, touchLong=false, touchTafsir=false, touchLongTimer=null, touchTafsirTimer=null;
+  function clearMadinahTouchTimers(){
+    if(touchLongTimer){clearTimeout(touchLongTimer);touchLongTimer=null;}
+    if(touchTafsirTimer){clearTimeout(touchTafsirTimer);touchTafsirTimer=null;}
+  }
+  layer.addEventListener('touchstart',e=>{
+    e.stopPropagation();
+    const t=e.changedTouches&&e.changedTouches[0];
+    const poly=t&&getPressedPolygon(e.target);
+    if(!enabled||!poly) return;
+    madinahTouchHandled=true;
+    touchStart={x:t.clientX,y:t.clientY,time:Date.now(),poly};
+    touchLong=false;touchTafsir=false;clearMadinahTouchTimers();
+    touchTafsirTimer=setTimeout(()=>{touchTafsir=true;try{if(navigator.vibrate)navigator.vibrate(8);}catch(err){}},TAFSIR_PRESS_MS);
+    touchLongTimer=setTimeout(()=>{touchLong=true;touchTafsir=false;playSelectedAyah(poly);},LONG_PRESS_MS);
+  },{passive:true});
+  layer.addEventListener('touchmove',e=>{
+    e.stopPropagation();
+    if(!touchStart)return;
+    const t=e.changedTouches&&e.changedTouches[0];
+    if(t&&(Math.abs(t.clientX-touchStart.x)>TAP_MOVE_MAX||Math.abs(t.clientY-touchStart.y)>TAP_MOVE_MAX)){
+      clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;
+    }
+  },{passive:true});
+  layer.addEventListener('touchend',e=>{
+    e.stopPropagation();
+    if(!touchStart)return;
+    const t=e.changedTouches&&e.changedTouches[0], press=touchStart;
+    clearMadinahTouchTimers();touchStart=null;
+    const moved=t&&(Math.abs(t.clientX-press.x)>=TAP_MOVE_MAX||Math.abs(t.clientY-press.y)>=TAP_MOVE_MAX);
+    if(moved||touchLong){touchLong=false;touchTafsir=false;return;}
+    if(touchTafsir){
+      const ref=selectPolygon(press.poly);
+      if(ref&&typeof window.__ayaOpenTafsir==='function'){
+        window.__lastTafsirRef={surah:ref.surah,ayah:ref.ayah};
+        window.__ayaOpenTafsir({surah:ref.surah,ayah:ref.ayah});
+      }
+      touchTafsir=false;return;
+    }
+    if(Date.now()-press.time<TAFSIR_PRESS_MS&&typeof toggleReadingUI==='function')toggleReadingUI();
+  },{passive:true});
+  layer.addEventListener('touchcancel',e=>{
+    e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;
+  },{passive:true});
+  // تجاهل click الاصطناعي الذي يتبع touchend حتى لا تتكرر النقرة.
+  layer.addEventListener('click',e=>{
+    if(madinahTouchHandled){e.stopPropagation();madinahTouchHandled=false;}
+  },true);
 
   // تلوين حروف الآية نفسها: ننسخ مسارات خط الصفحة ونقصّ النسخة
   // على حدود الآية الحالية، بدلاً من وضع خلفية ملونة فوقها.
