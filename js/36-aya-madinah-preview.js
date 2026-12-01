@@ -286,8 +286,6 @@
       return;
     }
     polygon.classList.add('active');
-    const previous=svg.querySelector('#'+overlayId);
-    if(previous) previous.remove();
     let defs=svg.querySelector(':scope > defs');
     if(!defs){defs=document.createElementNS('http://www.w3.org/2000/svg','defs');svg.insertBefore(defs,svg.firstChild);}
     let clip=defs.querySelector('#ayaMadinahAyahClip');
@@ -370,10 +368,11 @@
     );
   }
   // مزامنة وضع التمييز والتكبير مع إعدادات المصحف العادي دون إعادة تحميل الصفحة.
-  let lastMadinahMode='',lastMadinahScale='';
+  let lastMadinahMode='',lastMadinahScale='',lastMadinahColor='';
   function syncMadinahDisplaySettings(){
     const mode=localStorage.getItem('highlightMode')||'word-color';
     const scale=localStorage.getItem('quranPageScale')||'1';
+    const color=localStorage.getItem('highlightColor')||'#168443';
     if(scale!==lastMadinahScale){
       lastMadinahScale=scale;
       const value=Math.max(0.7,Math.min(2.2,Number(scale)||1));
@@ -384,8 +383,8 @@
         svg.style.transition='transform .18s ease';
       }
     }
-    if(mode!==lastMadinahMode){
-      lastMadinahMode=mode;
+    if(mode!==lastMadinahMode||color!==lastMadinahColor){
+      lastMadinahMode=mode;lastMadinahColor=color;
       if(activeAyah) renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
       else if(mode==='none'){
         const svg=layer.querySelector('svg');
