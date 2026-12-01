@@ -242,7 +242,7 @@
       }
       touchTafsir=false;return;
     }
-    if(Date.now()-press.time<TAFSIR_PRESS_MS&&typeof toggleReadingUI==='function')toggleReadingUI();
+    if(!touchTafsir && typeof toggleReadingUI==='function') toggleReadingUI();
   },{passive:true});
   layer.addEventListener('touchcancel',e=>{
     e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
