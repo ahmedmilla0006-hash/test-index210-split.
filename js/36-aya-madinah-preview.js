@@ -196,8 +196,7 @@
   }
   layer.addEventListener('touchstart',e=>{
     e.stopPropagation();
-    // امنع تمييز اللمس الافتراضي الذي يرسمه المتصفح فوق مسارات SVG.
-    if(e.cancelable) e.preventDefault();
+    // اترك WebView يولّد click الطبيعي بعد اللمسة؛ هو المسؤول عن إظهار المشغّل.
     const t=e.changedTouches&&e.changedTouches[0];
     if(!enabled||!t) return;
     const poly=getPressedPolygon(e.target);
@@ -253,22 +252,8 @@
   layer.addEventListener('touchcancel',e=>{
     e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
   },{passive:true});
-  // امنع click الاصطناعي بعد أي لمسة؛ touchend هو المسؤول عن إظهار المشغّل.
-  // يجب تطبيق ذلك على كامل صفحة SVG، وليس على مضلع الآية فقط،
-  // وإلا قد تنفذ النقرة مرتين وينتهي المشغّل مخفياً كما بدأ.
-  layer.addEventListener('click',e=>{
-    if(!enabled) return;
-    if(madinahTouchHandled){
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      madinahTouchHandled=false;
-      return;
-    }
-    // النقر بالفأرة أو الإدخال غير اللمسي.
-    e.stopImmediatePropagation();
-    e.preventDefault();
-    if(typeof toggleReadingUI==='function') toggleReadingUI();
-  },true);
+  // النقرة السريعة تعتمد على click الطبيعي في WebView، مثل المصحف العادي.
+  // نترك معالج click الأساسي أعلاه يتولى إظهار/إخفاء المشغّل مرة واحدة.
 
   // تلوين حروف الآية نفسها: ننسخ مسارات خط الصفحة ونقصّ النسخة
   // على حدود الآية الحالية، بدلاً من وضع خلفية ملونة فوقها.
