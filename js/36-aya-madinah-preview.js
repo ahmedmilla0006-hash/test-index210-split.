@@ -235,7 +235,11 @@
   },{passive:true});
   // تجاهل click الاصطناعي الذي يتبع touchend حتى لا تتكرر النقرة.
   layer.addEventListener('click',e=>{
-    if(madinahTouchHandled){e.stopPropagation();madinahTouchHandled=false;}
+    if(madinahTouchHandled){
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      madinahTouchHandled=false;
+    }
   },true);
 
   // تلوين حروف الآية نفسها: ننسخ مسارات خط الصفحة ونقصّ النسخة
