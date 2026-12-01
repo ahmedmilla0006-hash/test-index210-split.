@@ -2299,7 +2299,7 @@ async function loadTimingForCurrentSurah(){
   currentTiming = [];
 
   try{
-    if(RECITERS[selectedReader] && RECITERS[selectedReader].listenOnly){
+    if(RECITERS[selectedReader] && (RECITERS[selectedReader].listenOnly || RECITERS[selectedReader].noTiming)){
       timingLoading = false;
       try{ if(typeof clearAyahHighlight === "function") clearAyahHighlight(); }catch(e){}
       return;
