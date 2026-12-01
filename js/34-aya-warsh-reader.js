@@ -24,6 +24,6 @@ try{await window.AyaWarshGeometry.renderPage(warshPage,image);image.alt="صفح�
 catch(e){console.error("Warsh page load failed",e);select.value="hafs";localStorage.setItem(KEY,"hafs");restore();alert("تعذر تحميل صفحة ورش. تحقق من الاتصال بالإنترنت.");}
 finally{busy=false;select.disabled=false;syncNav();}
 }
-select.addEventListener("change",()=>{localStorage.setItem(KEY,select.value);if(select.value==="warsh")showWarsh();else{nav.style.display="none";restore();}});
+select.addEventListener("change",()=>{localStorage.setItem(KEY,select.value);window.dispatchEvent(new CustomEvent("aya:qiraatchange",{detail:{rewaya:select.value}}));if(select.value==="warsh")showWarsh();else{nav.style.display="none";restore();}});
 select.value=localStorage.getItem(KEY)==="warsh"?"warsh":"hafs";syncNav();if(select.value==="warsh")showWarsh();
 })();
