@@ -264,14 +264,44 @@
     defs.appendChild(clip);
     // طبقة القص تكون في إحداثيات SVG الأساسية، بينما تبقى مجموعة
     // الحروف داخلها محتفظة بتحويلاتها الأصلية؛ بذلك يطابق القص حدود الآية.
-    const colored=document.createElementNS('http://www.w3.org/2000/svg','g');
+    const ns='http://www.w3.org/2000/svg';
+    // استخدم نفس لون التمييز الفعلي في المصحف العادي، بما فيه لون التكرار.
+    const displayColor=typeof getAyahDisplayColor==='function'
+      ? getAyahDisplayColor()
+      : (typeof highlightColor!=='undefined'?highlightColor:'#168443');
+    const hex=String(displayColor||'#168443').replace('#','');
+    const rgb=/^[0-9a-fA-F]{6}$/.test(hex)
+      ? [parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)]
+      : [22,132,67];
+    const filterId='ayaMadinahInkTone';
+    let inkFilter=defs.querySelector('#'+filterId);
+    if(inkFilter) inkFilter.remove();
+    inkFilter=document.createElementNS(ns,'filter');
+    inkFilter.setAttribute('id',filterId);
+    inkFilter.setAttribute('x','-5%');inkFilter.setAttribute('y','-5%');
+    inkFilter.setAttribute('width','110%');inkFilter.setAttribute('height','110%');
+    const tone=document.createElementNS(ns,'feComponentTransfer');
+    tone.setAttribute('color-interpolation-filters','sRGB');
+    ['R','G','B'].forEach(ch=>{
+      const fn=document.createElementNS(ns,'feFunc'+ch);
+      fn.setAttribute('type','gamma');fn.setAttribute('amplitude','1');
+      fn.setAttribute('exponent','2.8');fn.setAttribute('offset','0');
+      tone.appendChild(fn);
+    });
+    inkFilter.appendChild(tone);
+    const matrix=document.createElementNS(ns,'feColorMatrix');
+    matrix.setAttribute('type','matrix');
+    matrix.setAttribute('values',
+      '0.299 0.587 0.114 0 '+(rgb[0]/255).toFixed(6)+'\\n'+
+      '0.299 0.587 0.114 0 '+(rgb[1]/255).toFixed(6)+'\\n'+
+      '0.299 0.587 0.114 0 '+(rgb[2]/255).toFixed(6)+'\\n'+
+      '0 0 0 1 0');
+    inkFilter.appendChild(matrix);defs.appendChild(inkFilter);
+    const colored=document.createElementNS(ns,'g');
     colored.setAttribute('id',overlayId);
     colored.setAttribute('clip-path','url(#ayaMadinahAyahClip)');
+    colored.setAttribute('filter','url(#'+filterId+')');
     const glyphCopy=pageDrawing.cloneNode(true);
-    glyphCopy.querySelectorAll('path').forEach(path=>{
-      path.setAttribute('fill','#168443');
-      path.style.setProperty('fill','#168443','important');
-    });
     colored.appendChild(glyphCopy);
     // وضع نسخة الحروف فوق الأصل مع بقاء بقية الصفحة كما هي.
     svg.insertBefore(colored,polygon);
