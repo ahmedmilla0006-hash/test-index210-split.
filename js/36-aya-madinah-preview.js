@@ -291,11 +291,12 @@
     inkFilter.appendChild(tone);
     const matrix=document.createElementNS(ns,'feColorMatrix');
     matrix.setAttribute('type','matrix');
-    matrix.setAttribute('values',
-      '0.299 0.587 0.114 0 '+(rgb[0]/255).toFixed(6)+'\\n'+
-      '0.299 0.587 0.114 0 '+(rgb[1]/255).toFixed(6)+'\\n'+
-      '0.299 0.587 0.114 0 '+(rgb[2]/255).toFixed(6)+'\\n'+
-      '0 0 0 1 0');
+    matrix.setAttribute('values',[
+      '0.299 0.587 0.114 0 '+(rgb[0]/255).toFixed(6),
+      '0.299 0.587 0.114 0 '+(rgb[1]/255).toFixed(6),
+      '0.299 0.587 0.114 0 '+(rgb[2]/255).toFixed(6),
+      '0 0 0 1 0'
+    ].join(' '));
     inkFilter.appendChild(matrix);defs.appendChild(inkFilter);
     const colored=document.createElementNS(ns,'g');
     colored.setAttribute('id',overlayId);
