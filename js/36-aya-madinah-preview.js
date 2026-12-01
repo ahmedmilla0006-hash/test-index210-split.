@@ -196,6 +196,8 @@
   }
   layer.addEventListener('touchstart',e=>{
     e.stopPropagation();
+    // امنع تمييز اللمس الافتراضي الذي يرسمه المتصفح فوق مسارات SVG.
+    if(e.cancelable) e.preventDefault();
     const t=e.changedTouches&&e.changedTouches[0];
     const poly=t&&getPressedPolygon(e.target);
     if(!enabled||!poly) return;
@@ -204,7 +206,7 @@
     touchLong=false;touchTafsir=false;clearMadinahTouchTimers();
     touchTafsirTimer=setTimeout(()=>{touchTafsir=true;try{if(navigator.vibrate)navigator.vibrate(8);}catch(err){}},TAFSIR_PRESS_MS);
     touchLongTimer=setTimeout(()=>{touchLong=true;touchTafsir=false;playSelectedAyah(poly);},LONG_PRESS_MS);
-  },{passive:true});
+  },{passive:false});
   layer.addEventListener('touchmove',e=>{
     e.stopPropagation();
     if(!touchStart)return;
