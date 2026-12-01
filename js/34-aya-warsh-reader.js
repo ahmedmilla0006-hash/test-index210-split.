@@ -38,18 +38,24 @@ const pageSourceObserver=new MutationObserver(function(records){
 pageSourceObserver.observe(image,{attributes:true,attributeFilter:["src"]});
 async function showWarsh(){
 if(busy){pendingRestore=true;return;}busy=true;select.disabled=true;
-try{await window.AyaWarshGeometry.renderPage(warshPage,image);image.alt="صفحة القرآن الكريم — رواية ورش";if(label)label.textContent="ورش — صفحة "+warshPage+" / 722";localStorage.setItem("ayaWarshPage",String(warshPage));}
-catch(e){console.error("Warsh page load failed",e);select.value="hafs";localStorage.setItem(KEY,"hafs");restore();alert("تعذر تحميل صفحة ورش. تحقق من الاتصال بالإنترنت.");}
+try{await window.AyaWarshGeometry.renderPage(warshPage,image);image.style.visibility="";image.alt="صفحة القرآن الكريم — رواية ورش";if(label)label.textContent="ورش — صفحة "+warshPage+" / 722";localStorage.setItem("ayaWarshPage",String(warshPage));}
+catch(e){image.style.visibility="";console.error("Warsh page load failed",e);select.value="hafs";localStorage.setItem(KEY,"hafs");restore();alert("تعذر تحميل صفحة ورش. تحقق من الاتصال بالإنترنت.");}
 finally{busy=false;select.disabled=false;syncNav();if(pendingRestore && select.value==="warsh"){pendingRestore=false;showWarsh();}}
 }
 window.AyaWarshReader=Object.freeze({
   getPage:function(){return warshPage;},
   showSurah:async function(surahNumber){
     if(select.value!=="warsh") return false;
-    const page=await window.AyaWarshGeometry.findPageForSurah(surahNumber);
-    warshPage=page;
-    await showWarsh();
-    return page;
+    image.style.visibility="hidden";
+    try{
+      const page=await window.AyaWarshGeometry.findPageForSurah(surahNumber);
+      warshPage=page;
+      await showWarsh();
+      return page;
+    }catch(error){
+      image.style.visibility="";
+      throw error;
+    }
   }
 });
 select.addEventListener("change",()=>{localStorage.setItem(KEY,select.value);window.dispatchEvent(new CustomEvent("aya:qiraatchange",{detail:{rewaya:select.value}}));if(select.value==="warsh")showWarsh();else{nav.style.display="none";restore();}});
