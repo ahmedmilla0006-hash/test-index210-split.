@@ -23,7 +23,7 @@
     try{
       if(typeof currentPage!=='undefined' && Number.isFinite(Number(currentPage))) return Math.max(1,Math.min(604,Number(currentPage)));
     }catch(e){}
-    const match=(pageImage.getAttribute('src')||'').match(/(\\d{3})\\.svg(?:[?#]|$)/);
+    const match=(pageImage.getAttribute('src')||'').match(/(\d{3})\.svg(?:[?#]|$)/);
     return match?Math.max(1,Math.min(604,Number(match[1]))):1;
   }
   function setMode(on){
