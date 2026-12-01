@@ -1,5 +1,5 @@
 /* عرض تجريبي بديل لمصحف المدينة - حفص داخل قارئ آية */
-#pageArea{position:relative}
+#pageArea.aya-madinah-mode{position:relative}
 #ayaMadinahLayer{
   position:absolute;inset:0;z-index:5;display:none;
   justify-content:center;align-items:center;overflow:hidden;
