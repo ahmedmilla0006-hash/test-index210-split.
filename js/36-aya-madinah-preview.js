@@ -235,11 +235,16 @@
   },{passive:true});
   // تجاهل click الاصطناعي الذي يتبع touchend حتى لا تتكرر النقرة.
   layer.addEventListener('click',e=>{
+    const poly=getPressedPolygon(e.target);
+    if(!enabled||!poly) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
     if(madinahTouchHandled){
-      e.stopImmediatePropagation();
-      e.preventDefault();
       madinahTouchHandled=false;
+      return;
     }
+    // احتياط لأجهزة WebView التي لا تمرر touchend بشكل موثوق.
+    if(typeof toggleReadingUI==='function') toggleReadingUI();
   },true);
 
   // تلوين حروف الآية نفسها: ننسخ مسارات خط الصفحة ونقصّ النسخة
