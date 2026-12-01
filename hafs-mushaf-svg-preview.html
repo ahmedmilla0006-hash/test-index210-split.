@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة مصحف المدينة SVG – حفص</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#eeeae1;color:#29251f;font-family:Tahoma,Arial,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#fffdf8;border-bottom:1px solid #d8d0c2;padding:12px 14px;box-shadow:0 2px 8px #00000010}
+h1{font-size:18px;margin:0 0 10px;text-align:center}
+.controls{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+button,input{font:inherit;border:1px solid #b9ad9a;border-radius:8px;padding:8px 12px;background:white;color:#29251f}
+button{cursor:pointer}
+input{width:82px;text-align:center}
+#status{text-align:center;font-size:12px;color:#71695e;margin-top:8px}
+main{padding:14px;display:flex;justify-content:center}
+.sheet{width:min(100%,620px);overflow:auto;background:white;padding:8px;box-shadow:0 3px 18px #0002;border:1px solid #d5cbb9}
+#page{display:block;width:100%;height:auto;min-height:55vh;object-fit:contain}
+.note{text-align:center;font-size:12px;color:#766e63;margin:12px}
+@media(max-width:480px){main{padding:6px}.sheet{padding:3px}}
+</style>
+</head>
+<body>
+<header>
+<h1>معاينة تجريبية لمصحف المدينة النبوية – حفص</h1>
+<div class="controls">
+<button id="prev" type="button">السابق</button>
+<label>الصفحة <input id="pageNo" type="number" min="1" max="604" value="1"></label>
+<button id="next" type="button">التالي</button>
+<button id="zoomOut" type="button" aria-label="تصغير">−</button>
+<button id="zoomIn" type="button" aria-label="تكبير">+</button>
+</div>
+<div id="status" aria-live="polite">تحميل الصفحة…</div>
+</header>
+<main><div class="sheet"><img id="page" alt="صفحة مصحف المدينة النبوية برواية حفص"></div></main>
+<p class="note">هذه صفحة اختبار مستقلة؛ لا تغيّر المصحف الحالي أو مشغل التلاوة في تطبيق آية.</p>
+<script>
+(function(){
+  const base='https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/';
+  const image=document.getElementById('page');
+  const input=document.getElementById('pageNo');
+  const status=document.getElementById('status');
+  let zoom=1;
+  function showPage(value){
+    const n=Math.max(1,Math.min(604,Number.parseInt(value,10)||1));
+    input.value=n;
+    status.textContent='جارٍ تحميل الصفحة '+n+' من 604…';
+    image.onload=()=>{status.textContent='الصفحة '+n+' — مصحف المدينة، رواية حفص';};
+    image.onerror=()=>{status.textContent='تعذّر تحميل الصفحة. تحقق من اتصال الإنترنت ثم أعد المحاولة.';};
+    image.src=base+String(n).padStart(3,'0')+'.svg';
+  }
+  document.getElementById('prev').addEventListener('click',()=>showPage(Number(input.value)-1));
+  document.getElementById('next').addEventListener('click',()=>showPage(Number(input.value)+1));
+  input.addEventListener('change',()=>showPage(input.value));
+  document.getElementById('zoomIn').addEventListener('click',()=>{zoom=Math.min(2.5,zoom+.15);image.style.width=(zoom*100)+'%';});
+  document.getElementById('zoomOut').addEventListener('click',()=>{zoom=Math.max(.7,zoom-.15);image.style.width=(zoom*100)+'%';});
+  showPage(1);
+})();
+</script>
+</body>
+</html>
