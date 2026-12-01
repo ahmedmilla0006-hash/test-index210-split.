@@ -199,13 +199,17 @@
     // امنع تمييز اللمس الافتراضي الذي يرسمه المتصفح فوق مسارات SVG.
     if(e.cancelable) e.preventDefault();
     const t=e.changedTouches&&e.changedTouches[0];
-    const poly=t&&getPressedPolygon(e.target);
-    if(!enabled||!poly) return;
+    if(!enabled||!t) return;
+    const poly=getPressedPolygon(e.target);
+    // النقرة السريعة تُظهر المشغّل حتى لو لم يقع الهدف مباشرة داخل مضلع آية.
+    // التفسير والتلاوة المطوّلة يظلان مرتبطين بآية محددة فقط.
     madinahTouchHandled=true;
     touchStart={x:t.clientX,y:t.clientY,time:Date.now(),poly};
     touchLong=false;touchTafsir=false;clearMadinahTouchTimers();
-    touchTafsirTimer=setTimeout(()=>{touchTafsir=true;try{if(navigator.vibrate)navigator.vibrate(8);}catch(err){}},TAFSIR_PRESS_MS);
-    touchLongTimer=setTimeout(()=>{touchLong=true;touchTafsir=false;playSelectedAyah(poly);},LONG_PRESS_MS);
+    if(poly){
+      touchTafsirTimer=setTimeout(()=>{touchTafsir=true;try{if(navigator.vibrate)navigator.vibrate(8);}catch(err){}},TAFSIR_PRESS_MS);
+      touchLongTimer=setTimeout(()=>{touchLong=true;touchTafsir=false;playSelectedAyah(poly);},LONG_PRESS_MS);
+    }
   },{passive:false});
   layer.addEventListener('touchmove',e=>{
     e.stopPropagation();
