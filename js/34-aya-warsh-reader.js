@@ -6,10 +6,10 @@ if(!image||!window.AyaWarshGeometry)return;
 const hafsSrc=image.getAttribute("src"), hafsAlt=image.getAttribute("alt");
 let warshPage=Number(localStorage.getItem("ayaWarshPage")||1),busy=false;
 const style=document.createElement("style");
-style.textContent="#ayaQiraatSwitch{position:fixed;top:10px;right:12px;z-index:10050;background:#fff;color:#222;border:1px solid #bbb;border-radius:9px;padding:5px 8px;font:14px sans-serif;box-shadow:0 2px 8px #0002}#ayaQiraatSwitch select{font:inherit;border:0;background:transparent;color:inherit;max-width:130px}";
+style.textContent="#ayaQiraatSwitch{position:fixed;top:10px;right:12px;z-index:10050;background:#fff;color:#222;border:1px solid #bbb;border-radius:9px;padding:5px 8px;font:14px sans-serif;box-shadow:0 2px 8px #0002}#ayaQiraatSwitch select{font:inherit;border:0;background:transparent;color:inherit;max-width:130px}#ayaWarshNav{display:none;position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10050;gap:10px;align-items:center;background:#fff;color:#222;border:1px solid #bbb;border-radius:12px;padding:7px;box-shadow:0 2px 8px #0003}#ayaWarshNav button{font:16px sans-serif;padding:7px 14px;border:1px solid #aaa;border-radius:8px;background:#f7f7f7;color:#222}#ayaWarshNav button:disabled{opacity:.4}";
 document.head.appendChild(style);
 const wrap=document.createElement("label");wrap.id="ayaQiraatSwitch";wrap.textContent="الرواية ";
-const select=document.createElement("select");select.innerHTML='<option value="hafs">حفص</option><option value="warsh">ورش</option>';wrap.appendChild(select);document.body.appendChild(wrap);
+const select=document.createElement("select");select.innerHTML='<option value="hafs">حفص</option><option value="warsh">ورش</option>';wrap.appendChild(select);document.body.appendChild(wrap);\nconst nav=document.createElement("div");nav.id="ayaWarshNav";\nconst prev=document.createElement("button");prev.type="button";prev.textContent="السابق";prev.setAttribute("aria-label","صفحة ورش السابقة");\nconst next=document.createElement("button");next.type="button";next.textContent="التالي";next.setAttribute("aria-label","صفحة ورش التالية");\nnav.append(prev,next);document.body.appendChild(nav);\nfunction syncNav(){nav.style.display=select.value==="warsh"?"flex":"none";prev.disabled=busy||warshPage<=1;next.disabled=busy||warshPage>=722;}\nprev.addEventListener("click",()=>changeWarshPage(-1));next.addEventListener("click",()=>changeWarshPage(1));
 function restore(){image.src=hafsSrc;image.alt=hafsAlt;if(label)label.textContent="صفحة "+(Number(localStorage.getItem("quranPage"))||1);}
 async function showWarsh(){
 if(busy)return;busy=true;select.disabled=true;
@@ -17,6 +17,6 @@ try{await window.AyaWarshGeometry.renderPage(warshPage,image);image.alt="صفح�
 catch(e){console.error("Warsh page load failed",e);select.value="hafs";localStorage.setItem(KEY,"hafs");restore();alert("تعذر تحميل صفحة ورش. تحقق من الاتصال بالإنترنت.");}
 finally{busy=false;select.disabled=false;}
 }
-select.addEventListener("change",()=>{localStorage.setItem(KEY,select.value);if(select.value==="warsh")showWarsh();else restore();});
-select.value=localStorage.getItem(KEY)==="warsh"?"warsh":"hafs";if(select.value==="warsh")showWarsh();
+select.addEventListener("change",()=>{localStorage.setItem(KEY,select.value);if(select.value==="warsh")showWarsh();else{nav.style.display="none";restore();}});
+select.value=localStorage.getItem(KEY)==="warsh"?"warsh":"hafs";syncNav();if(select.value==="warsh")showWarsh();
 })();
