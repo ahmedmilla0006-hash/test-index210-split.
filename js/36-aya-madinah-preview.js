@@ -18,7 +18,7 @@
   pageArea.appendChild(layer);
   pageArea.appendChild(toggle);
 
-  let enabled=false, requestId=0, activeAyah=null, loadedPage=0;
+  let enabled=false, requestId=0, activeAyah=null, loadedPage=0, lastRenderedAyahKey='';
   function getPageNumber(){
     // اعتمد رقم الصفحة من مصدر الصفحة المعروض أولاً؛ currentPage قد يتأخر
     // عن تحديث الصورة أثناء التنقل السريع بين الصفحات.
@@ -47,6 +47,7 @@
     const token=++requestId;
     loadedPage=n;
     activeAyah=null;
+    lastRenderedAyahKey='';
     layer.replaceChildren();
     const label=document.createElement('div');
     label.textContent='جارٍ تحميل صفحة مصحف المدينة…';
@@ -97,6 +98,7 @@
   function selectPolygon(poly){
     if(!poly) return null;
     activeAyah={surah:poly.getAttribute('surah'),ayah:poly.getAttribute('ayah')};
+    window.__lastTafsirRef={surah:Number(activeAyah.surah),ayah:Number(activeAyah.ayah)};
     renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
     return {surah:Number(activeAyah.surah),ayah:Number(activeAyah.ayah)};
   }
@@ -266,6 +268,15 @@
     const pageDrawing=Array.from(svg.children).find(node=>node.localName==='g');
     if(!polygon||!pageDrawing) return;
     const overlayId='ayaMadinahColoredGlyphs';
+    const mode=localStorage.getItem('highlightMode')||'word-color';
+    const color=typeof getAyahDisplayColor==='function'
+      ? getAyahDisplayColor()
+      : (localStorage.getItem('highlightColor')||'#168443');
+    const renderKey=loadedPage+':'+surah+':'+ayah+':'+mode+':'+color;
+    // timeupdate fires repeatedly during playback؛ لا ننسخ SVG الصفحة
+    // إلا عندما تتغير الآية أو الصفحة أو وضع/لون التمييز.
+    if(renderKey===lastRenderedAyahKey) return;
+    lastRenderedAyahKey=renderKey;
     const previous=svg.querySelector('#'+overlayId);
     if(previous) previous.remove();
     svg.querySelectorAll('.ayahPolygon.active').forEach(node=>{
@@ -274,10 +285,8 @@
       node.style.removeProperty('fill-opacity');
       node.style.removeProperty('stroke');
     });
-    const mode=localStorage.getItem('highlightMode')||'word-color';
     if(mode==='none') return;
     if(mode==='ayah-highlight'){
-      const color=typeof getAyahDisplayColor==='function'?getAyahDisplayColor():(localStorage.getItem('highlightColor')||'#168443');
       polygon.classList.add('active');
       polygon.style.setProperty('fill',color,'important');
       polygon.style.setProperty('fill-opacity','0.28','important');
@@ -301,9 +310,7 @@
     // الحروف داخلها محتفظة بتحويلاتها الأصلية؛ بذلك يطابق القص حدود الآية.
     const ns='http://www.w3.org/2000/svg';
     // استخدم نفس لون التمييز الفعلي في المصحف العادي، بما فيه لون التكرار.
-    const displayColor=typeof getAyahDisplayColor==='function'
-      ? getAyahDisplayColor()
-      : (typeof highlightColor!=='undefined'?highlightColor:'#168443');
+    const displayColor=color;
     const hex=String(displayColor||'#168443').replace('#','');
     const rgb=/^[0-9a-fA-F]{6}$/.test(hex)
       ? [parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)]
