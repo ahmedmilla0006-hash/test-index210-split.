@@ -122,6 +122,8 @@
     }
   }
   layer.addEventListener('pointerdown',e=>{
+    // امنع معالج المصحف العادي على pageArea من ابتلاع اللمسة أو تشغيل مؤقتاته بالتوازي.
+    e.stopPropagation();
     const poly=getPressedPolygon(e.target);
     if(!enabled||!poly||e.button!==0) return;
     ayahPressStart={x:e.clientX,y:e.clientY,time:Date.now(),poly};
@@ -145,6 +147,7 @@
     }
   },{passive:true});
   layer.addEventListener('pointerup',e=>{
+    e.stopPropagation();
     if(!ayahPressStart) return;
     clearAyahPress();
     if(ayahPressStart.tafsirTimer)clearTimeout(ayahPressStart.tafsirTimer);
@@ -162,7 +165,8 @@
     }
     if(Date.now()-press.time<TAFSIR_PRESS_MS&&typeof toggleReadingUI==='function') toggleReadingUI();
   },{passive:true});
-  layer.addEventListener('pointercancel',()=>{
+  layer.addEventListener('pointercancel',e=>{
+    e.stopPropagation();
     clearAyahPress();
     if(ayahPressStart&&ayahPressStart.tafsirTimer)clearTimeout(ayahPressStart.tafsirTimer);
     ayahPressStart=null;ayahPressLong=false;ayahPressTafsir=false;
