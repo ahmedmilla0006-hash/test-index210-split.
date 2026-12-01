@@ -253,17 +253,20 @@
   layer.addEventListener('touchcancel',e=>{
     e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
   },{passive:true});
-  // تجاهل click الاصطناعي الذي يتبع touchend حتى لا تتكرر النقرة.
+  // امنع click الاصطناعي بعد أي لمسة؛ touchend هو المسؤول عن إظهار المشغّل.
+  // يجب تطبيق ذلك على كامل صفحة SVG، وليس على مضلع الآية فقط،
+  // وإلا قد تنفذ النقرة مرتين وينتهي المشغّل مخفياً كما بدأ.
   layer.addEventListener('click',e=>{
-    const poly=getPressedPolygon(e.target);
-    if(!enabled||!poly) return;
-    e.stopImmediatePropagation();
-    e.preventDefault();
+    if(!enabled) return;
     if(madinahTouchHandled){
+      e.stopImmediatePropagation();
+      e.preventDefault();
       madinahTouchHandled=false;
       return;
     }
-    // احتياط لأجهزة WebView التي لا تمرر touchend بشكل موثوق.
+    // النقر بالفأرة أو الإدخال غير اللمسي.
+    e.stopImmediatePropagation();
+    e.preventDefault();
     if(typeof toggleReadingUI==='function') toggleReadingUI();
   },true);
 
