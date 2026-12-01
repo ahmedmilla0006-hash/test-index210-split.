@@ -18,6 +18,23 @@ function syncNav(){nav.style.display=select.value==="warsh"?"flex":"none";prev.d
 prev.addEventListener("click",()=>changeWarshPage(-1));next.addEventListener("click",()=>changeWarshPage(1));
 async function changeWarshPage(delta){if(busy)return;warshPage=Math.max(1,Math.min(722,warshPage+delta));await showWarsh();syncNav();}
 function restore(){image.src=hafsSrc;image.alt=hafsAlt;if(label)label.textContent="صفحة "+(Number(localStorage.getItem("quranPage"))||1);}
+/* Keep the Warsh page visible if the original Hafs page loader changes quranPage.src
+   (for example when playback/navigation refreshes the page image). */
+let warshRestoreTimer=0;
+const pageSourceObserver=new MutationObserver(function(records){
+  if(select.value!=="warsh" || busy) return;
+  const changed=records.some(function(record){
+    return record.target===image && record.attributeName==="src";
+  });
+  if(!changed) return;
+  const src=image.getAttribute("src")||"";
+  if(src.indexOf("blob:")===0) return;
+  clearTimeout(warshRestoreTimer);
+  warshRestoreTimer=setTimeout(function(){
+    if(select.value==="warsh" && !busy) showWarsh();
+  },40);
+});
+pageSourceObserver.observe(image,{attributes:true,attributeFilter:["src"]});
 async function showWarsh(){
 if(busy)return;busy=true;select.disabled=true;
 try{await window.AyaWarshGeometry.renderPage(warshPage,image);image.alt="صفحة القرآن الكريم — رواية ورش";if(label)label.textContent="ورش — صفحة "+warshPage+" / 722";localStorage.setItem("ayaWarshPage",String(warshPage));}
