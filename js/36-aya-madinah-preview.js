@@ -258,32 +258,19 @@
       if(dx<0 && typeof prevPage==='function') prevPage();
       else if(dx>0 && typeof nextPage==='function') nextPage();
       touchSwipe=false;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
-      // امنع click التلقائي بعد السحب من تبديل واجهة القراءة.
-      suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
       return;
     }
     const moved=t&&(Math.abs(dx)>=TAP_MOVE_MAX||Math.abs(dy)>=TAP_MOVE_MAX);
-    if(moved||touchLong){
-      touchLong=false;touchTafsir=false;
-      suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
-      return;
-    }
+    if(moved||touchLong){touchLong=false;touchTafsir=false;return;}
     if(touchTafsir){
       const ref=selectPolygon(press.poly);
       if(ref&&typeof window.__ayaOpenTafsir==='function'){
         window.__lastTafsirRef={surah:ref.surah,ayah:ref.ayah};
         window.__ayaOpenTafsir({surah:ref.surah,ayah:ref.ayah});
       }
-      touchTafsir=false;
-      // click اللاحق لا ينبغي أن يخفي/يظهر المشغّل بعد فتح التفسير.
-      suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
-      return;
+      touchTafsir=false;return;
     }
-    // في Android WebView قد لا يصدر click بعد touchend فوق SVG؛
-    // نفّذ النقرة السريعة هنا، ثم امنع click إن صدر لاحقاً حتى لا يتكرر التبديل.
-    suppressMadinahClick=true;
-    setTimeout(()=>{suppressMadinahClick=false;},500);
-    if(typeof toggleReadingUI==='function') toggleReadingUI();
+    if(!touchTafsir && typeof toggleReadingUI==='function') toggleReadingUI();
   },{passive:true});
   layer.addEventListener('touchcancel',e=>{
     e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
