@@ -383,9 +383,9 @@
     const mode=localStorage.getItem('highlightMode')||'word-color';
     const scale=localStorage.getItem('quranPageScale')||'1';
     const color=localStorage.getItem('highlightColor')||'#168443';
-    // صفحتا الافتتاح في ملف حفص تظهران أصغر؛ كبّرهما إلى الضعف
-    // مع إبقاء مقدار تكبير المستخدم الإضافي محفوظاً لبقية الصفحات.
-    const pageFactor=(loadedPage===1||loadedPage===2)?1.5:1;
+    // استخدم مقياساً موحداً لكل الصفحات؛ الصفحتان 1 و2 تطابقان
+    // الصفحات 3 و4 تماماً دون تكبير أو إزاحة خاصة. 
+    const pageFactor=1;
     const scaleKey=scale+'|'+pageFactor;
     // حافظ على مظهر الوضع الليلي نفسه المستخدم في صفحة المصحف الأصلية.
     const night=document.body.classList.contains('night-mode')?'1':'0';
