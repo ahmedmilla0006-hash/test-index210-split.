@@ -131,11 +131,22 @@
     loadTafsir(s,a);
   };
   if(currentBtn) currentBtn.onclick = function(){ openTafsir(getPlayingRef()); };
-  if(playBtn) playBtn.onclick = function(){
+  if(playBtn) playBtn.onclick = async function(){
     try{
-      if(typeof seekToAyahItem === "function" && typeof currentTiming !== "undefined"){
-        const item = (currentTiming||[]).find(function(it){ return Number(it.ayah)===Number(tafsirAyah); });
-        if(item){ seekToAyahItem(item,{autoPlay:true}); return; }
+      // لا تستخدم توقيت سورة أخرى قد يكون المشغل قد تركها؛ اجلب توقيت
+      // السورة المعروضة في نافذة التفسير ثم شغّل رقم الآية المطابق.
+      if(typeof seekToAyahItem === "function" && typeof fetchTimingForSurah === "function"){
+        const items = await fetchTimingForSurah(tafsirSurah);
+        const item = (items||[]).find(function(it){
+          return Number(it.ayah)===Number(tafsirAyah) &&
+            (it._surah==null || Number(it._surah)===Number(tafsirSurah));
+        });
+        if(item){
+          if(typeof currentTiming !== "undefined") currentTiming=items;
+          if(typeof timingSurahLoaded !== "undefined") timingSurahLoaded=Number(tafsirSurah);
+          seekToAyahItem(item,{autoPlay:true});
+          return;
+        }
       }
       if(typeof loadPage === "function" && typeof surahs !== "undefined" && surahs[tafsirSurah-1]){
         loadPage(Number(surahs[tafsirSurah-1][1])||1, { surahNumber: tafsirSurah, autoContinue: true });

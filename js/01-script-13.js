@@ -1736,33 +1736,31 @@ function clearAyahHighlight(){
 function pageFromTiming(item, surahHint){
   if(!item) return null;
 
-  /* المصدر الرسمي يعيد page كعنوان SVG في أغلب الآيات. */
-  if(item.page){
-    const m =
-      String(item.page).match(/(\d{3})\.svg(?:\?|$)/i);
+  /* تقبل بيانات التوقيت رقم الصفحة أو اسم ملف SVG أو رابط الصفحة. */
+  const pageValue =
+    item.page ??
+    item.page_number ??
+    item.pageNumber ??
+    item.page_no ??
+    item.pageNo;
 
-    if(m) return Number(m[1]);
+  if(pageValue != null){
+    const value = String(pageValue).trim();
+    const svgMatch = value.match(/(?:^|\/)(\d{1,3})\.svg(?:\?|$)/i);
+    const numericMatch = value.match(/^\d{1,3}$/);
+    const parsed = svgMatch
+      ? Number(svgMatch[1])
+      : numericMatch ? Number(value) : 0;
+    if(Number.isInteger(parsed) && parsed >= 1 && parsed <= TOTAL_PAGES){
+      return parsed;
+    }
   }
 
-  /*
-    في بعض بيانات أول سورتين قد تكون page = null لبعض العناصر.
-    نعرف الصفحة من السورة نفسها بدل إسقاط التظليل.
-  */
-  const surah = Number(
-    surahHint ||
-    item._surah ||
-    timingSurahLoaded
-  );
+  /* استثناءات معروفة في بيانات أول سورتين فقط. */
+  const surah = Number(surahHint || item._surah || timingSurahLoaded);
   const ayah = Number(item.ayah);
-
-  if(surah === 1 && ayah >= 1 && ayah <= 7){
-    return 1;
-  }
-
-  if(surah === 2 && ayah >= 1){
-    return 2;
-  }
-
+  if(surah === 1 && ayah >= 1 && ayah <= 7) return 1;
+  if(surah === 2 && ayah >= 1) return 2;
   return null;
 }
 
@@ -2299,7 +2297,7 @@ async function loadTimingForCurrentSurah(){
   currentTiming = [];
 
   try{
-    if(RECITERS[selectedReader] && RECITERS[selectedReader].listenOnly){
+    if(RECITERS[selectedReader] && (RECITERS[selectedReader].listenOnly || RECITERS[selectedReader].noTiming)){
       timingLoading = false;
       try{ if(typeof clearAyahHighlight === "function") clearAyahHighlight(); }catch(e){}
       return;
@@ -3865,6 +3863,16 @@ var BOOKMARKS_KEY = "quranBookmarks";
 var BOOKMARKS_MAX = 40;
 
 function getCurrentBookmarkRef(){
+  // عند اختيار آية يدوياً في مصحف المدينة، احفظ الآية المختارة
+  // بدلاً من موضع الصوت الذي قد يكون على آية أخرى.
+  try{
+    if(document.getElementById("pageArea") && document.getElementById("pageArea").classList.contains("aya-madinah-mode")){
+      var selected = window.__lastTafsirRef;
+      if(selected && Number(selected.surah)>=1 && Number(selected.ayah)>=1){
+        return { page:Number(currentPage)||1, surah:Number(selected.surah), ayah:Number(selected.ayah), t:Date.now() };
+      }
+    }
+  }catch(e){}
   try{
     var active = (typeof getActiveTiming === "function") ? getActiveTiming() : null;
     if(active){
@@ -4127,6 +4135,16 @@ function applyPageZoom(){
   page.style.transformOrigin = "center center";
   page.style.transition = "transform .18s ease";
   page.style.willChange = "transform";
+
+  // طبقة تلوين الآيات منفصلة عن صورة الصفحة؛ أعد محاذاتها مع أبعاد
+  // الصفحة بعد تطبيق التكبير، ثم مرة أخرى بعد انتهاء حركة الانتقال.
+  if(typeof positionHighlightLayer === "function"){
+    requestAnimationFrame(()=>positionHighlightLayer());
+    clearTimeout(window.__ayaZoomHighlightTimer);
+    window.__ayaZoomHighlightTimer=setTimeout(()=>{
+      positionHighlightLayer();
+    },220);
+  }
 }
 
 function changePageZoom(delta){
@@ -4682,6 +4700,8 @@ let searchNavigateToken = 0;
   4) التظليل + التشغيل من بداية الآية مباشرة
 */
 async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
+  // البحث والعلامات يستخدمان مسار الانتقال والتشغيل الأصلي نفسه في المصحفين.
+  // عند مصحف المدينة يتولى تمييز SVG مزامنة الآية مع توقيت الصوت بعد الانتقال.
   const token = ++searchNavigateToken;
   const surah = Number(surahNumber);
   const ayah = Number(ayahNumber);

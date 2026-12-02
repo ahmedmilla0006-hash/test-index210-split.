@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة مصحف المدينة SVG – حفص</title>
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#eeeae1;color:#29251f;font-family:Tahoma,Arial,sans-serif}
+header{position:sticky;top:0;z-index:2;background:#fffdf8;border-bottom:1px solid #d8d0c2;padding:12px 10px;box-shadow:0 2px 8px #00000010}
+h1{font-size:18px;margin:0 0 10px;text-align:center}
+.controls{display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap}
+button,input{font:inherit;border:1px solid #b9ad9a;border-radius:8px;padding:8px 10px;background:white;color:#29251f}
+button{cursor:pointer}
+input{width:66px;text-align:center}
+#status{text-align:center;font-size:13px;color:#71695e;margin-top:9px;min-height:18px}
+main{padding:14px;display:flex;justify-content:center}
+.sheet{width:min(100%,620px);overflow:auto;background:white;padding:8px;box-shadow:0 3px 18px #0002;border:1px solid #d5cbb9}
+#pageHost{width:100%;min-height:55vh}
+#pageHost svg{display:block;width:100%;height:auto;overflow:visible}
+#pageHost .ayahPolygon{fill:#20a36b;fill-opacity:0;stroke:transparent;stroke-width:1;cursor:pointer;pointer-events:all;transition:fill-opacity .12s}
+#pageHost .ayahPolygon:hover{fill-opacity:.13}
+#pageHost .ayahPolygon.active{fill:#20a36b;fill-opacity:.32;stroke:#168653;stroke-opacity:.75}
+#pageHost svg path:not(.ayahPolygon){pointer-events:none}
+.note{text-align:center;font-size:12px;color:#766e63;margin:12px}
+@media(max-width:480px){main{padding:6px}.sheet{padding:3px}}
+</style>
+</head>
+<body>
+<header>
+<h1>معاينة مصحف المدينة النبوية – حفص</h1>
+<div class="controls">
+<button id="prev" type="button">السابق</button>
+<label>الصفحة <input id="pageNo" type="number" min="1" max="604" value="1"></label>
+<button id="next" type="button">التالي</button>
+<label>السورة <input id="surahNo" type="number" min="1" max="114" value="1"></label>
+<label>الآية <input id="ayahNo" type="number" min="1" max="286" value="1"></label>
+<button id="selectAyah" type="button">تحديد الآية</button>
+<button id="zoomOut" type="button" aria-label="تصغير">−</button>
+<button id="zoomIn" type="button" aria-label="تكبير">+</button>
+</div>
+<div id="status" aria-live="polite">تحميل الصفحة…</div>
+</header>
+<main><div class="sheet"><div id="pageHost" aria-label="صفحة المصحف"></div></div></main>
+<p class="note">اختبار مستقل لتحديد الآية كاملة على الصفحة. اضغط على موضع آية أو أدخل رقم السورة والآية. لا يؤثر في المصحف الحالي أو مشغل آية.</p>
+<script>
+(function(){
+  const base='https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/';
+  const host=document.getElementById('pageHost');
+  const pageInput=document.getElementById('pageNo');
+  const surahInput=document.getElementById('surahNo');
+  const ayahInput=document.getElementById('ayahNo');
+  const status=document.getElementById('status');
+  let zoom=1, request=0;
+  function highlight(surah,ayah){
+    if(!host.querySelector('svg')) return;
+    host.querySelectorAll('.ayahPolygon').forEach(p=>p.classList.remove('active'));
+    const target=host.querySelector('.ayahPolygon[surah="'+surah+'"][ayah="'+ayah+'"]');
+    if(target){
+      target.classList.add('active');
+      surahInput.value=surah; ayahInput.value=ayah;
+      status.textContent='تم تحديد الآية '+ayah+' من سورة '+surah+' باللون الأخضر.';
+      return true;
+    }
+    status.textContent='هذه الآية ليست ضمن الصفحة المعروضة. انتقل إلى صفحتها أولاً.';
+    return false;
+  }
+  async function showPage(value){
+    const n=Math.max(1,Math.min(604,Number.parseInt(value,10)||1));
+    const ticket=++request;
+    pageInput.value=n;
+    status.textContent='جارٍ تحميل الصفحة '+n+' من 604…';
+    host.replaceChildren();
+    try{
+      const response=await fetch(base+String(n).padStart(3,'0')+'.svg');
+      if(!response.ok) throw new Error('HTTP '+response.status);
+      const source=await response.text();
+      if(ticket!==request) return;
+      const doc=new DOMParser().parseFromString(source,'image/svg+xml');
+      const svg=doc.documentElement;
+      if(svg.localName!=='svg' || doc.querySelector('parsererror')) throw new Error('SVG غير صالح');
+      svg.removeAttribute('width'); svg.removeAttribute('height');
+      svg.style.width=(zoom*100)+'%';
+      svg.style.margin='0 auto';
+      svg.querySelectorAll('.ayahPolygon').forEach(p=>{
+        p.addEventListener('click',()=>{
+          highlight(p.getAttribute('surah'),p.getAttribute('ayah'));
+        });
+      });
+      host.appendChild(document.importNode(svg,true));
+      // Rebind events on imported polygon nodes.
+      host.querySelectorAll('.ayahPolygon').forEach(p=>p.addEventListener('click',()=>{
+        highlight(p.getAttribute('surah'),p.getAttribute('ayah'));
+      }));
+      status.textContent='الصفحة '+n+' جاهزة — اضغط على مساحة آية لتحديدها.';
+    }catch(error){
+      if(ticket===request) status.textContent='تعذّر تحميل بيانات التحديد: '+error.message+'. تحقق من الاتصال.';
+    }
+  }
+  document.getElementById('prev').addEventListener('click',()=>showPage(Number(pageInput.value)-1));
+  document.getElementById('next').addEventListener('click',()=>showPage(Number(pageInput.value)+1));
+  pageInput.addEventListener('change',()=>showPage(pageInput.value));
+  document.getElementById('selectAyah').addEventListener('click',()=>highlight(Number(surahInput.value),Number(ayahInput.value)));
+  document.getElementById('zoomIn').addEventListener('click',()=>{zoom=Math.min(2.5,zoom+.15);const svg=host.querySelector('svg');if(svg)svg.style.width=(zoom*100)+'%';});
+  document.getElementById('zoomOut').addEventListener('click',()=>{zoom=Math.max(.7,zoom-.15);const svg=host.querySelector('svg');if(svg)svg.style.width=(zoom*100)+'%';});
+  showPage(1);
+})();
+</script>
+</body>
+</html>

@@ -122,9 +122,10 @@
      * أي قارئ ليس listenOnly يظهر هنا، وبذلك لا يختفي السديس وبقية القراء
      * الذين لديهم timingId بسبب اختلاف محتوى القائمة القديمة.
      */
+    const activeRewaya = (localStorage.getItem("ayaQiraat") === "warsh") ? "warsh" : "hafs";
     Object.keys(RECITERS || {}).forEach(function(key){
       const r = RECITERS[key];
-      if(!r || r.listenOnly) return;
+      if(!r || r.listenOnly || (r.rewaya || "hafs") !== activeRewaya) return;
 
       /* تأكد أن القارئ موجود أيضاً في select حتى تعمل آلية onchange الحالية. */
       let opt = Array.from(sel.options).find(function(o){ return o.value === key; });
