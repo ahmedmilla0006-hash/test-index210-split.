@@ -1575,6 +1575,9 @@ function updateReaderName(){
   readerName.textContent =
     reader ? reader.name : "اختر القارئ";
 
+  const wordColorBadge = document.getElementById("wordColorSupportBadge");
+  if(wordColorBadge) wordColorBadge.hidden = selectedReader !== "shatri";
+
 }
 
 
