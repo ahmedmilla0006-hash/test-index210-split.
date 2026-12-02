@@ -1736,33 +1736,31 @@ function clearAyahHighlight(){
 function pageFromTiming(item, surahHint){
   if(!item) return null;
 
-  /* المصدر الرسمي يعيد page كعنوان SVG في أغلب الآيات. */
-  if(item.page){
-    const m =
-      String(item.page).match(/(\d{3})\.svg(?:\?|$)/i);
+  /* تقبل بيانات التوقيت رقم الصفحة أو اسم ملف SVG أو رابط الصفحة. */
+  const pageValue =
+    item.page ??
+    item.page_number ??
+    item.pageNumber ??
+    item.page_no ??
+    item.pageNo;
 
-    if(m) return Number(m[1]);
+  if(pageValue != null){
+    const value = String(pageValue).trim();
+    const svgMatch = value.match(/(?:^|\/)(\d{1,3})\.svg(?:\?|$)/i);
+    const numericMatch = value.match(/^\d{1,3}$/);
+    const parsed = svgMatch
+      ? Number(svgMatch[1])
+      : numericMatch ? Number(value) : 0;
+    if(Number.isInteger(parsed) && parsed >= 1 && parsed <= TOTAL_PAGES){
+      return parsed;
+    }
   }
 
-  /*
-    في بعض بيانات أول سورتين قد تكون page = null لبعض العناصر.
-    نعرف الصفحة من السورة نفسها بدل إسقاط التظليل.
-  */
-  const surah = Number(
-    surahHint ||
-    item._surah ||
-    timingSurahLoaded
-  );
+  /* استثناءات معروفة في بيانات أول سورتين فقط. */
+  const surah = Number(surahHint || item._surah || timingSurahLoaded);
   const ayah = Number(item.ayah);
-
-  if(surah === 1 && ayah >= 1 && ayah <= 7){
-    return 1;
-  }
-
-  if(surah === 2 && ayah >= 1){
-    return 2;
-  }
-
+  if(surah === 1 && ayah >= 1 && ayah <= 7) return 1;
+  if(surah === 2 && ayah >= 1) return 2;
   return null;
 }
 
