@@ -50,7 +50,8 @@ function clearActive(){
 }
 function tick(){
  if(!ready||audio.paused)return;
- const now=audio.currentTime*1000;\n if(pageEndMs && now>=pageEndMs){audio.pause();clearActive();lastKey="";status.textContent="انتهت تلاوة صفحة 75.";return;}
+ const now=audio.currentTime*1000;
+  if(pageEndMs && now>=pageEndMs){audio.pause();clearActive();lastKey="";status.textContent="انتهت تلاوة صفحة 75.";return;}
  let key="";
  for(const [wordKey,range] of wordMap){
   if(now>=range[0]&&now<range[1]){key=wordKey;break;}
