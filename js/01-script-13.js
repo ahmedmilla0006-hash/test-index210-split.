@@ -1649,7 +1649,7 @@ function pageFromTiming(item, surahHint){
   const surah = Number(surahHint || item._surah || timingSurahLoaded);
   const ayah = Number(item.ayah);
   if(surah === 1 && ayah >= 1 && ayah <= 7) return 1;
-  if(surah === 2 && ayah >= 1) return 2;
+  if(surah === 2 && ayah === 1) return 2;
   return null;
 }
 
@@ -4410,10 +4410,17 @@ function buildJuzList(){
           prefetchQuranPage(juzPage);
         }
 
-        /* الجزء = صفحة فقط، بدون surahNumber أو startAyah.
-           وعند الانتقال من قائمة الأجزاء يبدأ تشغيل التلاوة تلقائياً
-           من موضع الصفحة الجديدة، دون استخدام منطق السور. */
-        loadPage(juzPage,{ autoContinue: true });
+        /* الجزء الثاني يبدأ من الآية 142 من سورة البقرة،
+           وليس من أول السورة؛ نمرر موضع البداية صراحةً للصوت. */
+        if(juzPage === 22){
+          loadPage(juzPage,{
+            autoContinue: true,
+            surahNumber: 2,
+            startAyah: 142
+          });
+        }else{
+          loadPage(juzPage,{ autoContinue: true });
+        }
 
         juzOverlay.classList.remove(
           "show"
