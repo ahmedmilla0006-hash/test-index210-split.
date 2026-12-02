@@ -1,11 +1,10 @@
 /* وضع تلوين الكلمات باستخدام صوت Quran.com داخل مشغل آية الأساسي */
 (function(){
  'use strict';
- const menuButton=document.getElementById('wordColorModeButton');
  const pageArea=document.getElementById('pageArea');
  const madinahLayer=document.getElementById('ayaMadinahLayer');
  const audio=document.getElementById('audio');
- if(!menuButton||!pageArea||!madinahLayer||!audio)return;
+ if(!pageArea||!madinahLayer||!audio)return;
 
  const RECITATION_ID=4; // أبو بكر الشاطري
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
@@ -99,7 +98,7 @@
   return data;
  }
  function enable(){
-  if(!madinahLayer.classList.contains('active')){alert('فعّل مصحف المدينة أولاً من القائمة الجانبية.');return;}
+  if(!madinahLayer.classList.contains('active'))return;
   if(selectedReader!=='shatri'){alert('وضع تلوين الكلمات متاح حالياً لأبي بكر الشاطري. اختر الشاطري أولاً.');return;}
   if(typeof window.getAudioUrl!=='function'||typeof window.updateAudioSource!=='function'||typeof window.fetchTimingForSurah!=='function'||typeof window.loadTimingForCurrentSurah!=='function') {alert('تعذر ربط وضع الكلمات بالمشغل الأساسي.');return;}
   originalGetAudioUrl=window.getAudioUrl;
@@ -146,7 +145,6 @@
    }catch(e){console.error(e);alert('تعذر تجهيز صوت الشاطري من Quran.com: '+e.message);}
   };
   layer.classList.add('active');
-  menuButton.textContent='🔵 إيقاف تلوين الكلمات';
   loadWordsForPage(pageNumber());
   const wasPlaying=!audio.paused;
   window.updateAudioSource(false,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
@@ -159,13 +157,12 @@
   if(originalFetchTiming)window.fetchTimingForSurah=originalFetchTiming;
   if(originalLoadTiming)window.loadTimingForCurrentSurah=originalLoadTiming;
   if(originalSyncHighlight)window.syncHighlight=originalSyncHighlight;
-  menuButton.textContent='🔵 تلوين الكلمات أثناء التلاوة';
   const wasPlaying=!audio.paused;
   if(originalUpdateAudioSource)originalUpdateAudioSource.call(window,true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
- menuButton.addEventListener('click',()=>enabled?disable():enable());
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  setInterval(updateWordPage,350);
+ if(selectedReader==='shatri'&&madinahLayer.classList.contains('active'))enable();
  window.addEventListener('resize',align);
 })();
