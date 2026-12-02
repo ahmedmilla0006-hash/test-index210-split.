@@ -82,6 +82,12 @@
       svg.style.maxHeight='100%';
       svg.setAttribute('role','img');svg.setAttribute('aria-label','صفحة '+n+' من مصحف المدينة');
       const imported=document.importNode(svg,true);
+      // طبّق التكبير قبل إظهار الصفحة لتفادي ظهورها لحظة بالحجم القديم.
+      const initialFactor=n<=2?1.5:1;
+      const initialScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
+      imported.style.transform=initialFactor>1?'translateY(-33.333%) scale('+(initialScale*initialFactor)+')':'scale('+initialScale+')';
+      imported.style.transformOrigin='center top';
+      imported.style.transition='none';
       // تظل الآيات قابلة للاختيار، وتُدار اللمسات من معالج موحد أدناه.
       layer.replaceChildren(imported);
       alignMadinahLayer();
@@ -417,7 +423,7 @@
       if(svg){
         svg.style.transform=pageFactor>1?'translateY(-33.333%) scale('+value+')':'scale('+value+')';
         svg.style.transformOrigin='center top';
-        svg.style.transition='transform .18s ease';
+        svg.style.transition='none';
       }
     }
     if(mode!==lastMadinahMode||color!==lastMadinahColor){
