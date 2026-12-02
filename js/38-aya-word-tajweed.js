@@ -9,7 +9,7 @@
  const cache=new Map();
 
  function currentPageNumber(){
-  const n=Number(window.currentPage)||0;
+  const n=(typeof currentPage!=='undefined'?Number(currentPage):0)||0;
   if(n>=1&&n<=604)return n;
   const layer=document.getElementById('ayaMadinahLayer');
   const m=layer&&layer.querySelector('svg')?.getAttribute('aria-label')?.match(/(\d+)/);
@@ -20,7 +20,7 @@
   return !!(layer&&layer.classList.contains('active')&&layer.querySelector(':scope > svg'));
  }
  function readerSupported(){
-  try{return window.selectedReader==='shatri';}catch(e){return false;}
+  try{return typeof selectedReader!=='undefined'&&selectedReader==='shatri';}catch(e){return false;}
  }
  function pruneToWords(node){
   if(!node||node.nodeType!==1)return false;
@@ -122,10 +122,10 @@
  function checkState(){
   if(!enabled()){clearWord();return;}
   if(!readerSupported()){clearWord();return;}
-  const p=currentPageNumber(),s=Number(window.currentAudioSurah)||0;
+  const p=currentPageNumber(),s=(typeof currentAudioSurah!=='undefined'?Number(currentAudioSurah):0)||0;
   if(p!==lastPage||!overlaySvg)loadPageWords(p);
   if(s&&s!==timingSurah)loadSurahTiming(s);
-  if(s!==lastSurah||window.selectedReader!==lastReader){lastSurah=s;lastReader=window.selectedReader||'';clearWord();}
+  if(s!==lastSurah||(typeof selectedReader!=='undefined'?selectedReader:'')!==lastReader){lastSurah=s;lastReader=typeof selectedReader!=='undefined'?selectedReader:'';clearWord();}
   syncWord();
  }
  if(audio){
