@@ -383,6 +383,10 @@
     const mode=localStorage.getItem('highlightMode')||'word-color';
     const scale=localStorage.getItem('quranPageScale')||'1';
     const color=localStorage.getItem('highlightColor')||'#168443';
+    // صفحتا الافتتاح في ملف حفص تظهران أصغر؛ كبّرهما إلى الضعف
+    // مع إبقاء مقدار تكبير المستخدم الإضافي محفوظاً لبقية الصفحات.
+    const pageFactor=(loadedPage===1||loadedPage===2)?2:1;
+    const scaleKey=scale+'|'+pageFactor;
     // حافظ على مظهر الوضع الليلي نفسه المستخدم في صفحة المصحف الأصلية.
     const night=document.body.classList.contains('night-mode')?'1':'0';
     if(night!==lastMadinahNight){
@@ -394,9 +398,10 @@
         layer.style.background=night==='1'?'#171717':'#fff';
       }
     }
-    if(scale!==lastMadinahScale){
-      lastMadinahScale=scale;
-      const value=Math.max(0.7,Math.min(2.2,Number(scale)||1));
+    if(scaleKey!==lastMadinahScale){
+      lastMadinahScale=scaleKey;
+      const userScale=Math.max(0.7,Math.min(2.2,Number(scale)||1));
+      const value=userScale*pageFactor;
       const svg=layer.querySelector('svg');
       if(svg){
         svg.style.transform='scale('+value+')';
