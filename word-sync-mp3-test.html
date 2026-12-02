@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار توافق توقيت الكلمات مع صوت MP3Quran — صفحة 75</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9e7df;color:#202820;font-family:system-ui,"Noto Naskh Arabic",sans-serif}
+header{padding:14px;background:#176b3a;color:#fff;text-align:center}
+h1{margin:0;font-size:19px}
+main{max-width:760px;margin:auto;padding:12px}
+.tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px}
+button{border:1px solid #176b3a;background:#fff;color:#176b3a;border-radius:9px;padding:10px 14px;font-size:15px}
+button:disabled{opacity:.45}
+#status{text-align:center;line-height:1.9;font-size:13px;margin:10px;white-space:pre-wrap}
+#page{background:#fff;max-width:520px;margin:auto;padding:8px;box-shadow:0 2px 12px #0002}
+#page svg{display:block;width:100%;height:auto}
+#page .word.tajweed-active path{fill:#1976d2!important;stroke:#1976d2!important}
+#page .word.tajweed-active{filter:drop-shadow(0 0 1px #1976d2)}
+.note{max-width:520px;margin:12px auto;text-align:center;font-size:12px;color:#555;line-height:1.8}
+</style>
+</head>
+<body>
+<header><h1>اختبار صوت MP3Quran مع تلوين الكلمات</h1></header>
+<main>
+<div class="tools">
+<button id="play" disabled>▶ تشغيل</button>
+<button id="pause" disabled>إيقاف مؤقت</button>
+<button id="reset" disabled>إعادة من البداية</button>
+</div>
+<div id="status">جارٍ تحميل صفحة 75 وتوقيتات الكلمات…</div>
+<audio id="audio" preload="auto"></audio>
+<div id="page"></div>
+<p class="note">اختبار معزول وآمن: يستخدم صوت أبي بكر الشاطري من MP3Quran مع توقيتات الكلمات من Quran.com. لا يغيّر التطبيق أو مشغله أو ملف المصحف.</p>
+</main>
+<script>
+const BASE="https://cdn.quran.ws/svg/elements/v1.1.1/";
+const PAGE="075";
+const RECITATION_ID=4;
+const status=document.getElementById("status");
+const pageHost=document.getElementById("page");
+const audio=document.getElementById("audio");
+const playButton=document.getElementById("play");
+const pauseButton=document.getElementById("pause");
+const resetButton=document.getElementById("reset");
+let ready=false, wordMap=new Map(), lastKey="", animationFrame=0, pageStartMs=0, pageEndMs=0;
+function clearActive(){
+ pageHost.querySelectorAll("g.word.tajweed-active").forEach(el=>el.classList.remove("tajweed-active"));
+}
+function tick(){
+ if(!ready||audio.paused)return;
+ const now=audio.currentTime*1000;
+  if(pageEndMs && now>=pageEndMs){audio.pause();clearActive();lastKey="";status.textContent="انتهت تلاوة صفحة 75.";return;}
+ let key="";
+ for(const [wordKey,ranges] of wordMap){
+  if(ranges.some(range=>now>=range[0]&&now<range[1])){key=wordKey;break;}
+ }
+ if(key!==lastKey){
+  clearActive();
+  lastKey=key;
+  if(key){
+   const el=pageHost.querySelector('g.word[data-word-key="'+key+'"]');
+   if(el)el.classList.add("tajweed-active");
+  }
+ }
+ animationFrame=requestAnimationFrame(tick);
+}
+async function loadTest(){
+ try{
+  status.textContent="1/3: جارٍ تحميل صورة صفحة المصحف…";
+  const [svgResponse,indexResponse]=await Promise.all([
+   fetch(BASE+"pages/"+PAGE+".svg"),
+   fetch(BASE+"index/by-page/"+PAGE+".json")
+  ]);
+  if(!svgResponse.ok)throw new Error("تعذر تحميل SVG: HTTP "+svgResponse.status);
+  if(!indexResponse.ok)throw new Error("تعذر تحميل فهرس الكلمات: HTTP "+indexResponse.status);
+  status.textContent="2/3: تم الوصول إلى ملفات الصفحة، جارٍ قراءتها…";
+  const [svgText,index]=await Promise.all([svgResponse.text(),indexResponse.json()]);
+  if(!Array.isArray(index.words)||!index.words.length)throw new Error("فهرس الصفحة فارغ");
+  const parsed=new DOMParser().parseFromString(svgText,"image/svg+xml");
+  if(parsed.querySelector("parsererror"))throw new Error("ملف SVG غير صالح");
+  pageHost.replaceChildren(document.importNode(parsed.documentElement,true));
+  const keys=index.words.map(w=>w.word_key).filter(Boolean);
+  const surahs=[...new Set(keys.map(k=>Number(k.split(":")[0])))];
+  if(surahs.length!==1)throw new Error("صفحة الاختبار تحتوي أكثر من سورة؛ سنضيف دعم الانتقال بين السور في الخطوة التالية.");
+  const surah=surahs[0];
+  status.textContent="3/3: تم تحميل المصحف، جارٍ طلب توقيتات أبي بكر الشاطري…";
+  const timingUrl="https://api.quran.com/api/v4/chapter_recitations/"+RECITATION_ID+"/"+surah+"?segments=true";
+  const timingResponse=await fetch(timingUrl,{headers:{Accept:"application/json"}});
+  if(!timingResponse.ok)throw new Error("تعذر تحميل توقيتات التلاوة: HTTP "+timingResponse.status);
+  status.textContent="تم وصول التوقيتات، جارٍ مطابقة الكلمات…";
+  const timingData=await timingResponse.json();
+  const audioFile=timingData.audio_file||{};
+  const timestamps=audioFile.timestamps||[];
+  if(!timestamps.length)throw new Error("لم تصل توقيتات الكلمات.");
+  const pageKeys=new Set(keys);
+  for(const verse of timestamps){
+   if(!Array.isArray(verse.segments))continue;
+   for(const segment of verse.segments){
+    if(!Array.isArray(segment)||segment.length<3)continue;
+    const key=verse.verse_key+":"+segment[0];
+    if(pageKeys.has(key)){
+     const start=Number(segment[1]),end=Number(segment[2]);
+     if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){
+      if(!wordMap.has(key))wordMap.set(key,[]);
+      wordMap.get(key).push([start,end]);
+     }
+    }
+   }
+  }
+  const matchedKeys=keys.filter(k=>wordMap.has(k));
+  const matched=matchedKeys.length;
+  if(!matched)throw new Error("لم تتطابق توقيتات الكلمات مع مفاتيح صفحة المصحف.");
+  // يبدأ التشغيل من أول كلمة مطابقة في ترتيب الصفحة، وينتهي عند آخر كلمة مطابقة.
+  pageStartMs=Math.min(...matchedKeys.flatMap(k=>wordMap.get(k).map(range=>range[0])));
+  pageEndMs=Math.max(...matchedKeys.flatMap(k=>wordMap.get(k).map(range=>range[1])));
+  if(!Number.isFinite(pageStartMs)||!Number.isFinite(pageEndMs)||pageEndMs<=pageStartMs)
+   throw new Error("توقيت بداية الصفحة أو نهايتها غير صالح.");
+  audio.src="https://server11.mp3quran.net/shatri/"+String(surah).padStart(3,"0")+".mp3";
+  status.textContent="جارٍ تحميل ملف الصوت وتجهيزه قبل إتاحة التشغيل…";
+  await new Promise((resolve,reject)=>{
+   let settled=false;
+   const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);audio.removeEventListener("loadedmetadata",onReady);audio.removeEventListener("canplay",onReady);audio.removeEventListener("error",onError);fn(value);};
+   const onReady=()=>finish(resolve);
+   const onError=()=>finish(reject,new Error("فشل تحميل الصوت (رمز "+(audio.error?audio.error.code:"غير معروف")+")"));
+   const timer=setTimeout(()=>finish(reject,new Error("انتهت مهلة تحميل الصوت.")),25000);
+   audio.addEventListener("loadedmetadata",onReady);
+   audio.addEventListener("canplay",onReady);
+   audio.addEventListener("error",onError);
+   audio.load();
+   if(audio.readyState>=1)onReady();
+  });
+  if(!Number.isFinite(audio.duration)||audio.duration<=0)throw new Error("ملف الصوت وصل لكن مدته غير صالحة.");
+  ready=true;
+  playButton.disabled=false;pauseButton.disabled=false;resetButton.disabled=false;
+  status.textContent="صوت MP3Quran جاهز. اضغط تشغيل لاختبار التزامن.\nالكلمات المطابقة: "+matched+" — السورة: "+surah+" — أبو بكر الشاطري.";
+ }catch(error){
+  status.textContent="توقف الاختبار أثناء التحميل: "+(error&&error.message?error.message:String(error))+"\nأعد المحاولة أو أرسل صورة لهذه الرسالة.";
+ }
+}
+playButton.addEventListener("click",()=>{
+ if(!ready){status.textContent="الصوت لم يجهز بعد؛ انتظر رسالة (الصوت جاهز).";return;}
+ try{
+  audio.currentTime=pageStartMs/1000;
+  const playRequest=audio.play();
+  status.textContent="تم طلب تشغيل التلاوة من الصفحة 75…";
+  playRequest.then(()=>{
+   status.textContent="بدأت التلاوة من الصفحة 75.";
+   cancelAnimationFrame(animationFrame);lastKey="";tick();
+  }).catch(error=>{
+   status.textContent="رفض المتصفح تشغيل الصوت: "+(error&&error.message?error.message:String(error));
+  });
+ }catch(error){status.textContent="تعذر بدء التلاوة: "+error.message;}
+});
+pauseButton.addEventListener("click",()=>{audio.pause();cancelAnimationFrame(animationFrame);});
+resetButton.addEventListener("click",()=>{
+ audio.pause();audio.currentTime=pageStartMs/1000;cancelAnimationFrame(animationFrame);clearActive();lastKey="";
+ status.textContent="عاد التسجيل إلى البداية. اضغط تشغيل.";
+});
+audio.addEventListener("ended",()=>{
+ cancelAnimationFrame(animationFrame);clearActive();lastKey="";
+ status.textContent="انتهت تلاوة صفحة 75.";
+});
+loadTest();
+</script>
+</body>
+</html>
