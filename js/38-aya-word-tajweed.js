@@ -4,7 +4,7 @@
  const ELEMENTS='https://cdn.quran.ws/svg/elements/v1.1.1/';
  const RECITATION_ID=4; // أبو بكر الشاطري في Quran.com
  const audio=document.getElementById('audio');
- let pageToken=0, loadingPage=0, timingSurah=0, timingMap=new Map(), pageWordKeys=new Set(), activeKey='';
+ let pageToken=0, timingSurah=0, timingMap=new Map(), pageWordKeys=new Set(), activeKey='';
  let pageSvg=null, overlaySvg=null, lastPage=0, lastSurah=0, lastReader='';
  const cache=new Map();
 
@@ -44,7 +44,7 @@
   if(target){target.classList.add('aya-word-active');activeKey=key;}
  }
  async function loadPageWords(page){
-  const token=++pageToken;lastPage=page;loadingPage=page;clearWord();pageWordKeys.clear();overlaySvg=null;
+  const token=++pageToken;lastPage=page;clearWord();pageWordKeys.clear();overlaySvg=null;
   const layer=document.getElementById('ayaMadinahLayer'),baseSvg=layer&&layer.querySelector(':scope > svg');
   if(!baseSvg)return;
   try{
@@ -81,9 +81,8 @@
    layer.querySelectorAll('.aya-word-overlay-svg').forEach(el=>el.remove());
    layer.appendChild(copy);overlaySvg=copy;
    (index.words||[]).forEach(w=>{if(w.word_key)pageWordKeys.add(String(w.word_key));});
-   loadingPage=0;
    syncWord();
-  }catch(error){if(token===pageToken)loadingPage=0;console.warn('Aya word-color page unavailable:',error);}
+  }catch(error){console.warn('Aya word-color page unavailable:',error);}
  }
  async function loadSurahTiming(surah){
   if(!surah||!readerSupported())return;
@@ -124,7 +123,7 @@
   if(!enabled()){clearWord();return;}
   if(!readerSupported()){clearWord();return;}
   const p=currentPageNumber(),s=(typeof currentAudioSurah!=='undefined'?Number(currentAudioSurah):0)||0;
-  if(p!==lastPage||( !overlaySvg && loadingPage!==p))loadPageWords(p);
+  if(p!==lastPage||!overlaySvg)loadPageWords(p);
   if(s&&s!==timingSurah)loadSurahTiming(s);
   if(s!==lastSurah||(typeof selectedReader!=='undefined'?selectedReader:'')!==lastReader){lastSurah=s;lastReader=typeof selectedReader!=='undefined'?selectedReader:'';clearWord();}
   syncWord();
