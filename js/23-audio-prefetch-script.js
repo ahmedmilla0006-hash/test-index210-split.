@@ -10,6 +10,39 @@
   var pendingUrl = "";
   var lastRequestedUrl = "";
   var activeObjectUrls = [];
+  var pendingPromise = null;
+
+  function prepareSpecificUrl(url){
+    if(!url || typeof fetch !== "function" || typeof URL === "undefined" || !URL.createObjectURL){
+      return Promise.resolve(false);
+    }
+    if((navigator && navigator.onLine === false)) return Promise.resolve(false);
+    if(prepared && prepared.url === url) return Promise.resolve(true);
+    if(pendingUrl === url) return pendingPromise || Promise.resolve(false);
+
+    pendingUrl = url;
+    pendingPromise = fetch(url, {
+      method: "GET",
+      mode: "cors",
+      credentials: "omit",
+      cache: "force-cache"
+    }).then(function(response){
+      if(!response || !response.ok) throw new Error("audio prepare failed");
+      var length = Number(response.headers && response.headers.get("content-length")) || 0;
+      if(length > 20 * 1024 * 1024) throw new Error("audio file too large");
+      return response.blob();
+    }).then(function(blob){
+      if(!blob || !blob.size || blob.size > 20 * 1024 * 1024) throw new Error("audio blob too large");
+      prepared = {url:url, blob:blob};
+      return true;
+    }).catch(function(){ return false; }).finally(function(){
+      if(pendingUrl === url) pendingUrl = "";
+      pendingPromise = null;
+    });
+    return pendingPromise;
+  }
+
+  window.__ayaPrepareSpecificAudio = prepareSpecificUrl;
 
   function prefetchUrl(url){
     if(!url || typeof fetch !== "function" || typeof URL === "undefined" || !URL.createObjectURL) return;
