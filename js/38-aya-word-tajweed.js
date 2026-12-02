@@ -122,6 +122,8 @@
  function checkState(){
   if(!enabled()){clearWord();return;}
   if(!readerSupported()){clearWord();return;}
+  // لا تُحمّل طبقة الكلمات عند مجرد اختيار الشاطري؛ انتظر بدء التلاوة.
+  if(!audio||audio.paused){clearWord();return;}
   const p=currentPageNumber(),s=(typeof currentAudioSurah!=='undefined'?Number(currentAudioSurah):0)||0;
   if(p!==lastPage||!overlaySvg)loadPageWords(p);
   if(s&&s!==timingSurah)loadSurahTiming(s);
