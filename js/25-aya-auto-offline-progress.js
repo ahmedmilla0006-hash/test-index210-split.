@@ -906,6 +906,80 @@
     }catch(e){}
   }
 
+  /* زر اختياري بجانب مؤشر الاتصال لتحويل التلاوة الحالية إلى المحلي عند توفره. */
+  function installLocalSwitchButton(){
+    try{
+      if(document.getElementById("ayaManualLocalButton")) return;
+      var candidates = Array.from(document.querySelectorAll("span,small,div,b,strong"));
+      var badge = candidates.find(function(el){
+        if(!el || el.children.length > 1) return false;
+        var t = String(el.textContent || "").trim();
+        return t === "متصل" || t === "متصل بالإنترنت";
+      });
+      if(!badge || !badge.parentElement) return;
+      var btn = document.createElement("button");
+      btn.id = "ayaManualLocalButton";
+      btn.type = "button";
+      btn.textContent = "تشغيل محلي";
+      btn.title = "التحويل إلى الملف المحلي المحفوظ إن كان متوفراً";
+      btn.style.cssText = "margin-inline-start:7px;padding:3px 9px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:11px;cursor:pointer;vertical-align:middle";
+      btn.addEventListener("click", async function(){
+        var audio = document.getElementById("audio");
+        if(!audio) return;
+        var surahUrl = audioUrlFor(currentSurahGuess());
+        if(!surahUrl){ btn.textContent = "لا يوجد محلي"; return; }
+        btn.disabled = true;
+        var oldText = btn.textContent;
+        btn.textContent = "جارٍ التحويل…";
+        try{
+          var localSrc = await resolveLocal(surahUrl);
+          if(!localSrc){
+            btn.textContent = "غير محفوظ";
+            return;
+          }
+          var at = Number(audio.currentTime) || 0;
+          var wasPlaying = !audio.paused;
+          var max = Number(audio.__ayaPartialMaxSec) || 0;
+          if(max > 1 && max < 1e8 && at >= max - 0.5){
+            try{ URL.revokeObjectURL(localSrc); }catch(e){}
+            btn.textContent = "المحلي لا يغطي الموضع";
+            return;
+          }
+          var applied = false;
+          var finish = function(){
+            if(applied) return;
+            applied = true;
+            try{
+              if(Number.isFinite(audio.duration) && audio.duration > 0){
+                audio.currentTime = Math.min(at, Math.max(0,audio.duration-0.1));
+              }else if(at > 0.1) audio.currentTime = at;
+            }catch(e){}
+            if(wasPlaying){ try{ audio.play().catch(function(){}); }catch(e){} }
+            btn.textContent = "محلي ✓";
+            btn.disabled = false;
+          };
+          audio.addEventListener("loadedmetadata",finish,{once:true});
+          audio.addEventListener("canplay",finish,{once:true});
+          audio.src = localSrc;
+          audio.load();
+          setTimeout(finish,500);
+        }catch(e){
+          btn.textContent = "تعذر التحويل";
+        }finally{
+          setTimeout(function(){ btn.disabled = false; if(btn.textContent === "جارٍ التحويل…") btn.textContent = oldText; },1200);
+        }
+      });
+      badge.insertAdjacentElement("afterend",btn);
+    }catch(e){}
+  }
+  try{
+    installLocalSwitchButton();
+    if(!window.__ayaLocalButtonObserver){
+      window.__ayaLocalButtonObserver = new MutationObserver(function(){ installLocalSwitchButton(); });
+      window.__ayaLocalButtonObserver.observe(document.documentElement,{childList:true,subtree:true});
+    }
+  }catch(e){}
+
   try{
     if(!window.__ayaConnBound){
       window.__ayaConnBound = true;
@@ -930,88 +1004,8 @@
         بعد أن يبدأ الصوت الشبكي فعلياً، افحص وجود نسخة محلية مناسبة
         وحوّل إليها مع حفظ موضع التشغيل. لا نؤخر بداية التلاوة بانتظار IndexedDB.
       */
-      a.addEventListener("playing", function(){
-        try{
-          var networkSrc = String(a.currentSrc || a.src || "");
-          if(networkSrc.indexOf("http://") !== 0 && networkSrc.indexOf("https://") !== 0) return;
-          if(typeof navigator !== "undefined" && navigator.onLine === false) return;
-          if(a.__ayaNetworkToLocalBusy) return;
-
-          var localToken = (a.__ayaNetworkToLocalToken || 0) + 1;
-          a.__ayaNetworkToLocalToken = localToken;
-          a.__ayaNetworkToLocalBusy = true;
-
-          setTimeout(function(){
-            if(a.__ayaNetworkToLocalToken !== localToken) return;
-            if(a.paused || String(a.currentSrc || a.src || "") !== networkSrc){
-              a.__ayaNetworkToLocalBusy = false;
-              return;
-            }
-
-            var surahUrl = audioUrlFor(currentSurahGuess());
-            if(!surahUrl){
-              a.__ayaNetworkToLocalBusy = false;
-              return;
-            }
-
-            var networkTime = Number(a.currentTime) || 0;
-            resolveLocal(surahUrl).then(function(localSrc){
-              if(a.__ayaNetworkToLocalToken !== localToken){
-                try{ if(localSrc) URL.revokeObjectURL(localSrc); }catch(e){}
-                return;
-              }
-              if(!localSrc || a.paused ||
-                 String(a.currentSrc || a.src || "") !== networkSrc){
-                try{ if(localSrc) URL.revokeObjectURL(localSrc); }catch(e){}
-                a.__ayaNetworkToLocalBusy = false;
-                return;
-              }
-
-              var maxLocalSec = Number(a.__ayaPartialMaxSec) || 0;
-              /* يجب أن يغطي الملف المحلي موضع بداية الجزء المطلوب أيضاً، لا موضع بدء البث فقط. */
-              var requiredLocalSec = Math.max(networkTime, Number(a.__ayaRequiredLocalSec) || 0);
-              if(maxLocalSec > 1 && maxLocalSec < 1e8 && requiredLocalSec >= maxLocalSec - 2){
-                try{ URL.revokeObjectURL(localSrc); }catch(e){}
-                a.__ayaNetworkToLocalBusy = false;
-                return;
-              }
-
-              var resumeAt = Number(a.currentTime) || networkTime;
-              var shouldResume = !a.paused;
-              var applied = false;
-              var finishLocalSwitch = function(){
-                if(applied || a.__ayaNetworkToLocalToken !== localToken) return;
-                applied = true;
-                try{
-                  if(Number.isFinite(a.duration) && a.duration > 0){
-                    a.currentTime = Math.min(resumeAt, Math.max(0, a.duration - 0.1));
-                  }else if(resumeAt > 0.1){
-                    a.currentTime = resumeAt;
-                  }
-                }catch(e){}
-                if(shouldResume){
-                  try{ a.play().catch(function(){}); }catch(e){}
-                }
-                a.__ayaNetworkToLocalBusy = false;
-              };
-              a.addEventListener("loadedmetadata", finishLocalSwitch, {once:true});
-              a.addEventListener("canplay", finishLocalSwitch, {once:true});
-              try{
-                a.src = localSrc;
-                if(a.readyState >= 1) setTimeout(finishLocalSwitch, 0);
-                setTimeout(finishLocalSwitch, 700);
-              }catch(e){
-                a.__ayaNetworkToLocalBusy = false;
-                try{ URL.revokeObjectURL(localSrc); }catch(ignore){}
-              }
-            }).catch(function(){
-              a.__ayaNetworkToLocalBusy = false;
-            });
-          }, 900);
-        }catch(e){
-          try{ a.__ayaNetworkToLocalBusy = false; }catch(ignore){}
-        }
-      });
+      /* أفضلية الشبكة: لا نحوّل المصدر إلى المحلي تلقائياً بعد بدء التشغيل.
+         التحويل المحلي يتم فقط بطلب المستخدم من زر الحالة. */
       a.addEventListener("pause", function(){
         /* بعد الإيقاف: احفظ أقصى موضع وصلت إليه (لا تُنقص المقطع أبداً) */
         setTimeout(function(){
