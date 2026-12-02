@@ -3865,6 +3865,16 @@ var BOOKMARKS_KEY = "quranBookmarks";
 var BOOKMARKS_MAX = 40;
 
 function getCurrentBookmarkRef(){
+  // عند اختيار آية يدوياً في مصحف المدينة، احفظ الآية المختارة
+  // بدلاً من موضع الصوت الذي قد يكون على آية أخرى.
+  try{
+    if(document.getElementById("pageArea") && document.getElementById("pageArea").classList.contains("aya-madinah-mode")){
+      var selected = window.__lastTafsirRef;
+      if(selected && Number(selected.surah)>=1 && Number(selected.ayah)>=1){
+        return { page:Number(currentPage)||1, surah:Number(selected.surah), ayah:Number(selected.ayah), t:Date.now() };
+      }
+    }
+  }catch(e){}
   try{
     var active = (typeof getActiveTiming === "function") ? getActiveTiming() : null;
     if(active){
