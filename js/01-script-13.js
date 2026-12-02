@@ -927,14 +927,29 @@ function seekToAyahItem(item, options = {}){
   if(typeof resetRepeat === "function") resetRepeat();
 
   const applySeekAndPlay = ()=>{
+    /* ثبّت الآية التي ضغط عليها المستخدم فوراً، ولا تسمح لمزامنة
+       الوقت القديم بإظهار آيات سابقة أثناء انتظار اكتمال seek. */
     try{
+      audio.__ayaPendingAyahHighlight = item;
+      audio.__ayaPendingAyahTargetSec = targetSec;
+      if(typeof drawAyahHighlight === "function") drawAyahHighlight(item);
       audio.currentTime = targetSec;
     }catch(e){
+      audio.__ayaPendingAyahHighlight = null;
+      audio.__ayaPendingAyahTargetSec = null;
       return false;
     }
     if(typeof syncHighlight === "function"){
       requestAnimationFrame(()=>syncHighlight());
     }
+    /* حماية احتياطية إذا لم يصدر المتصفح حدث seeked لأي سبب. */
+    setTimeout(function(){
+      if(audio && audio.__ayaPendingAyahHighlight === item){
+        audio.__ayaPendingAyahHighlight = null;
+        audio.__ayaPendingAyahTargetSec = null;
+        if(typeof syncHighlight === "function") syncHighlight();
+      }
+    }, 8000);
     if(autoPlay) playFromCurrentPosition();
     return true;
   };
@@ -2631,8 +2646,23 @@ function getActiveTiming(){
 }
 
 function syncHighlight(){
-  if(!audio || !currentTiming.length) return;
+  if(!audio) return;
 
+  /* أثناء انتقال seek أبقِ الآية المضغوط عليها ملوّنة،
+     ولا تعرض الآيات التي يمرّ عليها الوقت القديم قبل وصول الصوت إليها. */
+  const pendingAyah = audio.__ayaPendingAyahHighlight;
+  if(pendingAyah){
+    const targetSec = Number(audio.__ayaPendingAyahTargetSec);
+    const currentSec = Number(audio.currentTime) || 0;
+    if(audio.seeking || (Number.isFinite(targetSec) && Math.abs(currentSec - targetSec) > 0.25)){
+      if(typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
+      return;
+    }
+    audio.__ayaPendingAyahHighlight = null;
+    audio.__ayaPendingAyahTargetSec = null;
+  }
+
+  if(!currentTiming.length) return;
   const active = getActiveTiming();
 
   if(!active) return;
