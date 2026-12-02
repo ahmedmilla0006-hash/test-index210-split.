@@ -53,8 +53,8 @@ function tick(){
  const now=audio.currentTime*1000;
   if(pageEndMs && now>=pageEndMs){audio.pause();clearActive();lastKey="";status.textContent="انتهت تلاوة صفحة 75.";return;}
  let key="";
- for(const [wordKey,range] of wordMap){
-  if(now>=range[0]&&now<range[1]){key=wordKey;break;}
+ for(const [wordKey,ranges] of wordMap){
+  if(ranges.some(range=>now>=range[0]&&now<range[1])){key=wordKey;break;}
  }
  if(key!==lastKey){
   clearActive();
@@ -100,15 +100,21 @@ async function loadTest(){
    for(const segment of verse.segments){
     if(!Array.isArray(segment)||segment.length<3)continue;
     const key=verse.verse_key+":"+segment[0];
-    if(pageKeys.has(key))wordMap.set(key,[Number(segment[1]),Number(segment[2])]);
+    if(pageKeys.has(key)){
+     const start=Number(segment[1]),end=Number(segment[2]);
+     if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){
+      if(!wordMap.has(key))wordMap.set(key,[]);
+      wordMap.get(key).push([start,end]);
+     }
+    }
    }
   }
   const matchedKeys=keys.filter(k=>wordMap.has(k));
   const matched=matchedKeys.length;
   if(!matched)throw new Error("لم تتطابق توقيتات الكلمات مع مفاتيح صفحة المصحف.");
   // يبدأ التشغيل من أول كلمة مطابقة في ترتيب الصفحة، وينتهي عند آخر كلمة مطابقة.
-  pageStartMs=wordMap.get(matchedKeys[0])[0];
-  pageEndMs=Math.max(...matchedKeys.map(k=>wordMap.get(k)[1]));
+  pageStartMs=Math.min(...matchedKeys.flatMap(k=>wordMap.get(k).map(range=>range[0])));
+  pageEndMs=Math.max(...matchedKeys.flatMap(k=>wordMap.get(k).map(range=>range[1])));
   if(!Number.isFinite(pageStartMs)||!Number.isFinite(pageEndMs)||pageEndMs<=pageStartMs)
    throw new Error("توقيت بداية الصفحة أو نهايتها غير صالح.");
   audio.src=audioFile.audio_url;
