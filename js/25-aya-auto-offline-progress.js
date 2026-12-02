@@ -916,8 +916,9 @@
               }
 
               var maxLocalSec = Number(a.__ayaPartialMaxSec) || 0;
-              /* المقطع الجزئي لا يُستخدم إن لم يكن يغطي الموضع الحالي بهامش آمن. */
-              if(maxLocalSec > 1 && maxLocalSec < 1e8 && networkTime >= maxLocalSec - 2){
+              /* يجب أن يغطي الملف المحلي موضع بداية الجزء المطلوب أيضاً، لا موضع بدء البث فقط. */
+              var requiredLocalSec = Math.max(networkTime, Number(a.__ayaRequiredLocalSec) || 0);
+              if(maxLocalSec > 1 && maxLocalSec < 1e8 && requiredLocalSec >= maxLocalSec - 2){
                 try{ URL.revokeObjectURL(localSrc); }catch(e){}
                 a.__ayaNetworkToLocalBusy = false;
                 return;
