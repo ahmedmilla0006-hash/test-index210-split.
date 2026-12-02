@@ -4701,125 +4701,68 @@ let searchNavigateToken = 0;
   4) التظليل + التشغيل من بداية الآية مباشرة
 */
 async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
-  // البحث والعلامات يستخدمان مسار الانتقال والتشغيل الأصلي نفسه في المصحفين.
-  // عند مصحف المدينة يتولى تمييز SVG مزامنة الآية مع توقيت الصوت بعد الانتقال.
+  // اعرض الصفحة المطلوبة فوراً، ثم أكمل تحديد الآية والتشغيل بالتوازي مع تحميلها.
   const token = ++searchNavigateToken;
   const surah = Number(surahNumber);
   const ayah = Number(ayahNumber);
   let pageNum = Math.max(1, Math.min(TOTAL_PAGES, Number(pageNumber) || 1));
-
-  /* تبقى نافذة البحث مفتوحة ليختار المستخدم نتيجة أخرى إن أراد */
 
   if(!Number.isFinite(ayah) || ayah < 1 || !Number.isFinite(surah) || surah < 1){
     loadPage(pageNum, {autoContinue:true});
     return;
   }
 
-  if(audio){
-    try{ audio.pause(); }catch(e){}
-  }
+  if(audio){try{audio.pause();}catch(e){}}
+  try{if(typeof userWantsPlay!=="undefined") userWantsPlay=false;}catch(e){}
   if(typeof resetRepeat === "function") resetRepeat();
   if(typeof clearAyahHighlight === "function") clearAyahHighlight();
 
-  let items = [];
-  try{
-    items = await fetchTimingForSurah(surah);
-  }catch(e){}
-
-  if(token !== searchNavigateToken) return;
-
-  if(!items || !items.length){
-    try{
-      await new Promise(r=>setTimeout(r, 400));
-      items = await fetchTimingForSurah(surah);
-    }catch(e){}
+  // الانتقال المرئي لا ينتظر استجابة توقيت الآيات.
+  if(typeof loadPage === "function"){
+    loadPage(pageNum, {surahNumber:surah,autoContinue:false});
   }
 
-  if(token !== searchNavigateToken) return;
+  let items=[];
+  try{items=await fetchTimingForSurah(surah);}catch(e){}
+  if(token!==searchNavigateToken) return;
 
-  let match = (items || []).find(item =>
-    Number(item.ayah) === ayah &&
-    (item._surah == null || Number(item._surah) === surah)
+  const match=(items||[]).find(item=>
+    Number(item.ayah)===ayah &&
+    (item._surah==null||Number(item._surah)===surah)
   );
 
   if(match){
-    const timingPage = pageFromTiming(match, surah);
-    if(timingPage && timingPage >= 1 && timingPage <= TOTAL_PAGES){
-      pageNum = timingPage;
+    const timingPage=pageFromTiming(match,surah);
+    if(timingPage&&timingPage>=1&&timingPage<=TOTAL_PAGES&&timingPage!==pageNum){
+      pageNum=timingPage;
+      loadPage(pageNum,{surahNumber:surah,autoContinue:false});
     }
-  }
-
-  /* تحميل الصفحة عبر المسار الرسمي لضمان التزامن */
-  if(typeof loadPage === "function"){
-    loadPage(pageNum, { surahNumber: surah, autoContinue: true });
   }else{
-    currentPage = pageNum;
-    localStorage.setItem("quranPage", currentPage);
-    if(typeof updateMushafPageInfo === "function") updateMushafPageInfo();
-    loadQuranPageFromInternet(currentPage);
-  }
-
-  await new Promise(resolve=>{
-    const img = document.getElementById("quranPage");
-    if(img && img.complete && img.naturalWidth > 0){
-      resolve();
-      return;
-    }
-    const done = ()=>resolve();
-    if(img) img.addEventListener("load", done, {once:true});
-    setTimeout(done, 1200);
-  });
-
-  if(token !== searchNavigateToken) return;
-
-  /* إعادة جلب التوقيت بعد تحميل الصفحة لضمان التطابق مع القارئ الحالي */
-  try{
-    items = await fetchTimingForSurah(surah);
-  }catch(e){}
-  match = (items || []).find(item =>
-    Number(item.ayah) === ayah &&
-    (item._surah == null || Number(item._surah) === surah)
-  );
-
-  if(!match){
-    if(typeof loadPage === "function"){
-      loadPage(pageNum, { surahNumber: surah, autoContinue: true });
-    }
+    // عند غياب بيانات التوقيت، لا نترك المستخدم على صفحة صامتة.
+    loadPage(pageNum,{surahNumber:surah,autoContinue:true});
     return;
   }
 
-  currentTiming = tagTimingItems(
-    timingCache[selectedReader + ":" + surah] || items,
-    surah
-  );
-  timingSurahLoaded = surah;
-  currentAudioSurah = surah;
+  currentTiming=tagTimingItems(timingCache[selectedReader+":"+surah]||items,surah);
+  timingSurahLoaded=surah;
+  currentAudioSurah=surah;
+  if(typeof positionHighlightLayer==="function") positionHighlightLayer();
 
-  if(typeof positionHighlightLayer === "function"){
-    positionHighlightLayer();
-  }
-
-  const seekOk = seekToAyahItem(match, { autoPlay: true });
-
-  if(typeof drawAyahHighlight === "function"){
+  const seekOk=seekToAyahItem(match,{autoPlay:true});
+  if(typeof drawAyahHighlight==="function"){
     requestAnimationFrame(()=>{
-      if(token !== searchNavigateToken) return;
-      drawAyahHighlight(match);
+      if(token===searchNavigateToken) drawAyahHighlight(match);
     });
   }
 
-  /* محاولات إضافية لاستقرار التشغيل والتمييز */
-  [300, 700, 1200].forEach(function(ms){
-    setTimeout(function(){
-      if(token !== searchNavigateToken) return;
-      if(typeof positionHighlightLayer === "function") positionHighlightLayer();
-      if(typeof drawAyahHighlight === "function") drawAyahHighlight(match);
-      if(typeof syncHighlight === "function") syncHighlight();
-      if(seekOk === false){
-        try{ seekToAyahItem(match, { autoPlay: true }); }catch(e){}
-      }
-    }, ms);
-  });
+  // إعادة مزامنة خفيفة بعد استقرار رسم الصفحة، دون انتظار تحميل الصورة قبل بدء الانتقال.
+  [250,600].forEach(ms=>setTimeout(()=>{
+    if(token!==searchNavigateToken)return;
+    if(typeof positionHighlightLayer==="function")positionHighlightLayer();
+    if(typeof drawAyahHighlight==="function")drawAyahHighlight(match);
+    if(typeof syncHighlight==="function")syncHighlight();
+    if(seekOk===false){try{seekToAyahItem(match,{autoPlay:true});}catch(e){}}
+  },ms));
 }
 
 function addSearchResult(title, meta, text, targetPage, surahNumber, ayahNumber){
