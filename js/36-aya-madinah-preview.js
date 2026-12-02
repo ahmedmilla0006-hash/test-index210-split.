@@ -73,6 +73,9 @@
       const imported=document.importNode(svg,true);
       // تظل الآيات قابلة للاختيار، وتُدار اللمسات من معالج موحد أدناه.
       layer.replaceChildren(imported);
+      // كل صفحة SVG جديدة تحتاج إعادة تطبيق التكبير المحفوظ حتى لو لم تتغير قيمته.
+      lastMadinahScale='';
+      syncMadinahDisplaySettings();
       if(activeAyah) renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
       syncMadinahAyah();
     }catch(error){
