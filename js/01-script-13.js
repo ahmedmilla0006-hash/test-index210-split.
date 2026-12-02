@@ -887,6 +887,13 @@ function seekToAyahItem(item, options = {}){
   if(!Number.isFinite(st)) return false;
   const targetSec = Math.max(0, st / 1000);
 
+  /* ثبّت الآية المختارة منذ لحظة الضغط، حتى أثناء تجهيز ملف السورة الجديدة.
+     لا تسمح بتلوين آيات السورة/الصفحة السابقة خلال فترة الانتظار. */
+  audio.__ayaPendingAyahHighlight = item;
+  audio.__ayaPendingAyahTargetSec = targetSec;
+  audio.__ayaPendingAyahWaitingForSource = true;
+  if(typeof drawAyahHighlight === "function") drawAyahHighlight(item);
+
   const targetSurah = Number(
     item._surah ||
     currentAudioSurah ||
@@ -927,8 +934,8 @@ function seekToAyahItem(item, options = {}){
   if(typeof resetRepeat === "function") resetRepeat();
 
   const applySeekAndPlay = ()=>{
-    /* ثبّت الآية التي ضغط عليها المستخدم فوراً، ولا تسمح لمزامنة
-       الوقت القديم بإظهار آيات سابقة أثناء انتظار اكتمال seek. */
+    /* أصبح مصدر الصوت الهدف جاهزاً؛ انتقل من انتظار المصدر إلى انتظار seek. */
+    audio.__ayaPendingAyahWaitingForSource = false;
     try{
       audio.__ayaPendingAyahHighlight = item;
       audio.__ayaPendingAyahTargetSec = targetSec;
@@ -2652,6 +2659,11 @@ function syncHighlight(){
      ولا تعرض الآيات التي يمرّ عليها الوقت القديم قبل وصول الصوت إليها. */
   const pendingAyah = audio.__ayaPendingAyahHighlight;
   if(pendingAyah){
+    /* خلال تجهيز ملف السورة، لا نقارن وقت الصوت القديم بوقت السورة الجديدة. */
+    if(audio.__ayaPendingAyahWaitingForSource){
+      if(typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
+      return;
+    }
     const targetSec = Number(audio.__ayaPendingAyahTargetSec);
     const currentSec = Number(audio.currentTime) || 0;
     if(audio.seeking || (Number.isFinite(targetSec) && Math.abs(currentSec - targetSec) > 0.25)){
@@ -2660,6 +2672,7 @@ function syncHighlight(){
     }
     audio.__ayaPendingAyahHighlight = null;
     audio.__ayaPendingAyahTargetSec = null;
+    audio.__ayaPendingAyahWaitingForSource = false;
   }
 
   if(!currentTiming.length) return;
