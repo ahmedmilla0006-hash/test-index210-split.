@@ -1108,8 +1108,9 @@ function seekToAyahItem(item, options = {}){
 
   /* أونلاين */
   try{ audio.__ayaForceNet = true; }catch(e){}
+  /* تعيين src يبدأ التحميل تلقائياً؛ استدعاء load() فوراً يعيد بدء اختيار المصدر
+     وقد يضيف فجوة مسموعة عند الانتقال بين سورتين في الصفحة نفسها. */
   try{ audio.src = url; }catch(e){}
-  try{ audio.load(); }catch(e){}
   try{ setTimeout(function(){ try{ audio.__ayaForceNet = false; }catch(e){} }, 1200); }catch(e){}
   attachReady();
 
