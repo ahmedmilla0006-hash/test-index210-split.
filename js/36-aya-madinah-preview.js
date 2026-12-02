@@ -20,7 +20,7 @@
   // التبديل أصبح من القائمة الجانبية فقط.
   toggle.hidden=true;
 
-  let enabled=false, requestId=0, activeAyah=null, loadedPage=0, lastRenderedAyahKey='';
+  let enabled=false, requestId=0, activeAyah=null, loadedPage=0, displayedPage=0, lastRenderedAyahKey='';
   // احتفظ بآخر الصفحات في الذاكرة، وجهّز الصفحات المجاورة مسبقاً لتسريع التقليب.
   const pageSourceCache=new Map();
   const pageSourceRequests=new Map();
@@ -111,6 +111,9 @@
       imported.style.transition='none';
       // تظل الآيات قابلة للاختيار، وتُدار اللمسات من معالج موحد أدناه.
       layer.replaceChildren(imported);
+      // loadedPage يتغير عند بدء الطلب، أما displayedPage فيتغير بعد عرض SVG فعلياً؛
+      // هذا يمنع تطبيق قياس الصفحة التالية على الصفحة القديمة أثناء انتظار التحميل.
+      displayedPage=n;
       alignMadinahLayer();
       // كل صفحة SVG جديدة تحتاج إعادة تطبيق التكبير المحفوظ حتى لو لم تتغير قيمته.
       lastMadinahScale='';
@@ -425,7 +428,7 @@
     const scale=localStorage.getItem('quranPageScale')||'1';
     const color=localStorage.getItem('highlightColor')||'#168443';
     // تكبير صفحتي الافتتاح في مصحف المدينة فقط بمقدار 1.5.
-    const pageFactor=loadedPage<=2?1.5:1;
+    const pageFactor=(displayedPage||loadedPage)<=2?1.5:1;
     const scaleKey=scale+'|'+pageFactor;
     // حافظ على مظهر الوضع الليلي نفسه المستخدم في صفحة المصحف الأصلية.
     const night=document.body.classList.contains('night-mode')?'1':'0';
