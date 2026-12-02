@@ -1,7 +1,7 @@
 /* ميزات خريطة القرآن وفهرس القصص ورحلة القرآن والويدجت — إضافة مستقلة */
 (function(){
   'use strict';
-  const juzStarts=[1,22,42,62,82,102,122,142,162,182,202,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+  const juzStarts=[1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
   const juzNames=['الأول','الثاني','الثالث','الرابع','الخامس','السادس','السابع','الثامن','التاسع','العاشر','الحادي عشر','الثاني عشر','الثالث عشر','الرابع عشر','الخامس عشر','السادس عشر','السابع عشر','الثامن عشر','التاسع عشر','العشرون','الحادي والعشرون','الثاني والعشرون','الثالث والعشرون','الرابع والعشرون','الخامس والعشرون','السادس والعشرون','السابع والعشرون','الثامن والعشرون','التاسع والعشرون','الثلاثون'];
   const stories=[
     ['آدم عليه السلام',[1,2,7,15,17,18,20]],['نوح عليه السلام',[7,10,11,23,26,54,71]],['هود عليه السلام',[7,11,26,46]],['صالح عليه السلام',[7,11,26,27]],['إبراهيم عليه السلام',[2,6,9,11,14,15,19,21,26,29,37,51,60]],['لوط عليه السلام',[7,11,15,26,29,37,54]],['يوسف عليه السلام',[12,40]],['موسى عليه السلام',[2,7,10,17,18,20,26,27,28,40,43,44,79]],['داود وسليمان عليهما السلام',[2,4,21,27,34,38]],['أصحاب الكهف',[18]],['ذو القرنين',[18]],['مريم وعيسى عليهما السلام',[3,4,5,19,23,43,57,61]],['أصحاب الأخدود',[85]],['أصحاب الفيل',[105]]
@@ -24,7 +24,7 @@
   const $=id=>document.getElementById(id);
   const getSurahRows=()=>typeof surahs!=='undefined'&&Array.isArray(surahs)?surahs:[];
   function pageForSurah(n){const rows=getSurahRows();return (rows[n-1]&&Number(rows[n-1][1]))?Number(rows[n-1][1]):1;}
-  function goPage(n){try{if(typeof loadPage==='function')loadPage(Math.max(1,Math.min(604,Number(n)||1)));}catch(e){} close();}
+  function goPage(n){const target=Number(n);if(!Number.isInteger(target)||target<1||target>604)return;close();try{if(typeof loadPage==='function')loadPage(target,{keepAudio:true});}catch(e){}}
   window.addEventListener('aya:active-ayah',e=>{
     if(e&&e.detail)activeAyah={surah:Number(e.detail.surah),ayah:Number(e.detail.ayah),page:Number(e.detail.page)||currentPageNumber()};
     refreshCurrentPosition();
@@ -112,8 +112,8 @@ body.interface-old.night-mode #quranExplorerOverlay .qe-note{color:#d0d0d0 !impo
   function render(tab){const host=$('qeContent');if(!host)return;
     if(tab==='map'){
       host.innerHTML='<p class="qe-note">تابع موضع قراءتك الحالي، أو اختر جزءًا أو سورة للانتقال مباشرة إلى المصحف.</p><div class="qe-current-position" id="qeCurrentPosition"></div><h3>الأجزاء</h3><div class="qe-content" id="qeJuz"></div><h3>السور</h3><div class="qe-content" id="qeSurahs"></div>';
-      juzStarts.forEach((p,i)=>{const b=document.createElement('button');b.className='qe-item';b.textContent='الجزء '+juzNames[i];b.addEventListener('click',()=>goPage(p));$('qeJuz').appendChild(b);});
-      getSurahRows().forEach((s,i)=>{const b=document.createElement('button');b.className='qe-item';b.innerHTML=`${i+1}. ${s[0]}<small>صفحة ${s[1]}</small>`;b.addEventListener('click',()=>goPage(s[1]));$('qeSurahs').appendChild(b);});
+      juzStarts.forEach((p,i)=>{const b=document.createElement('button');b.type='button';b.className='qe-item';b.textContent='الجزء '+juzNames[i];b.addEventListener('click',()=>goPage(p));$('qeJuz').appendChild(b);});
+      getSurahRows().forEach((s,i)=>{const b=document.createElement('button');b.type='button';b.className='qe-item';b.innerHTML=`${i+1}. ${s[0]}<small>صفحة ${s[1]}</small>`;b.addEventListener('click',()=>goPage(s[1]));$('qeSurahs').appendChild(b);});
       lastObservedPage=currentPageNumber();refreshCurrentPosition();
     }else if(tab==='stories'){
       host.innerHTML='<p class="qe-note">اختر قصة لعرض أحداثها ومواضعها في القرآن، ثم اضغط على الحدث للانتقال إلى الآية.</p><div class="qe-accordion" id="qeStories"></div>';
