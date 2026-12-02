@@ -854,6 +854,33 @@ function showOfflineMissingDialog(msg){
   }
 }
 
+/* تجهيز ملفات السور القصيرة الظاهرة في آخر صفحات المصحف قبل أن يطلب المستخدم الانتقال بينها.
+   نحتفظ بعناصر Audio مستقلة لتدفئة كاش المتصفح دون المساس بالمشغل الأساسي. */
+const ayaShortSurahPreloads = new Map();
+function preloadLastPageShortSurahs(){
+  try{
+    if(typeof navigator !== "undefined" && navigator.onLine === false) return;
+    if(typeof selectedReader === "undefined" || typeof getAudioUrl !== "function") return;
+    [112,113,114].forEach(function(surah){
+      const url = getAudioUrl(selectedReader, currentPage, surah);
+      if(!url) return;
+      const key = String(selectedReader) + ":" + url;
+      if(ayaShortSurahPreloads.has(key)) return;
+      const warm = new Audio();
+      warm.preload = "auto";
+      warm.src = url;
+      warm.load();
+      ayaShortSurahPreloads.set(key, warm);
+    });
+    while(ayaShortSurahPreloads.size > 6){
+      const first = ayaShortSurahPreloads.keys().next().value;
+      const old = ayaShortSurahPreloads.get(first);
+      try{ old.pause(); old.removeAttribute("src"); old.load(); }catch(e){}
+      ayaShortSurahPreloads.delete(first);
+    }
+  }catch(e){}
+}
+
 function seekToAyahItem(item, options = {}){
   if(!item || !audio) return false;
   const st = Number(item.start_time);
@@ -2660,6 +2687,9 @@ function seekMsForPageStart(list, pageNum, surahNum){
 }
 
 function updateAudioSource(keepPosition = false, options = {}){
+  /* صفحات السور القصيرة: جهّز ملفات الإخلاص والفلق والناس في الخلفية لتقليل فجوة التبديل. */
+  if(Number(currentPage) >= 603) preloadLastPageShortSurahs();
+
 
   const oldTime = audio.currentTime || 0;
   const wasPlaying =
