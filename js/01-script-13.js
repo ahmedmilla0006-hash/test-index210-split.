@@ -896,6 +896,9 @@ function seekToAyahItem(item, options = {}){
   );
 
   const autoPlay = options.autoPlay !== false;
+  if(!options.__ayaPreparedAttempt){
+    window.__ayaAyahSwitchToken = (window.__ayaAyahSwitchToken || 0) + 1;
+  }
 
   /*
     جهّز ملف السورة المختارة بينما تستمر التلاوة الحالية،
@@ -909,7 +912,6 @@ function seekToAyahItem(item, options = {}){
       ? getAudioUrl(selectedReader, currentPage, targetSurah)
       : "";
     if(targetUrl){
-      window.__ayaAyahSwitchToken = (window.__ayaAyahSwitchToken || 0) + 1;
       const switchToken = window.__ayaAyahSwitchToken;
       window.__ayaPrepareSpecificAudio(targetUrl).then(function(){
         if(switchToken !== window.__ayaAyahSwitchToken) return;
