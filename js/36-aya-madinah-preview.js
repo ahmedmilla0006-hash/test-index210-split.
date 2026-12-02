@@ -88,7 +88,7 @@
   // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
   // ومطوّلة لبدء التلاوة من الآية المحددة.
   let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false, suppressMadinahClick=false, madinahTouchHandled=false;
-  const TAFSIR_PRESS_MS=350, LONG_PRESS_MS=700, TAP_MOVE_MAX=12;
+  const TAFSIR_PRESS_MS=200, LONG_PRESS_MS=700, TAP_MOVE_MAX=12;
   function clearAyahPress(){
     if(ayahPressTimer){clearTimeout(ayahPressTimer);ayahPressTimer=null;}
   }
@@ -375,11 +375,22 @@
     );
   }
   // مزامنة وضع التمييز والتكبير مع إعدادات المصحف العادي دون إعادة تحميل الصفحة.
-  let lastMadinahMode='',lastMadinahScale='',lastMadinahColor='';
+  let lastMadinahMode='',lastMadinahScale='',lastMadinahColor='',lastMadinahNight='';
   function syncMadinahDisplaySettings(){
     const mode=localStorage.getItem('highlightMode')||'word-color';
     const scale=localStorage.getItem('quranPageScale')||'1';
     const color=localStorage.getItem('highlightColor')||'#168443';
+    // حافظ على مظهر الوضع الليلي نفسه المستخدم في صفحة المصحف الأصلية.
+    const night=document.body.classList.contains('night-mode')?'1':'0';
+    if(night!==lastMadinahNight){
+      lastMadinahNight=night;
+      const svg=layer.querySelector('svg');
+      if(svg){
+        const pageFilter=getComputedStyle(pageImage).filter;
+        svg.style.filter=night==='1'&&pageFilter&&pageFilter!=='none'?pageFilter:'';
+        layer.style.background=night==='1'?'#171717':'#fff';
+      }
+    }
     if(scale!==lastMadinahScale){
       lastMadinahScale=scale;
       const value=Math.max(0.7,Math.min(2.2,Number(scale)||1));
@@ -407,6 +418,8 @@
   window.addEventListener('storage',syncMadinahDisplaySettings);
   window.setInterval(()=>{if(enabled)syncMadinahDisplaySettings();},400);
   window.addEventListener('resize',()=>{if(enabled)syncMadinahDisplaySettings();});
+  const madinahSettingsObserver=new MutationObserver(()=>{if(enabled)syncMadinahDisplaySettings();});
+  madinahSettingsObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
   toggle.addEventListener('click',()=>setMode(!enabled));
   pageImage.addEventListener('load',()=>{if(enabled)loadPage(getPageNumber());});
   const observer=new MutationObserver(()=>{
