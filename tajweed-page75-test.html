@@ -116,7 +116,11 @@ async function loadTest(){
 }
 playButton.addEventListener("click",async()=>{
  if(!ready)return;
- try{\n  if(audio.readyState<1)await new Promise((resolve,reject)=>{audio.addEventListener("loadedmetadata",resolve,{once:true});audio.addEventListener("error",()=>reject(new Error("تعذر تحميل ملف الصوت")),{once:true});});\n  audio.currentTime=pageStartMs/1000;\n  await audio.play();cancelAnimationFrame(animationFrame);lastKey="";tick();\n }
+ try{
+  if(audio.readyState<1)await new Promise((resolve,reject)=>{audio.addEventListener("loadedmetadata",resolve,{once:true});audio.addEventListener("error",()=>reject(new Error("تعذر تحميل ملف الصوت")),{once:true});});
+  audio.currentTime=pageStartMs/1000;
+  await audio.play();cancelAnimationFrame(animationFrame);lastKey="";tick();
+ }
  catch(error){status.textContent="تعذر تشغيل الصوت: "+error.message;}
 });
 pauseButton.addEventListener("click",()=>{audio.pause();cancelAnimationFrame(animationFrame);});
