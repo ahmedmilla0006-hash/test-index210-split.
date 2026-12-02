@@ -911,7 +911,25 @@ function seekToAyahItem(item, options = {}){
     جهّز ملف السورة المختارة بينما تستمر التلاوة الحالية،
     ثم نفّذ الانتقال بعد الجهوزية مع تجاهل الطلبات الأقدم.
   */
-  /* لا ننتظر تنزيل الملف كاملاً؛ ننتقل مباشرة إلى رابط الإنترنت كما في index168. */
+  if(!options.__ayaPreparedAttempt &&
+     Number(currentAudioSurah) !== targetSurah &&
+     typeof window.__ayaPrepareSpecificAudio === "function" &&
+     !(typeof navigator !== "undefined" && navigator.onLine === false)){
+    const targetUrl = typeof getAudioUrl === "function"
+      ? getAudioUrl(selectedReader, currentPage, targetSurah)
+      : "";
+    if(targetUrl){
+      const switchToken = window.__ayaAyahSwitchToken;
+      window.__ayaPrepareSpecificAudio(targetUrl).then(function(){
+        if(switchToken !== window.__ayaAyahSwitchToken) return;
+        seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
+      }).catch(function(){
+        if(switchToken !== window.__ayaAyahSwitchToken) return;
+        seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
+      });
+      return true;
+    }
+  }
 
   if(typeof resetRepeat === "function") resetRepeat();
 
@@ -1139,8 +1157,9 @@ function seekToAyahItem(item, options = {}){
 
   /* أونلاين */
   try{ audio.__ayaForceNet = true; }catch(e){}
-  /* نفس آلية index168: تعيين رابط الشبكة مباشرة ثم انتظار canplay/metadata للقفز للآية. */
-  try{ audio.src = url; audio.load(); }catch(e){}
+  /* تعيين src يبدأ التحميل تلقائياً؛ استدعاء load() فوراً يعيد بدء اختيار المصدر
+     وقد يضيف فجوة مسموعة عند الانتقال بين سورتين في الصفحة نفسها. */
+  try{ audio.src = url; }catch(e){}
   try{ setTimeout(function(){ try{ audio.__ayaForceNet = false; }catch(e){} }, 1200); }catch(e){}
   attachReady();
 
