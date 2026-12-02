@@ -881,7 +881,7 @@
       a.addEventListener("playing", function(){
         try{
           var networkSrc = String(a.currentSrc || a.src || "");
-          if(!/^https?:\\/\\//i.test(networkSrc)) return;
+          if(networkSrc.indexOf("http://") !== 0 && networkSrc.indexOf("https://") !== 0) return;
           if(typeof navigator !== "undefined" && navigator.onLine === false) return;
           if(a.__ayaNetworkToLocalBusy) return;
 
