@@ -19,12 +19,12 @@
     host.innerHTML='<div class="qe-current-title">📍 موضعك الحالي في المصحف</div>'+
       '<div class="qe-current-meta">سورة '+surahName+ayahText+'<br>الجزء '+juzNames[ji]+' • الصفحة '+page+' من 604</div>'+
       '<button type="button" class="qe-action" id="qeGoCurrent">العودة إلى موضعي الحالي</button>';
-    const go=$('qeGoCurrent');if(go)go.addEventListener('click',()=>{try{if(typeof loadPage==='function')loadPage(page,{keepAudio:true});}catch(e){}close();});
+    const go=$('qeGoCurrent');if(go)go.addEventListener('click',()=>{try{if(typeof loadPage==='function')loadPage(page,{autoContinue:true});}catch(e){}close();});
   }
   const $=id=>document.getElementById(id);
   const getSurahRows=()=>typeof surahs!=='undefined'&&Array.isArray(surahs)?surahs:[];
   function pageForSurah(n){const rows=getSurahRows();return (rows[n-1]&&Number(rows[n-1][1]))?Number(rows[n-1][1]):1;}
-  function goPage(n){const target=Number(n);if(!Number.isInteger(target)||target<1||target>604)return;close();try{const navigate=typeof window.loadPage==='function'?window.loadPage:(typeof loadPage==='function'?loadPage:null);if(navigate)navigate(target);else throw new Error('loadPage unavailable');}catch(e){console.error('Quran map navigation failed:',e);}}
+  function goPage(n){const target=Number(n);if(!Number.isInteger(target)||target<1||target>604)return;close();try{const navigate=typeof window.loadPage==='function'?window.loadPage:(typeof loadPage==='function'?loadPage:null);if(navigate)navigate(target,{autoContinue:true});else throw new Error('loadPage unavailable');}catch(e){console.error('Quran map navigation failed:',e);}}
   window.addEventListener('aya:active-ayah',e=>{
     if(e&&e.detail)activeAyah={surah:Number(e.detail.surah),ayah:Number(e.detail.ayah),page:Number(e.detail.page)||currentPageNumber()};
     refreshCurrentPosition();
@@ -435,7 +435,7 @@ body.interface-old.night-mode #quranExplorerOverlay .qe-note{color:#d0d0d0 !impo
       const targetPage=match&&typeof pageFromTiming==='function'?Number(pageFromTiming(match,surah)):0;
       if(!targetPage){alert('تعذر تحديد صفحة الآية حاليًا. تحقق من الاتصال ثم حاول مجددًا.');return;}
       /* مرّر السورة والآية إلى مشغل الصوت أيضًا؛ keepAudio كان يمنع تحديث مصدر/موضع الصوت. */
-      loadPage(targetPage,{surahNumber:Number(surah),startAyah:Number(ayah)});
+      loadPage(targetPage,{surahNumber:Number(surah),startAyah:Number(ayah),autoContinue:true});
       close();
       if(match){
         let tries=0;
