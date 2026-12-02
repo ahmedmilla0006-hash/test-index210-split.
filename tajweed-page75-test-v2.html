@@ -68,12 +68,14 @@ function tick(){
 }
 async function loadTest(){
  try{
+  status.textContent="1/3: جارٍ تحميل صورة صفحة المصحف…";
   const [svgResponse,indexResponse]=await Promise.all([
    fetch(BASE+"pages/"+PAGE+".svg"),
    fetch(BASE+"index/by-page/"+PAGE+".json")
   ]);
   if(!svgResponse.ok)throw new Error("تعذر تحميل SVG: HTTP "+svgResponse.status);
   if(!indexResponse.ok)throw new Error("تعذر تحميل فهرس الكلمات: HTTP "+indexResponse.status);
+  status.textContent="2/3: تم الوصول إلى ملفات الصفحة، جارٍ قراءتها…";
   const [svgText,index]=await Promise.all([svgResponse.text(),indexResponse.json()]);
   if(!Array.isArray(index.words)||!index.words.length)throw new Error("فهرس الصفحة فارغ");
   const parsed=new DOMParser().parseFromString(svgText,"image/svg+xml");
@@ -83,9 +85,11 @@ async function loadTest(){
   const surahs=[...new Set(keys.map(k=>Number(k.split(":")[0])))];
   if(surahs.length!==1)throw new Error("صفحة الاختبار تحتوي أكثر من سورة؛ سنضيف دعم الانتقال بين السور في الخطوة التالية.");
   const surah=surahs[0];
+  status.textContent="3/3: تم تحميل المصحف، جارٍ طلب توقيتات أبي بكر الشاطري…";
   const timingUrl="https://api.quran.com/api/v4/chapter_recitations/"+RECITATION_ID+"/"+surah+"?segments=true";
   const timingResponse=await fetch(timingUrl,{headers:{Accept:"application/json"}});
   if(!timingResponse.ok)throw new Error("تعذر تحميل توقيتات التلاوة: HTTP "+timingResponse.status);
+  status.textContent="تم وصول التوقيتات، جارٍ مطابقة الكلمات…";
   const timingData=await timingResponse.json();
   const audioFile=timingData.audio_file||{};
   const timestamps=audioFile.timestamps||[];
@@ -112,7 +116,7 @@ async function loadTest(){
   playButton.disabled=false;pauseButton.disabled=false;resetButton.disabled=false;
   status.textContent="جاهز للتجربة.\nكلمات الصفحة في الفهرس: "+pageKeys.size+"\nالكلمات التي لها توقيت مطابق: "+matched+"\nالسورة: "+surah+" — التسجيل: أبي بكر الشاطري. اضغط تشغيل.";
  }catch(error){
-  status.textContent="تعذّر تجهيز التزامن: "+error.message;
+  status.textContent="توقف الاختبار أثناء التحميل: "+(error&&error.message?error.message:String(error))+"\nأعد المحاولة أو أرسل صورة لهذه الرسالة.";
  }
 }
 playButton.addEventListener("click",async()=>{
