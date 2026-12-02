@@ -21,6 +21,33 @@
   toggle.hidden=true;
 
   let enabled=false, requestId=0, activeAyah=null, loadedPage=0, lastRenderedAyahKey='';
+  // احتفظ بآخر الصفحات في الذاكرة، وجهّز الصفحات المجاورة مسبقاً لتسريع التقليب.
+  const pageSourceCache=new Map();
+  const pageSourceRequests=new Map();
+  async function getPageSource(number){
+    const n=Math.max(1,Math.min(604,Number(number)||1));
+    if(pageSourceCache.has(n)) return pageSourceCache.get(n);
+    if(pageSourceRequests.has(n)) return pageSourceRequests.get(n);
+    const task=fetch(base+String(n).padStart(3,'0')+'.svg',{cache:'force-cache'})
+      .then(response=>{
+        if(!response.ok) throw new Error('HTTP '+response.status);
+        return response.text();
+      })
+      .then(source=>{
+        pageSourceCache.set(n,source);
+        // حدّ الذاكرة حتى لا تتراكم صفحات المصحف كلها أثناء جلسة طويلة.
+        while(pageSourceCache.size>9) pageSourceCache.delete(pageSourceCache.keys().next().value);
+        return source;
+      })
+      .finally(()=>pageSourceRequests.delete(n));
+    pageSourceRequests.set(n,task);
+    return task;
+  }
+  function prefetchPage(number){
+    const n=Number(number);
+    if(n<1||n>604||pageSourceCache.has(n)||pageSourceRequests.has(n)) return;
+    getPageSource(n).catch(()=>{});
+  }
   // طابق إطار SVG مع مستطيل صورة المصحف العادي الفعلي، لا مع كامل مساحة القارئ.
   function alignMadinahLayer(){
     if(!enabled) return;
@@ -62,15 +89,9 @@
     loadedPage=n;
     activeAyah=null;
     lastRenderedAyahKey='';
-    layer.replaceChildren();
-    const label=document.createElement('div');
-    label.textContent='جارٍ تحميل صفحة مصحف المدينة…';
-    label.style.cssText='padding:20px;color:#555;font:14px Tahoma';
-    layer.appendChild(label);
+    // لا نمسح الصفحة الحالية ولا نظهر رسالة تحميل؛ نستبدلها فور جهوز الصفحة الجديدة.
     try{
-      const response=await fetch(base+String(n).padStart(3,'0')+'.svg');
-      if(!response.ok) throw new Error('HTTP '+response.status);
-      const source=await response.text();
+      const source=await getPageSource(n);
       if(token!==requestId||!enabled) return;
       const doc=new DOMParser().parseFromString(source,'image/svg+xml');
       const svg=doc.documentElement;
@@ -96,6 +117,8 @@
       syncMadinahDisplaySettings();
       if(activeAyah) renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
       syncMadinahAyah();
+      // جهّز الصفحتين المجاورتين بالخلفية، دون تعطيل عرض الصفحة الحالية.
+      setTimeout(()=>{if(enabled&&loadedPage===n){prefetchPage(n-1);prefetchPage(n+1);}},0);
     }catch(error){
       if(token===requestId) {
         layer.replaceChildren();
