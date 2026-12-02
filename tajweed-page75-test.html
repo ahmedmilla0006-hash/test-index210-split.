@@ -44,13 +44,13 @@ const audio=document.getElementById("audio");
 const playButton=document.getElementById("play");
 const pauseButton=document.getElementById("pause");
 const resetButton=document.getElementById("reset");
-let ready=false, wordMap=new Map(), lastKey="", animationFrame=0;
+let ready=false, wordMap=new Map(), lastKey="", animationFrame=0, pageStartMs=0, pageEndMs=0;
 function clearActive(){
  pageHost.querySelectorAll("g.word.tajweed-active").forEach(el=>el.classList.remove("tajweed-active"));
 }
 function tick(){
  if(!ready||audio.paused)return;
- const now=audio.currentTime*1000;
+ const now=audio.currentTime*1000;\n if(pageEndMs && now>=pageEndMs){audio.pause();clearActive();lastKey="";status.textContent="انتهت تلاوة صفحة 75.";return;}
  let key="";
  for(const [wordKey,range] of wordMap){
   if(now>=range[0]&&now<range[1]){key=wordKey;break;}
@@ -110,7 +110,7 @@ async function loadTest(){
 }
 playButton.addEventListener("click",async()=>{
  if(!ready)return;
- try{await audio.play();cancelAnimationFrame(animationFrame);lastKey="";tick();}
+ try{\n  if(audio.readyState<1)await new Promise((resolve,reject)=>{audio.addEventListener("loadedmetadata",resolve,{once:true});audio.addEventListener("error",()=>reject(new Error("تعذر تحميل ملف الصوت")),{once:true});});\n  audio.currentTime=pageStartMs/1000;\n  await audio.play();cancelAnimationFrame(animationFrame);lastKey="";tick();\n }
  catch(error){status.textContent="تعذر تشغيل الصوت: "+error.message;}
 });
 pauseButton.addEventListener("click",()=>{audio.pause();cancelAnimationFrame(animationFrame);});
@@ -120,7 +120,7 @@ resetButton.addEventListener("click",()=>{
 });
 audio.addEventListener("ended",()=>{
  cancelAnimationFrame(animationFrame);clearActive();lastKey="";
- status.textContent="انتهت التلاوة.";
+ status.textContent="انتهت تلاوة صفحة 75.";
 });
 loadTest();
 </script>
