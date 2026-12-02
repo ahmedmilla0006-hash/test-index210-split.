@@ -163,6 +163,9 @@
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  setInterval(updateWordPage,350);
- if(selectedReader==='shatri'&&madinahLayer.classList.contains('active'))enable();
+ // يبدأ وضع الكلمات تلقائياً عند تفعيل مصحف المدينة أو اختيار الشاطري، حتى لو حدث ذلك بعد تحميل الصفحة.
+ setInterval(()=>{
+  if(!enabled&&selectedReader==='shatri'&&madinahLayer.classList.contains('active'))enable();
+ },500);
  window.addEventListener('resize',align);
 })();
