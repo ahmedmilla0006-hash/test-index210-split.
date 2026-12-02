@@ -4137,6 +4137,16 @@ function applyPageZoom(){
   page.style.transformOrigin = "center center";
   page.style.transition = "transform .18s ease";
   page.style.willChange = "transform";
+
+  // طبقة تلوين الآيات منفصلة عن صورة الصفحة؛ أعد محاذاتها مع أبعاد
+  // الصفحة بعد تطبيق التكبير، ثم مرة أخرى بعد انتهاء حركة الانتقال.
+  if(typeof positionHighlightLayer === "function"){
+    requestAnimationFrame(()=>positionHighlightLayer());
+    clearTimeout(window.__ayaZoomHighlightTimer);
+    window.__ayaZoomHighlightTimer=setTimeout(()=>{
+      positionHighlightLayer();
+    },220);
+  }
 }
 
 function changePageZoom(delta){
