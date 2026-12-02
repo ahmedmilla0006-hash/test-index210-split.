@@ -8,6 +8,25 @@
  let pageSvg=null, overlaySvg=null, lastPage=0, lastSurah=0, lastReader='';
  const cache=new Map();
 
+ const wordToggle=document.getElementById('ayaWordColorToggle');
+ const WORD_MODE_KEY='ayaWordColorEnabled';
+ function wordModeOn(){return localStorage.getItem(WORD_MODE_KEY)==='1';}
+ function paintWordToggle(){
+  if(!wordToggle)return;
+  const on=wordModeOn();
+  wordToggle.textContent='🔤 تلوين الكلمة أثناء التلاوة: '+(on?'مفعّل':'متوقف');
+  wordToggle.setAttribute('aria-pressed',String(on));
+  wordToggle.classList.toggle('active',on);
+ }
+ if(wordToggle){
+  paintWordToggle();
+  wordToggle.addEventListener('click',()=>{
+   localStorage.setItem(WORD_MODE_KEY,wordModeOn()?'0':'1');
+   paintWordToggle();
+   clearWord();
+   checkState();
+  });
+ }
  function currentPageNumber(){
   const n=(typeof currentPage!=='undefined'?Number(currentPage):0)||0;
   if(n>=1&&n<=604)return n;
@@ -110,7 +129,7 @@
   }catch(error){console.warn('Aya word timing unavailable:',error);timingMap=new Map();timingSurah=surah;}
  }
  function syncWord(){
-  if(!enabled()||!readerSupported()||!audio||audio.paused||!overlaySvg||!timingMap.size)return;
+  if(!wordModeOn()||!enabled()||!readerSupported()||!audio||audio.paused||!overlaySvg||!timingMap.size)return;
   const now=audio.currentTime*1000;
   let found='';
   for(const [key,ranges] of timingMap){
@@ -120,7 +139,7 @@
   setWord(found);
  }
  function checkState(){
-  if(!enabled()){clearWord();return;}
+  if(!wordModeOn()||!enabled()){clearWord();return;}
   if(!readerSupported()){clearWord();return;}
   // لا تُحمّل طبقة الكلمات عند مجرد اختيار الشاطري؛ انتظر بدء التلاوة.
   if(!audio||audio.paused){clearWord();return;}
