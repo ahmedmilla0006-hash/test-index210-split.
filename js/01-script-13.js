@@ -4032,48 +4032,6 @@ if(localStorage.getItem("quranNightMode") === "1") {
 updateNightButton();
 
 
-/* =========================
-   التكبير والتصغير
-========================= */
-
-let pageScale = Number(localStorage.getItem("quranPageScale") || "1");
-if(!Number.isFinite(pageScale)) pageScale = 1;
-pageScale = Math.max(0.7, Math.min(2.2, pageScale));
-
-function applyPageZoom(){
-  if(!page) return;
-  page.style.setProperty("--quran-page-scale", String(pageScale));
-  page.style.setProperty("transform", `scale(${pageScale})`, "important");
-  page.style.transformOrigin = "center center";
-  page.style.transition = "transform .18s ease";
-  page.style.willChange = "transform";
-
-  // طبقة تلوين الآيات منفصلة عن صورة الصفحة؛ أعد محاذاتها مع أبعاد
-  // الصفحة بعد تطبيق التكبير، ثم مرة أخرى بعد انتهاء حركة الانتقال.
-  if(typeof positionHighlightLayer === "function"){
-    requestAnimationFrame(()=>positionHighlightLayer());
-    clearTimeout(window.__ayaZoomHighlightTimer);
-    window.__ayaZoomHighlightTimer=setTimeout(()=>{
-      positionHighlightLayer();
-    },220);
-  }
-}
-
-const zoomResetButton = document.getElementById("zoomResetButton");
-
-if(zoomResetButton) zoomResetButton.onclick = (e)=>{
-  e.preventDefault();
-  pageScale = 1;
-  localStorage.setItem("quranPageScale", "1");
-  applyPageZoom();
-};
-
-applyPageZoom();
-};
-
-applyPageZoom();
-
-
 /* =====================================================
    السور
 ===================================================== */
