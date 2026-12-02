@@ -2598,6 +2598,8 @@ function updateAudioSource(keepPosition = false, options = {}){
   */
   const applySource = (surahNumber, seekMs)=>{
     currentAudioSurah = Number(surahNumber) || getSurahNumberForPage(currentPage);
+    /* احفظ موضع البداية المطلوب؛ لا تسمح بملف محلي جزئي ينتهي قبل آية الجزء. */
+    try{ audio.__ayaRequiredLocalSec = Number.isFinite(Number(seekMs)) ? Math.max(0, Number(seekMs) / 1000) : 0; }catch(e){}
 
     /* مزامنة اسم السورة في المشغّل مع السورة الظاهرة/المختارة */
     try{
