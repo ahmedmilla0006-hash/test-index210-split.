@@ -279,7 +279,11 @@
       suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
       return;
     }
-    // النقرة القصيرة يعالجها click مرة واحدة فقط؛ لا نكرر toggle هنا.
+    // في Android WebView قد لا يصدر click بعد touchend فوق SVG؛
+    // نفّذ النقرة السريعة هنا، ثم امنع click إن صدر لاحقاً حتى لا يتكرر التبديل.
+    suppressMadinahClick=true;
+    setTimeout(()=>{suppressMadinahClick=false;},500);
+    if(typeof toggleReadingUI==='function') toggleReadingUI();
   },{passive:true});
   layer.addEventListener('touchcancel',e=>{
     e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
