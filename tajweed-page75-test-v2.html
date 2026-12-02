@@ -112,42 +112,40 @@ async function loadTest(){
   if(!Number.isFinite(pageStartMs)||!Number.isFinite(pageEndMs)||pageEndMs<=pageStartMs)
    throw new Error("توقيت بداية الصفحة أو نهايتها غير صالح.");
   audio.src=audioFile.audio_url;
-  audio.load();
-  audio.addEventListener("error",()=>{
-   const mediaError=audio.error;
-   status.textContent="فشل تحميل ملف الصوت"+(mediaError?" (رمز الخطأ "+mediaError.code+")":"")+". رابط الصوت وصل من API لكن المتصفح لم يستطع تشغيله.";
-  },{once:true});
-  audio.addEventListener("canplay",()=>{
-   status.textContent="الصوت جاهز للتشغيل. بداية الصفحة: "+(pageStartMs/1000).toFixed(2)+" ثانية.";
-  },{once:true});
+  status.textContent="جارٍ تحميل ملف الصوت وتجهيزه قبل إتاحة التشغيل…";
+  await new Promise((resolve,reject)=>{
+   let settled=false;
+   const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);audio.removeEventListener("loadedmetadata",onReady);audio.removeEventListener("canplay",onReady);audio.removeEventListener("error",onError);fn(value);};
+   const onReady=()=>finish(resolve);
+   const onError=()=>finish(reject,new Error("فشل تحميل الصوت (رمز "+(audio.error?audio.error.code:"غير معروف")+")"));
+   const timer=setTimeout(()=>finish(reject,new Error("انتهت مهلة تحميل الصوت.")),25000);
+   audio.addEventListener("loadedmetadata",onReady);
+   audio.addEventListener("canplay",onReady);
+   audio.addEventListener("error",onError);
+   audio.load();
+   if(audio.readyState>=1)onReady();
+  });
+  if(!Number.isFinite(audio.duration)||audio.duration<=0)throw new Error("ملف الصوت وصل لكن مدته غير صالحة.");
   ready=true;
   playButton.disabled=false;pauseButton.disabled=false;resetButton.disabled=false;
-  status.textContent="جاهز للتجربة.\nكلمات الصفحة في الفهرس: "+pageKeys.size+"\nالكلمات التي لها توقيت مطابق: "+matched+"\nالسورة: "+surah+" — التسجيل: أبي بكر الشاطري. اضغط تشغيل.";
+  status.textContent="الصوت جاهز. اضغط تشغيل لبدء الصفحة 75.\nالكلمات المطابقة: "+matched+" — السورة: "+surah+" — أبو بكر الشاطري.";
  }catch(error){
   status.textContent="توقف الاختبار أثناء التحميل: "+(error&&error.message?error.message:String(error))+"\nأعد المحاولة أو أرسل صورة لهذه الرسالة.";
  }
 }
-playButton.addEventListener("click",async()=>{
- if(!ready){status.textContent="لم يكتمل تجهيز الصوت بعد.";return;}
+playButton.addEventListener("click",()=>{
+ if(!ready){status.textContent="الصوت لم يجهز بعد؛ انتظر رسالة (الصوت جاهز).";return;}
  try{
-  status.textContent="جارٍ تجهيز ملف التلاوة…";
-  if(audio.readyState<1){
-   await new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error("انتهت مهلة تحميل بيانات الصوت.")),15000);
-    audio.addEventListener("loadedmetadata",()=>{clearTimeout(timer);resolve();},{once:true});
-    audio.addEventListener("error",()=>{clearTimeout(timer);reject(new Error("تعذر تحميل ملف الصوت؛ رمز الخطأ "+(audio.error?audio.error.code:"غير معروف")));},{once:true});
-    audio.load();
-   });
-  }
-  if(!Number.isFinite(audio.duration)||audio.duration<=0)throw new Error("مدة ملف الصوت غير صالحة.");
-  if(pageStartMs/1000>=audio.duration)throw new Error("توقيت بداية الصفحة ("+(pageStartMs/1000).toFixed(2)+" ثانية) يتجاوز مدة التسجيل ("+audio.duration.toFixed(2)+" ثانية).");
   audio.currentTime=pageStartMs/1000;
-  await audio.play();
-  status.textContent="بدأت التلاوة من الصفحة 75. الصوت يعمل الآن.";
-  cancelAnimationFrame(animationFrame);lastKey="";tick();
- }catch(error){
-  status.textContent="تعذر تشغيل الصوت: "+error.message;
- }
+  const playRequest=audio.play();
+  status.textContent="تم طلب تشغيل التلاوة من الصفحة 75…";
+  playRequest.then(()=>{
+   status.textContent="بدأت التلاوة من الصفحة 75.";
+   cancelAnimationFrame(animationFrame);lastKey="";tick();
+  }).catch(error=>{
+   status.textContent="رفض المتصفح تشغيل الصوت: "+(error&&error.message?error.message:String(error));
+  });
+ }catch(error){status.textContent="تعذر بدء التلاوة: "+error.message;}
 });
 pauseButton.addEventListener("click",()=>{audio.pause();cancelAnimationFrame(animationFrame);});
 resetButton.addEventListener("click",()=>{
