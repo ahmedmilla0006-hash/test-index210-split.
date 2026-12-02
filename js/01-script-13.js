@@ -167,7 +167,7 @@ function nextPage(){
 
   if(currentPage < TOTAL_PAGES){
     /* التقليب اليدوي مفعّل دائماً — يحدّث الصفحة والصوت لموضع الصفحة */
-    loadPage(currentPage + 1);
+    loadPage(currentPage + 1, {autoContinue:true});
   }
 
 }
@@ -180,7 +180,7 @@ function nextPage(){
 function prevPage(){
 
   if(currentPage > 1){
-    loadPage(currentPage - 1);
+    loadPage(currentPage - 1, {autoContinue:true});
   }
 
 }
@@ -4008,7 +4008,7 @@ function openBookmark(bm){
   if(surah >= 1 && ayah >= 1 && typeof goToAyahFromSearch === "function"){
     try{ goToAyahFromSearch(page, surah, ayah); return; }catch(e){}
   }
-  if(typeof loadPage === "function") loadPage(page);
+  if(typeof loadPage === "function") loadPage(page, {autoContinue:true});
 }
 
 function deleteBookmarkAt(index){
@@ -4356,7 +4356,8 @@ function buildSurahList(){
         loadPage(
           surah[1],
           {
-            surahNumber: index + 1
+            surahNumber: index + 1,
+            autoContinue: true
           }
         );
 
@@ -4710,7 +4711,7 @@ async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
   /* تبقى نافذة البحث مفتوحة ليختار المستخدم نتيجة أخرى إن أراد */
 
   if(!Number.isFinite(ayah) || ayah < 1 || !Number.isFinite(surah) || surah < 1){
-    loadPage(pageNum);
+    loadPage(pageNum, {autoContinue:true});
     return;
   }
 
@@ -4750,7 +4751,7 @@ async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
 
   /* تحميل الصفحة عبر المسار الرسمي لضمان التزامن */
   if(typeof loadPage === "function"){
-    loadPage(pageNum, { surahNumber: surah, autoContinue: false });
+    loadPage(pageNum, { surahNumber: surah, autoContinue: true });
   }else{
     currentPage = pageNum;
     localStorage.setItem("quranPage", currentPage);
@@ -4857,7 +4858,7 @@ function addSearchResult(title, meta, text, targetPage, surahNumber, ayahNumber)
     if(Number.isFinite(s) && s >= 1 && Number.isFinite(a) && a >= 1){
       goToAyahFromSearch(targetPage, s, a);
     }else{
-      loadPage(targetPage);
+      loadPage(targetPage, {autoContinue:true});
       /* لا نغلق البحث — يبقى لاختيار نتيجة أخرى */
     }
   };
