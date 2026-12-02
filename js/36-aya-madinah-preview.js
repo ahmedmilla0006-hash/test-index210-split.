@@ -258,19 +258,28 @@
       if(dx<0 && typeof prevPage==='function') prevPage();
       else if(dx>0 && typeof nextPage==='function') nextPage();
       touchSwipe=false;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
+      // امنع click التلقائي بعد السحب من تبديل واجهة القراءة.
+      suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
       return;
     }
     const moved=t&&(Math.abs(dx)>=TAP_MOVE_MAX||Math.abs(dy)>=TAP_MOVE_MAX);
-    if(moved||touchLong){touchLong=false;touchTafsir=false;return;}
+    if(moved||touchLong){
+      touchLong=false;touchTafsir=false;
+      suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
+      return;
+    }
     if(touchTafsir){
       const ref=selectPolygon(press.poly);
       if(ref&&typeof window.__ayaOpenTafsir==='function'){
         window.__lastTafsirRef={surah:ref.surah,ayah:ref.ayah};
         window.__ayaOpenTafsir({surah:ref.surah,ayah:ref.ayah});
       }
-      touchTafsir=false;return;
+      touchTafsir=false;
+      // click اللاحق لا ينبغي أن يخفي/يظهر المشغّل بعد فتح التفسير.
+      suppressMadinahClick=true;setTimeout(()=>{suppressMadinahClick=false;},500);
+      return;
     }
-    if(!touchTafsir && typeof toggleReadingUI==='function') toggleReadingUI();
+    // النقرة القصيرة يعالجها click مرة واحدة فقط؛ لا نكرر toggle هنا.
   },{passive:true});
   layer.addEventListener('touchcancel',e=>{
     e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
