@@ -17,6 +17,8 @@
   layer.setAttribute('aria-label','صفحة مصحف المدينة برواية حفص');
   pageArea.appendChild(layer);
   pageArea.appendChild(toggle);
+  // التبديل أصبح من القائمة الجانبية فقط.
+  toggle.hidden=true;
 
   let enabled=false, requestId=0, activeAyah=null, loadedPage=0, lastRenderedAyahKey='';
   // طابق إطار SVG مع مستطيل صورة المصحف العادي الفعلي، لا مع كامل مساحة القارئ.
@@ -44,6 +46,7 @@
   }
   function setMode(on){
     enabled=!!on;
+    try{localStorage.setItem('ayaMushafMode',enabled?'madinah':'standard');}catch(e){}
     pageArea.classList.toggle('aya-madinah-mode',enabled);
     layer.classList.toggle('active',enabled);
     pageImage.style.visibility=enabled?'hidden':'';
@@ -456,6 +459,23 @@
   const madinahSettingsObserver=new MutationObserver(()=>{if(enabled)syncMadinahDisplaySettings();});
   madinahSettingsObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
   toggle.addEventListener('click',()=>setMode(!enabled));
+  const mushafMenuButton=document.getElementById('mushafModeMenuButton');
+  function updateMushafMenuLabel(){
+    if(mushafMenuButton) mushafMenuButton.textContent=enabled?'📖 المصحف: المدينة (اضغط للعودة للعادي)':'📖 المصحف: العادي (اضغط للتبديل إلى المدينة)';
+  }
+  if(mushafMenuButton){
+    mushafMenuButton.addEventListener('click',()=>{
+      setMode(!enabled);
+      updateMushafMenuLabel();
+      const close=document.getElementById('closeMenu');
+      if(close) close.click();
+    });
+  }
+  // استعادة آخر مصحف اختاره المستخدم بعد إعادة فتح التطبيق.
+  let savedMushaf='standard';
+  try{savedMushaf=localStorage.getItem('ayaMushafMode')||'standard';}catch(e){}
+  if(savedMushaf==='madinah') setMode(true);
+  updateMushafMenuLabel();
   pageImage.addEventListener('load',()=>{if(enabled)loadPage(getPageNumber());});
   const observer=new MutationObserver(()=>{
     if(enabled){
