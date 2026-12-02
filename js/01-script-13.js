@@ -2574,10 +2574,6 @@ function seekMsForPageStart(list, pageNum, surahNum){
 }
 
 function updateAudioSource(keepPosition = false, options = {}){
-  /* صفحات السور القصيرة: جهّز ملفات الإخلاص والفلق والناس في الخلفية لتقليل فجوة التبديل. */
-  if(Number(currentPage) >= 603) preloadLastPageShortSurahs();
-
-
   const oldTime = audio.currentTime || 0;
   const wasPlaying =
     !audio.paused ||
