@@ -415,7 +415,7 @@
       const value=userScale*pageFactor;
       const svg=layer.querySelector('svg');
       if(svg){
-        svg.style.transform='scale('+value+')';
+        svg.style.transform=pageFactor>1?'translateY(-33.333%) scale('+value+')':'scale('+value+')';
         svg.style.transformOrigin='center top';
         svg.style.transition='transform .18s ease';
       }
