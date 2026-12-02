@@ -1178,6 +1178,43 @@
               }
               a.currentTime = targetEnded;
             }catch(e){}
+            /* بعد العودة من الملف المحلي إلى الشبكة، طابق صفحة المصحف مع زمن الاستئناف
+               مباشرةً، من دون استدعاء updateAudioSource أو تغيير مصدر الصوت. */
+            try{
+              var resumeSurah = Number(currentSurahGuess()) || 0;
+              var syncResumePage = async function(){
+                try{
+                  var list = (typeof timingCache !== "undefined" && timingCache[selectedReader+":"+resumeSurah])
+                    ? tagTimingItems(timingCache[selectedReader+":"+resumeSurah], resumeSurah)
+                    : await fetchTimingForSurah(resumeSurah);
+                  if(!Array.isArray(list) || !list.length) return;
+                  currentTiming = list;
+                  timingSurahLoaded = resumeSurah;
+                  currentAudioSurah = resumeSurah;
+                  var resumeMs = (Number(a.currentTime) || resumeEnded) * 1000;
+                  var active = list.find(function(item){
+                    return resumeMs >= Number(item.start_time) && resumeMs < Number(item.end_time);
+                  });
+                  if(!active){
+                    active = list.reduce(function(best,item){
+                      var st=Number(item.start_time), en=Number(item.end_time);
+                      if(!Number.isFinite(st)||!Number.isFinite(en)) return best;
+                      var dist = resumeMs < st ? st-resumeMs : resumeMs > en ? resumeMs-en : 0;
+                      return !best || dist < best.dist ? {item:item,dist:dist} : best;
+                    },null);
+                    active = active && active.dist < 1200 ? active.item : null;
+                  }
+                  if(!active) return;
+                  var targetPage = pageFromTiming(active, resumeSurah);
+                  if(targetPage && targetPage !== currentPage){
+                    loadPage(targetPage,{keepAudio:true});
+                  }else if(targetPage && typeof drawAyahHighlight === "function"){
+                    drawAyahHighlight(active);
+                  }
+                }catch(e){}
+              };
+              syncResumePage();
+            }catch(e){}
             try{ a.__ayaPartialUrl = urlEnded; a.__ayaPartialMaxSec = 0; }catch(e){}
             try{ a.play().then(function(){
               try{ if(typeof userWantsPlay !== "undefined") userWantsPlay = true; }catch(e){}
