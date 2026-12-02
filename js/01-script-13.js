@@ -887,13 +887,6 @@ function seekToAyahItem(item, options = {}){
   if(!Number.isFinite(st)) return false;
   const targetSec = Math.max(0, st / 1000);
 
-  /* ثبّت الآية المختارة منذ لحظة الضغط، حتى أثناء تجهيز ملف السورة الجديدة.
-     لا تسمح بتلوين آيات السورة/الصفحة السابقة خلال فترة الانتظار. */
-  audio.__ayaPendingAyahHighlight = item;
-  audio.__ayaPendingAyahTargetSec = targetSec;
-  audio.__ayaPendingAyahWaitingForSource = true;
-  if(typeof drawAyahHighlight === "function") drawAyahHighlight(item);
-
   const targetSurah = Number(
     item._surah ||
     currentAudioSurah ||
@@ -903,65 +896,23 @@ function seekToAyahItem(item, options = {}){
   );
 
   const autoPlay = options.autoPlay !== false;
-  if(!options.__ayaPreparedAttempt){
-    window.__ayaAyahSwitchToken = (window.__ayaAyahSwitchToken || 0) + 1;
-  }
-
-  /*
-    جهّز ملف السورة المختارة بينما تستمر التلاوة الحالية،
-    ثم نفّذ الانتقال بعد الجهوزية مع تجاهل الطلبات الأقدم.
-  */
-  if(!options.__ayaPreparedAttempt &&
-     Number(currentAudioSurah) !== targetSurah &&
-     typeof window.__ayaPrepareSpecificAudio === "function" &&
-     !(typeof navigator !== "undefined" && navigator.onLine === false)){
-    const targetUrl = typeof getAudioUrl === "function"
-      ? getAudioUrl(selectedReader, currentPage, targetSurah)
-      : "";
-    if(targetUrl){
-      const switchToken = window.__ayaAyahSwitchToken;
-      window.__ayaPrepareSpecificAudio(targetUrl).then(function(){
-        if(switchToken !== window.__ayaAyahSwitchToken) return;
-        seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
-      }).catch(function(){
-        if(switchToken !== window.__ayaAyahSwitchToken) return;
-        seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
-      });
-      return true;
-    }
-  }
 
   if(typeof resetRepeat === "function") resetRepeat();
 
   const applySeekAndPlay = ()=>{
-    /* أصبح مصدر الصوت الهدف جاهزاً؛ انتقل من انتظار المصدر إلى انتظار seek. */
-    audio.__ayaPendingAyahWaitingForSource = false;
     try{
-      audio.__ayaPendingAyahHighlight = item;
-      audio.__ayaPendingAyahTargetSec = targetSec;
-      if(typeof drawAyahHighlight === "function") drawAyahHighlight(item);
       audio.currentTime = targetSec;
     }catch(e){
-      audio.__ayaPendingAyahHighlight = null;
-      audio.__ayaPendingAyahTargetSec = null;
       return false;
     }
     if(typeof syncHighlight === "function"){
       requestAnimationFrame(()=>syncHighlight());
     }
-    /* حماية احتياطية إذا لم يصدر المتصفح حدث seeked لأي سبب. */
-    setTimeout(function(){
-      if(audio && audio.__ayaPendingAyahHighlight === item){
-        audio.__ayaPendingAyahHighlight = null;
-        audio.__ayaPendingAyahTargetSec = null;
-        if(typeof syncHighlight === "function") syncHighlight();
-      }
-    }, 8000);
     if(autoPlay) playFromCurrentPosition();
     return true;
   };
 
-  /* نفس السورة الحالية: انتقال مباشر ثم تشغيل */
+  /* نفس السورة الحالية: انتقال مباشر على الملف المفتوح */
   const sameSurahReady =
     Number(currentAudioSurah) === targetSurah &&
     audio.src &&
@@ -969,7 +920,6 @@ function seekToAyahItem(item, options = {}){
     audio.readyState >= 0;
 
   if(sameSurahReady && audio.readyState >= 1){
-    try{ if(typeof syncPlayerSurahUI === "function") syncPlayerSurahUI(targetSurah); }catch(e){}
     return applySeekAndPlay();
   }
 
@@ -982,13 +932,8 @@ function seekToAyahItem(item, options = {}){
     return true;
   }
 
-  /* سورة مختلفة (مثلاً من الناس إلى الفلق على نفس الصفحة) */
+  /* سورة مختلفة: بدّل المصدر مباشرة ثم انتظر جاهزية الصوت */
   currentAudioSurah = targetSurah;
-
-  /* مزامنة اسم السورة في المشغّل فوراً */
-  try{
-    if(typeof syncPlayerSurahUI === "function") syncPlayerSurahUI(targetSurah);
-  }catch(e){}
 
   const url = typeof getAudioUrl === "function"
     ? getAudioUrl(selectedReader, currentPage, targetSurah)
@@ -997,171 +942,42 @@ function seekToAyahItem(item, options = {}){
   if(!url) return false;
 
   if(typeof resetRepeat === "function") resetRepeat();
-
-  /* أوقف المصدر القديم تماماً — لا تترك صوت سورة سابقة يعمل */
-  try{ audio.pause(); }catch(e){}
-  try{
-    audio.__ayaPartialMaxSec = 0;
-    audio.__ayaPartialUrl = "";
-    audio.__ayaResumeAfterPartial = targetSec;
-    audio.__ayaHandoffBusy = false;
-    audio.__ayaPartialUpgrading = false;
-    audio.__ayaEndedHandoffBusy = false;
-    audio.__ayaOfflineEnded = false;
-    audio.__ayaForceNet = false;
-    audio.__ayaSrcToken = (audio.__ayaSrcToken || 0) + 1;
-  }catch(e){}
-  /* لا نفرّغ مصدر الصوت ولا نستدعي load() بمصدر فارغ؛
-     تعيين رابط السورة الجديدة أدناه يستبدل المصدر القديم مباشرة بتحميل واحد. */
+  audio.pause();
+  audio.src = url;
+  audio.load();
 
   if(playButton) playButton.textContent = "▶";
   if(typeof clearAyahHighlight === "function") clearAyahHighlight();
 
-  /* حمّل توقيت السورة الجديدة */
+  /* حمّل توقيت السورة الجديدة للتمييز أثناء التشغيل */
   const cacheKey = selectedReader + ":" + targetSurah;
   if(timingCache[cacheKey]){
     currentTiming = tagTimingItems(timingCache[cacheKey], targetSurah);
     timingSurahLoaded = targetSurah;
   }else{
     fetchTimingForSurah(targetSurah).then(list=>{
-      if(Number(currentAudioSurah) !== Number(targetSurah)) return;
       currentTiming = list;
       timingSurahLoaded = targetSurah;
       if(typeof syncHighlight === "function") syncHighlight();
-    }).catch(function(){});
+    });
   }
 
   let seekApplied = false;
   const onReady = function(){
     if(seekApplied) return;
-    if(Number(currentAudioSurah) !== Number(targetSurah)) return;
     seekApplied = true;
-    try{ audio.removeEventListener("loadedmetadata", onReady); }catch(e){}
-    try{ audio.removeEventListener("canplay", onReady); }catch(e){}
+    audio.removeEventListener("loadedmetadata", onReady);
+    audio.removeEventListener("canplay", onReady);
     applySeekAndPlay();
   };
 
-  const attachReady = function(){
-    audio.addEventListener("loadedmetadata", onReady);
-    audio.addEventListener("canplay", onReady);
-    setTimeout(onReady, 80);
-    setTimeout(onReady, 250);
-    setTimeout(onReady, 600);
-  };
+  audio.addEventListener("loadedmetadata", onReady);
+  audio.addEventListener("canplay", onReady);
 
-  var offline = false;
-  try{ offline = (typeof navigator !== "undefined" && navigator.onLine === false); }catch(e){}
-
-  /* تأكيد أن الملف المحلي لنفس رقم السورة */
-  function urlMatchesSurah(u, surahNum){
-    try{
-      var leaf = (String(u || "").split("/").pop() || "").split("?")[0];
-      var want = String(Number(surahNum)).padStart(3, "0") + ".mp3";
-      return leaf.toLowerCase() === want.toLowerCase();
-    }catch(e){ return false; }
+  /* إن كانت البيانات جاهزة فوراً من الكاش */
+  if(audio.readyState >= 1){
+    onReady();
   }
-
-  if(offline){
-    var appliedLocal = false;
-    var token = audio.__ayaSrcToken;
-    var applyLocalSrc = function(local, maxSec, sourceUrl){
-      if(appliedLocal) return;
-      if(token !== audio.__ayaSrcToken) return;
-      if(Number(currentAudioSurah) !== Number(targetSurah)) return;
-      appliedLocal = true;
-      try{
-        audio.__ayaPartialUrl = sourceUrl || url;
-        audio.__ayaPartialMaxSec = Number(maxSec) || 0;
-        audio.__ayaResumeAfterPartial = targetSec;
-      }catch(e){}
-      try{ audio.src = local; }catch(e){}
-      try{ audio.load(); }catch(e){}
-      attachReady();
-    };
-    var failOffline = function(msg){
-      if(appliedLocal) return;
-      if(token !== audio.__ayaSrcToken) return;
-      appliedLocal = true;
-      try{ audio.pause(); }catch(e){}
-      try{ audio.removeAttribute("src"); audio.load(); }catch(e){}
-      try{ playButton.textContent = "▶"; }catch(e){}
-      try{ if(typeof setAudioLoading === "function") setAudioLoading(false); }catch(e){}
-      try{
-        audio.__ayaPartialMaxSec = 0;
-        audio.__ayaPartialUrl = "";
-        audio.__ayaResumeAfterPartial = 0;
-      }catch(e){}
-      try{
-        var curEl = document.getElementById("currentTime");
-        var durEl = document.getElementById("duration");
-        if(curEl) curEl.textContent = "0:00";
-        if(durEl) durEl.textContent = "0:00";
-        var bar = document.querySelector(".progress-bar, #progressBar, .progress");
-        if(bar){
-          if(bar.style) bar.style.width = "0%";
-          if(bar.value != null) bar.value = 0;
-        }
-      }catch(e){}
-      try{
-        if(typeof showOfflineMissingDialog === "function"){
-          showOfflineMissingDialog(msg || "عفوا ملف الصوت غير موجود ولا يمكن تنزيله - فضلا تأكد من الإتصال بالانترنت");
-        }else if(typeof setStatus === "function"){
-          setStatus(msg || "غير متوفر أوفلاين لهذه السورة");
-        }
-      }catch(e){}
-    };
-    (async function(){
-      try{
-        /* 1) مقطع جزئي */
-        if(window.__ayaAutoOffline && typeof window.__ayaAutoOffline.idbFindPartial === "function"){
-          var rec = await window.__ayaAutoOffline.idbFindPartial(url);
-          if(token !== audio.__ayaSrcToken) return;
-          if(rec && rec.blob && urlMatchesSurah(rec.url || url, targetSurah)){
-            applyLocalSrc(URL.createObjectURL(rec.blob), Number(rec.maxSec) || 0, rec.url || url);
-            return;
-          }
-        }
-        /* 2) كاش كامل */
-        if(typeof caches !== "undefined"){
-          var cache = await caches.open("aya-audio-v1");
-          var hit = await cache.match(url);
-          if(token !== audio.__ayaSrcToken) return;
-          if(hit){
-            var b = await hit.blob();
-            if(b && b.size){
-              applyLocalSrc(URL.createObjectURL(b), 1e9, url);
-              return;
-            }
-          }
-        }
-        /* 3) resolveLocal مع التحقق من رقم السورة */
-        if(window.__ayaAutoOffline && typeof window.__ayaAutoOffline.resolveLocal === "function"){
-          var local = await window.__ayaAutoOffline.resolveLocal(url);
-          if(token !== audio.__ayaSrcToken) return;
-          if(local){
-            var pu = "";
-            try{ pu = String(audio.__ayaPartialUrl || url); }catch(e){}
-            if(urlMatchesSurah(pu, targetSurah) || urlMatchesSurah(url, targetSurah)){
-              applyLocalSrc(local, Number(audio.__ayaPartialMaxSec) || 0, pu || url);
-              return;
-            }
-          }
-        }
-        failOffline("عفوا ملف الصوت غير موجود ولا يمكن تنزيله - فضلا تأكد من الإتصال بالانترنت");
-      }catch(e){
-        failOffline("عفوا ملف الصوت غير موجود ولا يمكن تنزيله - فضلا تأكد من الإتصال بالانترنت");
-      }
-    })();
-    return true;
-  }
-
-  /* أونلاين */
-  try{ audio.__ayaForceNet = true; }catch(e){}
-  /* تعيين src يبدأ التحميل تلقائياً؛ استدعاء load() فوراً يعيد بدء اختيار المصدر
-     وقد يضيف فجوة مسموعة عند الانتقال بين سورتين في الصفحة نفسها. */
-  try{ audio.src = url; }catch(e){}
-  try{ setTimeout(function(){ try{ audio.__ayaForceNet = false; }catch(e){} }, 1200); }catch(e){}
-  attachReady();
 
   return true;
 }
