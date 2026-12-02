@@ -422,7 +422,7 @@ body.interface-old.night-mode #quranExplorerOverlay .qe-note{color:#d0d0d0 !impo
         const opening=detail.hidden;
         list.querySelectorAll('.qe-story-event-detail').forEach(p=>p.hidden=true);
         list.querySelectorAll('.qe-story-event-toggle').forEach(t=>{t.setAttribute('aria-expanded','false');t.classList.remove('expanded');});
-        if(opening){detail.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.classList.add('expanded');}
+        if(opening){detail.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.classList.add('expanded');fetchTimingForSurah(ev[1]).catch(()=>{});}
       });
       card.append(toggle,detail);list.appendChild(card);
     });
@@ -684,7 +684,7 @@ body.interface-old.night-mode #quranExplorerOverlay .qe-note{color:#d0d0d0 !impo
         const opening=panel.hidden;
         list.querySelectorAll('.qe-journey-event-detail').forEach(p=>p.hidden=true);
         list.querySelectorAll('.qe-journey-event-toggle').forEach(t=>{t.setAttribute('aria-expanded','false');t.classList.remove('expanded');});
-        if(opening){panel.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.classList.add('expanded');}
+        if(opening){panel.hidden=false;toggle.setAttribute('aria-expanded','true');toggle.classList.add('expanded');fetchTimingForSurah(ev[1]).catch(()=>{});}
       });
       card.append(toggle,panel);list.appendChild(card);
     });
