@@ -510,7 +510,7 @@
   try{savedMushaf=localStorage.getItem('ayaMushafMode')||'standard';}catch(e){}
   if(savedMushaf==='madinah') setMode(true);
   updateMushafMenuLabel();
-  pageImage.addEventListener('load',()=>{if(enabled)loadPage(getPageNumber());});
+  pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();if(n!==loadedPage)loadPage(n);}});
   const observer=new MutationObserver(()=>{
     if(enabled){
       const next=getPageNumber();
