@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار التجويد — مصحف المدينة — صفحة 75</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9e7df;color:#202820;font-family:system-ui,"Noto Naskh Arabic",sans-serif}
+header{padding:14px;background:#176b3a;color:#fff;text-align:center}
+h1{margin:0;font-size:19px}
+main{max-width:760px;margin:auto;padding:12px}
+.tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px}
+button{border:1px solid #176b3a;background:#fff;color:#176b3a;border-radius:9px;padding:10px 14px;font-size:15px}
+button:disabled{opacity:.45}
+#status{text-align:center;line-height:1.9;font-size:13px;margin:10px}
+#page{background:#fff;max-width:520px;margin:auto;padding:8px;box-shadow:0 2px 12px #0002}
+#page svg{display:block;width:100%;height:auto}
+#page .word.tajweed-test-word path{fill:#1976d2!important;stroke:#1976d2!important}
+.note{max-width:520px;margin:12px auto;text-align:center;font-size:12px;color:#555;line-height:1.8}
+</style>
+</head>
+<body>
+<header><h1>اختبار تلوين كلمة — مصحف المدينة</h1></header>
+<main>
+<div class="tools">
+<button id="color" disabled>تلوين كلمة بالأزرق</button>
+<button id="restore" disabled>إعادة اللون الأصلي</button>
+</div>
+<div id="status">جارٍ تحميل صفحة 75 وفهرس الكلمات…</div>
+<div id="page"></div>
+<p class="note">اختبار مستقل لا يغيّر التطبيق أو ملفات المصحف أو التلاوة. تُختار أول كلمة مسجلة في فهرس الصفحة تلقائياً، ويكون التلوين مؤقتاً.</p>
+</main>
+<script>
+const BASE="https://cdn.quran.ws/svg/elements/v1.1.1/";
+const PAGE="075";
+const status=document.getElementById("status");
+const pageHost=document.getElementById("page");
+const colorButton=document.getElementById("color");
+const restoreButton=document.getElementById("restore");
+let wordElement=null;
+async function loadTest(){
+ try{
+  const [svgResponse,jsonResponse]=await Promise.all([
+   fetch(BASE+"pages/"+PAGE+".svg"),
+   fetch(BASE+"index/by-page/"+PAGE+".json")
+  ]);
+  if(!svgResponse.ok)throw new Error("تعذر تحميل SVG: "+svgResponse.status);
+  if(!jsonResponse.ok)throw new Error("تعذر تحميل فهرس الكلمات: "+jsonResponse.status);
+  const [svgText,index]=await Promise.all([svgResponse.text(),jsonResponse.json()]);
+  if(!Array.isArray(index.words)||!index.words.length)throw new Error("فهرس الصفحة لا يحتوي كلمات");
+  const parsed=new DOMParser().parseFromString(svgText,"image/svg+xml");
+  if(parsed.querySelector("parsererror"))throw new Error("ملف SVG غير صالح");
+  const svg=parsed.documentElement;
+  const record=index.words.find(w=>w.word_key);
+  if(!record)throw new Error("لم نجد مفتاح كلمة في الفهرس");
+  const key=record.word_key;
+  const selector='g.word[data-word-key="'+key+'"]';
+  if(!svg.querySelector(selector))throw new Error("لم نجد عنصر الكلمة "+key+" داخل SVG");
+  pageHost.replaceChildren(document.importNode(svg,true));
+  wordElement=pageHost.querySelector(selector);
+  if(!wordElement)throw new Error("تعذر تحديد الكلمة في الصفحة المعروضة");
+  const wordText=record.rasm_uthmani||record.rasm_imlai||key;
+  status.textContent="تم تحميل صفحة 75. عدد كلمات الفهرس: "+index.count+". الكلمة المحددة: "+wordText+" — المفتاح: "+key;
+  colorButton.disabled=false;
+  restoreButton.disabled=false;
+ }catch(error){
+  status.textContent="تعذّر إكمال الاختبار: "+error.message;
+ }
+}
+colorButton.addEventListener("click",()=>{
+ if(!wordElement)return;
+ wordElement.classList.add("tajweed-test-word");
+ status.textContent="تم تلوين الكلمة المحددة بالأزرق. اضغط إعادة اللون الأصلي للاستعادة.";
+});
+restoreButton.addEventListener("click",()=>{
+ if(!wordElement)return;
+ wordElement.classList.remove("tajweed-test-word");
+ status.textContent="عاد لون الكلمة إلى اللون الأصلي في SVG.";
+});
+loadTest();
+</script>
+</body>
+</html>
