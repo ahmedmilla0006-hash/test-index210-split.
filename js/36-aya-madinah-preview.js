@@ -121,7 +121,10 @@
       if(activeAyah) renderMadinahAyahText(activeAyah.surah,activeAyah.ayah);
       syncMadinahAyah();
       // جهّز الصفحتين المجاورتين بالخلفية، دون تعطيل عرض الصفحة الحالية.
-      setTimeout(()=>{if(enabled&&loadedPage===n){prefetchPage(n-1);prefetchPage(n+1);}},0);
+      setTimeout(()=>{if(enabled&&loadedPage===n){
+        // جهّز عدة صفحات في الاتجاهين لتكون جاهزة قبل أن يطلبها المستخدم.
+        [n-1,n+1,n-2,n+2,n-3,n+3].forEach(prefetchPage);
+      }},0);
     }catch(error){
       if(token===requestId) {
         layer.replaceChildren();
