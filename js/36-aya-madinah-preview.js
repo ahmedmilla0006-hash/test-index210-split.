@@ -19,6 +19,17 @@
   pageArea.appendChild(toggle);
 
   let enabled=false, requestId=0, activeAyah=null, loadedPage=0, lastRenderedAyahKey='';
+  // طابق إطار SVG مع مستطيل صورة المصحف العادي الفعلي، لا مع كامل مساحة القارئ.
+  function alignMadinahLayer(){
+    if(!enabled) return;
+    const pageRect=pageImage.getBoundingClientRect();
+    const areaRect=pageArea.getBoundingClientRect();
+    if(!pageRect.width||!pageRect.height) return;
+    layer.style.left=(pageRect.left-areaRect.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
+    layer.style.top=(pageRect.top-areaRect.top+pageArea.scrollTop-pageArea.clientTop)+'px';
+    layer.style.width=pageRect.width+'px';
+    layer.style.height=pageRect.height+'px';
+  }
   function getPageNumber(){
     // اعتمد رقم الصفحة من مصدر الصفحة المعروض أولاً؛ currentPage قد يتأخر
     // عن تحديث الصورة أثناء التنقل السريع بين الصفحات.
@@ -40,7 +51,7 @@
     if(oldHighlight) oldHighlight.style.visibility=enabled?'hidden':'';
     toggle.setAttribute('aria-pressed',String(enabled));
     toggle.textContent=enabled?'العودة للمصحف الحالي':'مصحف المدينة';
-    if(enabled) loadPage(getPageNumber());
+    if(enabled){alignMadinahLayer();loadPage(getPageNumber());}
   }
   async function loadPage(number){
     const n=Math.max(1,Math.min(604,Number(number)||1));
@@ -61,9 +72,6 @@
       const doc=new DOMParser().parseFromString(source,'image/svg+xml');
       const svg=doc.documentElement;
       if(svg.localName!=='svg'||doc.querySelector('parsererror')) throw new Error('SVG غير صالح');
-      svg.removeAttribute('width');svg.removeAttribute('height');
-      svg.setAttribute('width','100%');
-      svg.setAttribute('height','100%');
       svg.setAttribute('preserveAspectRatio','xMidYMid meet');
       svg.style.width='100%';
       svg.style.height='100%';
@@ -73,6 +81,7 @@
       const imported=document.importNode(svg,true);
       // تظل الآيات قابلة للاختيار، وتُدار اللمسات من معالج موحد أدناه.
       layer.replaceChildren(imported);
+      alignMadinahLayer();
       // كل صفحة SVG جديدة تحتاج إعادة تطبيق التكبير المحفوظ حتى لو لم تتغير قيمته.
       lastMadinahScale='';
       syncMadinahDisplaySettings();
@@ -405,7 +414,7 @@
       const svg=layer.querySelector('svg');
       if(svg){
         svg.style.transform='scale('+value+')';
-        svg.style.transformOrigin='center center';
+        svg.style.transformOrigin='center top';
         svg.style.transition='transform .18s ease';
       }
     }
@@ -441,8 +450,9 @@
     return true;
   };
   window.addEventListener('storage',syncMadinahDisplaySettings);
-  window.setInterval(()=>{if(enabled)syncMadinahDisplaySettings();},400);
-  window.addEventListener('resize',()=>{if(enabled)syncMadinahDisplaySettings();});
+  window.setInterval(()=>{if(enabled){alignMadinahLayer();syncMadinahDisplaySettings();}},400);
+  window.addEventListener('resize',()=>{if(enabled){alignMadinahLayer();syncMadinahDisplaySettings();}});
+  pageArea.addEventListener('scroll',()=>{if(enabled)alignMadinahLayer();},{passive:true});
   const madinahSettingsObserver=new MutationObserver(()=>{if(enabled)syncMadinahDisplaySettings();});
   madinahSettingsObserver.observe(document.body,{attributes:true,attributeFilter:['class']});
   toggle.addEventListener('click',()=>setMode(!enabled));
