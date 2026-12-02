@@ -932,37 +932,19 @@ function seekToAyahItem(item, options = {}){
     return true;
   }
 
-  /* سورة مختلفة: جهّز السورة التي اختارها المستخدم أولاً،
-     مع إبقاء التلاوة الحالية مستمرة حتى يكتمل التجهيز. */
+  /* سورة مختلفة: ابدأ من الشبكة مباشرة دون انتظار فحص التخزين المحلي.
+     بعد بدء التلاوة الفعلية، يتولى نظام الأوفلاين التحويل المحلي إن توفرت نسخة مناسبة. */
   const url = typeof getAudioUrl === "function"
     ? getAudioUrl(selectedReader, currentPage, targetSurah)
     : "";
 
   if(!url) return false;
 
-  if(!options.__ayaPreparedAttempt &&
-     typeof window.__ayaPrepareSpecificAudio === "function" &&
-     !(typeof navigator !== "undefined" && navigator.onLine === false)){
-    window.__ayaAyahSwitchToken = (window.__ayaAyahSwitchToken || 0) + 1;
-    const switchToken = window.__ayaAyahSwitchToken;
-    window.__ayaPrepareSpecificAudio(url).then(function(){
-      if(switchToken !== window.__ayaAyahSwitchToken) return;
-      seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
-    }).catch(function(){
-      if(switchToken !== window.__ayaAyahSwitchToken) return;
-      seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
-    });
-    return true;
-  }
-
   currentAudioSurah = targetSurah;
 
   if(typeof resetRepeat === "function") resetRepeat();
   audio.pause();
-  const preparedSrc = typeof window.__ayaConsumePrefetchedAudio === "function"
-    ? window.__ayaConsumePrefetchedAudio(url)
-    : "";
-  audio.src = preparedSrc || url;
+  audio.src = url;
   audio.load();
 
   if(playButton) playButton.textContent = "▶";
