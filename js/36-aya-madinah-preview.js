@@ -418,6 +418,23 @@
       }
     }
   }
+  // واجهة موحدة للبحث والعلامات المرجعية: افتح صفحة SVG وحدد الآية دون تشغيل الصوت.
+  window.__ayaMadinahGoToAyah=async function(pageNumber,surahNumber,ayahNumber){
+    if(!enabled) return false;
+    const page=Math.max(1,Math.min(604,Number(pageNumber)||getPageNumber()));
+    const surah=Number(surahNumber), ayah=Number(ayahNumber);
+    if(!Number.isInteger(surah)||!Number.isInteger(ayah)||surah<1||ayah<1) return false;
+    if(page!==loadedPage || !layer.querySelector('svg')) await loadPage(page);
+    if(!enabled) return false;
+    const polygon=Array.from(layer.querySelectorAll('.ayahPolygon')).find(node=>
+      Number(node.getAttribute('surah'))===surah &&
+      Number(node.getAttribute('ayah'))===ayah
+    );
+    if(!polygon) return false;
+    selectPolygon(polygon);
+    try{polygon.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}catch(e){}
+    return true;
+  };
   window.addEventListener('storage',syncMadinahDisplaySettings);
   window.setInterval(()=>{if(enabled)syncMadinahDisplaySettings();},400);
   window.addEventListener('resize',()=>{if(enabled)syncMadinahDisplaySettings();});
