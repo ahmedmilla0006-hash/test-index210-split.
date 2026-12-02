@@ -4702,6 +4702,15 @@ let searchNavigateToken = 0;
   4) التظليل + التشغيل من بداية الآية مباشرة
 */
 async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
+  // عند تفعيل مصحف المدينة، وجّه البحث والعلامات إلى صفحة SVG والآية نفسها.
+  if(typeof window.__ayaMadinahGoToAyah === "function"){
+    try{
+      const handled = await window.__ayaMadinahGoToAyah(pageNumber, surahNumber, ayahNumber);
+      if(handled) return;
+    }catch(error){
+      console.warn("Madinah ayah navigation fallback:", error);
+    }
+  }
   const token = ++searchNavigateToken;
   const surah = Number(surahNumber);
   const ayah = Number(ayahNumber);
