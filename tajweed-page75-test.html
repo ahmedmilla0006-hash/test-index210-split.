@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>اختبار التجويد — مصحف المدينة — صفحة 75</title>
+<title>اختبار تزامن التلاوة والتجويد — مصحف المدينة — صفحة 75</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e9e7df;color:#202820;font-family:system-ui,"Noto Naskh Arabic",sans-serif}
@@ -13,70 +13,114 @@ main{max-width:760px;margin:auto;padding:12px}
 .tools{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px}
 button{border:1px solid #176b3a;background:#fff;color:#176b3a;border-radius:9px;padding:10px 14px;font-size:15px}
 button:disabled{opacity:.45}
-#status{text-align:center;line-height:1.9;font-size:13px;margin:10px}
+#status{text-align:center;line-height:1.9;font-size:13px;margin:10px;white-space:pre-wrap}
 #page{background:#fff;max-width:520px;margin:auto;padding:8px;box-shadow:0 2px 12px #0002}
 #page svg{display:block;width:100%;height:auto}
-#page .word.tajweed-test-word path{fill:#1976d2!important;stroke:#1976d2!important}
+#page .word.tajweed-active path{fill:#1976d2!important;stroke:#1976d2!important}
+#page .word.tajweed-active{filter:drop-shadow(0 0 1px #1976d2)}
 .note{max-width:520px;margin:12px auto;text-align:center;font-size:12px;color:#555;line-height:1.8}
 </style>
 </head>
 <body>
-<header><h1>اختبار تلوين كلمة — مصحف المدينة</h1></header>
+<header><h1>تزامن التلاوة مع تلوين الكلمات</h1></header>
 <main>
 <div class="tools">
-<button id="color" disabled>تلوين كلمة بالأزرق</button>
-<button id="restore" disabled>إعادة اللون الأصلي</button>
+<button id="play" disabled>▶ تشغيل</button>
+<button id="pause" disabled>إيقاف مؤقت</button>
+<button id="reset" disabled>إعادة من البداية</button>
 </div>
-<div id="status">جارٍ تحميل صفحة 75 وفهرس الكلمات…</div>
+<div id="status">جارٍ تحميل صفحة 75 وتوقيتات الكلمات…</div>
+<audio id="audio" preload="none"></audio>
 <div id="page"></div>
-<p class="note">اختبار مستقل لا يغيّر التطبيق أو ملفات المصحف أو التلاوة. تُختار أول كلمة مسجلة في فهرس الصفحة تلقائياً، ويكون التلوين مؤقتاً.</p>
+<p class="note">اختبار مستقل على مصحف المدينة. التلوين الأزرق ينتقل بحسب توقيت كلمات تسجيل أبي بكر الشاطري، ولا يغيّر SVG الأصلي أو ملفات التطبيق.</p>
 </main>
 <script>
 const BASE="https://cdn.quran.ws/svg/elements/v1.1.1/";
 const PAGE="075";
+const RECITATION_ID=4;
 const status=document.getElementById("status");
 const pageHost=document.getElementById("page");
-const colorButton=document.getElementById("color");
-const restoreButton=document.getElementById("restore");
-let wordElement=null;
+const audio=document.getElementById("audio");
+const playButton=document.getElementById("play");
+const pauseButton=document.getElementById("pause");
+const resetButton=document.getElementById("reset");
+let ready=false, wordMap=new Map(), lastKey="", animationFrame=0;
+function clearActive(){
+ pageHost.querySelectorAll("g.word.tajweed-active").forEach(el=>el.classList.remove("tajweed-active"));
+}
+function tick(){
+ if(!ready||audio.paused)return;
+ const now=audio.currentTime*1000;
+ let key="";
+ for(const [wordKey,range] of wordMap){
+  if(now>=range[0]&&now<range[1]){key=wordKey;break;}
+ }
+ if(key!==lastKey){
+  clearActive();
+  lastKey=key;
+  if(key){
+   const el=pageHost.querySelector('g.word[data-word-key="'+key+'"]');
+   if(el)el.classList.add("tajweed-active");
+  }
+ }
+ animationFrame=requestAnimationFrame(tick);
+}
 async function loadTest(){
  try{
-  const [svgResponse,jsonResponse]=await Promise.all([
+  const [svgResponse,indexResponse]=await Promise.all([
    fetch(BASE+"pages/"+PAGE+".svg"),
    fetch(BASE+"index/by-page/"+PAGE+".json")
   ]);
-  if(!svgResponse.ok)throw new Error("تعذر تحميل SVG: "+svgResponse.status);
-  if(!jsonResponse.ok)throw new Error("تعذر تحميل فهرس الكلمات: "+jsonResponse.status);
-  const [svgText,index]=await Promise.all([svgResponse.text(),jsonResponse.json()]);
-  if(!Array.isArray(index.words)||!index.words.length)throw new Error("فهرس الصفحة لا يحتوي كلمات");
+  if(!svgResponse.ok)throw new Error("تعذر تحميل SVG: HTTP "+svgResponse.status);
+  if(!indexResponse.ok)throw new Error("تعذر تحميل فهرس الكلمات: HTTP "+indexResponse.status);
+  const [svgText,index]=await Promise.all([svgResponse.text(),indexResponse.json()]);
+  if(!Array.isArray(index.words)||!index.words.length)throw new Error("فهرس الصفحة فارغ");
   const parsed=new DOMParser().parseFromString(svgText,"image/svg+xml");
   if(parsed.querySelector("parsererror"))throw new Error("ملف SVG غير صالح");
-  const svg=parsed.documentElement;
-  const record=index.words.find(w=>w.word_key);
-  if(!record)throw new Error("لم نجد مفتاح كلمة في الفهرس");
-  const key=record.word_key;
-  const selector='g.word[data-word-key="'+key+'"]';
-  if(!svg.querySelector(selector))throw new Error("لم نجد عنصر الكلمة "+key+" داخل SVG");
-  pageHost.replaceChildren(document.importNode(svg,true));
-  wordElement=pageHost.querySelector(selector);
-  if(!wordElement)throw new Error("تعذر تحديد الكلمة في الصفحة المعروضة");
-  const wordText=record.rasm_uthmani||record.rasm_imlai||key;
-  status.textContent="تم تحميل صفحة 75. عدد كلمات الفهرس: "+index.count+". الكلمة المحددة: "+wordText+" — المفتاح: "+key;
-  colorButton.disabled=false;
-  restoreButton.disabled=false;
+  pageHost.replaceChildren(document.importNode(parsed.documentElement,true));
+  const keys=index.words.map(w=>w.word_key).filter(Boolean);
+  const surahs=[...new Set(keys.map(k=>Number(k.split(":")[0])))];
+  if(surahs.length!==1)throw new Error("صفحة الاختبار تحتوي أكثر من سورة؛ سنضيف دعم الانتقال بين السور في الخطوة التالية.");
+  const surah=surahs[0];
+  const timingUrl="https://api.quran.com/api/v4/chapter_recitations/"+RECITATION_ID+"/"+surah+"?segments=true";
+  const timingResponse=await fetch(timingUrl,{headers:{Accept:"application/json"}});
+  if(!timingResponse.ok)throw new Error("تعذر تحميل توقيتات التلاوة: HTTP "+timingResponse.status);
+  const timingData=await timingResponse.json();
+  const audioFile=timingData.audio_file||{};
+  const timestamps=audioFile.timestamps||[];
+  if(!audioFile.audio_url||!timestamps.length)throw new Error("لم تصل بيانات الصوت وتوقيتات الكلمات.");
+  const pageKeys=new Set(keys);
+  for(const verse of timestamps){
+   if(!Array.isArray(verse.segments))continue;
+   for(const segment of verse.segments){
+    if(!Array.isArray(segment)||segment.length<3)continue;
+    const key=verse.verse_key+":"+segment[0];
+    if(pageKeys.has(key))wordMap.set(key,[Number(segment[1]),Number(segment[2])]);
+   }
+  }
+  const matched=[...pageKeys].filter(k=>wordMap.has(k)).length;
+  if(!matched)throw new Error("لم تتطابق توقيتات الكلمات مع مفاتيح صفحة المصحف.");
+  audio.src=audioFile.audio_url;
+  ready=true;
+  playButton.disabled=false;pauseButton.disabled=false;resetButton.disabled=false;
+  status.textContent="جاهز للتجربة.\nكلمات الصفحة في الفهرس: "+pageKeys.size+"\nالكلمات التي لها توقيت مطابق: "+matched+"\nالسورة: "+surah+" — التسجيل: أبي بكر الشاطري. اضغط تشغيل.";
  }catch(error){
-  status.textContent="تعذّر إكمال الاختبار: "+error.message;
+  status.textContent="تعذّر تجهيز التزامن: "+error.message;
  }
 }
-colorButton.addEventListener("click",()=>{
- if(!wordElement)return;
- wordElement.classList.add("tajweed-test-word");
- status.textContent="تم تلوين الكلمة المحددة بالأزرق. اضغط إعادة اللون الأصلي للاستعادة.";
+playButton.addEventListener("click",async()=>{
+ if(!ready)return;
+ try{await audio.play();cancelAnimationFrame(animationFrame);lastKey="";tick();}
+ catch(error){status.textContent="تعذر تشغيل الصوت: "+error.message;}
 });
-restoreButton.addEventListener("click",()=>{
- if(!wordElement)return;
- wordElement.classList.remove("tajweed-test-word");
- status.textContent="عاد لون الكلمة إلى اللون الأصلي في SVG.";
+pauseButton.addEventListener("click",()=>{audio.pause();cancelAnimationFrame(animationFrame);});
+resetButton.addEventListener("click",()=>{
+ audio.pause();audio.currentTime=0;cancelAnimationFrame(animationFrame);clearActive();lastKey="";
+ status.textContent="عاد التسجيل إلى البداية. اضغط تشغيل.";
+});
+audio.addEventListener("ended",()=>{
+ cancelAnimationFrame(animationFrame);clearActive();lastKey="";
+ status.textContent="انتهت التلاوة.";
 });
 loadTest();
 </script>
