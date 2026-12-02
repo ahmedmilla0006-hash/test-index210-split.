@@ -36,6 +36,7 @@
   if(recitationCache.has(s))return recitationCache.get(s);
   const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+RECITATION_ID+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'force-cache'})
    .then(async res=>{if(!res.ok)throw new Error('تعذر جلب صوت الشاطري وتوقيتاته');const data=await res.json();const file=data.audio_file||{};if(!file.audio_url||!Array.isArray(file.timestamps))throw new Error('بيانات صوت الشاطري غير مكتملة');return {url:file.audio_url,timestamps:file.timestamps};})
+   .then(data=>{recitationCache.set(s,data);return data;})
    .catch(err=>{recitationCache.delete(s);throw err;});
   recitationCache.set(s,task);return task;
  }
