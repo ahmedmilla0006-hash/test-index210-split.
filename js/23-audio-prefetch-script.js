@@ -1,36 +1,86 @@
 (function(){
-  /* تحميل مسبق للسورة التالية أثناء التشغيل لتسريع الانتقال */
-  var lastPrefetch = "";
+  /*
+    تجهيز ملف السورة التالية في الخلفية:
+    - يجلب ملفاً واحداً فقط وبأولوية منخفضة.
+    - يحتفظ به مؤقتاً إذا كان حجمه لا يتجاوز 20MB.
+    - عند الانتقال تُسلَّم النسخة الجاهزة للمشغّل نفسه عبر Blob URL.
+    - إذا فشل الجلب أو لم يسمح الخادم بـ CORS يعود التطبيق للمسار المعتاد.
+  */
+  var prepared = null;
+  var pendingUrl = "";
+  var lastRequestedUrl = "";
+  var activeObjectUrls = [];
+
   function prefetchUrl(url){
-    /* عُطّل prefetch الكامل لملف الصوت — ينافس البث الحالي ويسبب تقطيعاً */
-    return;
+    if(!url || typeof fetch !== "function" || typeof URL === "undefined" || !URL.createObjectURL) return;
+    if((navigator && navigator.onLine === false) || lastRequestedUrl === url) return;
+    if(prepared && prepared.url === url) return;
+    if(pendingUrl === url) return;
+
+    lastRequestedUrl = url;
+    pendingUrl = url;
+
+    fetch(url, {
+      method: "GET",
+      mode: "cors",
+      credentials: "omit",
+      cache: "force-cache",
+      priority: "low"
+    }).then(function(response){
+      if(!response || !response.ok) throw new Error("audio prefetch failed");
+      var length = Number(response.headers && response.headers.get("content-length")) || 0;
+      if(length > 20 * 1024 * 1024) throw new Error("audio file too large to prepare");
+      return response.blob();
+    }).then(function(blob){
+      if(!blob || !blob.size || blob.size > 20 * 1024 * 1024) return;
+      prepared = {url:url, blob:blob};
+    }).catch(function(){
+      /* الفشل لا يؤثر في التشغيل العادي */
+    }).finally(function(){
+      if(pendingUrl === url) pendingUrl = "";
+    });
   }
+
+  window.__ayaConsumePrefetchedAudio = function(url){
+    try{
+      if(!prepared || prepared.url !== url) return "";
+      var objectUrl = URL.createObjectURL(prepared.blob);
+      activeObjectUrls.push(objectUrl);
+      prepared = null;
+      lastRequestedUrl = "";
+      /* تحرير عنوان Blob بعد مدة طويلة لتجنب الاحتفاظ به إلى الأبد */
+      setTimeout(function(){
+        try{ URL.revokeObjectURL(objectUrl); }catch(e){}
+        activeObjectUrls = activeObjectUrls.filter(function(x){ return x !== objectUrl; });
+      }, 2 * 60 * 60 * 1000);
+      return objectUrl;
+    }catch(e){ return ""; }
+  };
+
   function maybePrefetchNext(){
     try{
-      var a = document.getElementById("audio");
-      if(!a || !a.duration || !isFinite(a.duration) || a.duration < 10) return;
-      /* عندما يتبقى أقل من 25% أو 45 ثانية */
-      var left = a.duration - (a.currentTime || 0);
-      if(left > 45 && (a.currentTime / a.duration) < 0.75) return;
-      var surah = 1;
-      try{ surah = Number(currentAudioSurah || 1) || 1; }catch(e){}
-      var next = surah + 1;
-      if(next > 114) return;
-      var url = null;
-      try{
-        if(typeof getAudioUrl === "function"){
-          url = getAudioUrl(selectedReader, currentPage || 1, next);
-        }
-      }catch(e){}
-      if(url) prefetchUrl(url);
+      if(typeof currentAudioSurah === "undefined" || !currentAudioSurah) return;
+      if(typeof selectedReader === "undefined" || typeof getAudioUrl !== "function") return;
+      var nextSurah = Number(currentAudioSurah) + 1;
+      if(nextSurah > 114) return;
+      var nextUrl = getAudioUrl(selectedReader, currentPage || 1, nextSurah);
+      if(nextUrl) prefetchUrl(nextUrl);
     }catch(e){}
   }
-  var a = document.getElementById("audio");
-  if(a){
-    a.addEventListener("timeupdate", function(){
-      if(!a.__ayaPrefetchTick){
-        a.__ayaPrefetchTick = true;
-        setTimeout(function(){ a.__ayaPrefetchTick = false; maybePrefetchNext(); }, 3000);
+
+  var audio = document.getElementById("audio");
+  if(audio){
+    audio.addEventListener("playing", function(){
+      /* ابدأ التجهيز مبكراً بعد بدء الصوت الحالي، لا عند نهايته */
+      setTimeout(maybePrefetchNext, 1200);
+    });
+    audio.addEventListener("timeupdate", function(){
+      if(!audio.__ayaNextAudioPrefetchTick){
+        audio.__ayaNextAudioPrefetchTick = true;
+        setTimeout(function(){
+          audio.__ayaNextAudioPrefetchTick = false;
+          maybePrefetchNext();
+        }, 2500);
       }
     });
   }
