@@ -4059,23 +4059,16 @@ function applyPageZoom(){
   }
 }
 
-function changePageZoom(delta){
-  pageScale = Math.max(0.7, Math.min(2.2, Math.round((pageScale + delta) * 100) / 100));
-  localStorage.setItem("quranPageScale", String(pageScale));
-  applyPageZoom();
-}
-
-const zoomInButton = document.getElementById("zoomInButton");
-const zoomOutButton = document.getElementById("zoomOutButton");
 const zoomResetButton = document.getElementById("zoomResetButton");
 
-if(zoomInButton) zoomInButton.onclick = (e)=>{ e.preventDefault(); changePageZoom(0.15); };
-if(zoomOutButton) zoomOutButton.onclick = (e)=>{ e.preventDefault(); changePageZoom(-0.15); };
 if(zoomResetButton) zoomResetButton.onclick = (e)=>{
   e.preventDefault();
   pageScale = 1;
   localStorage.setItem("quranPageScale", "1");
   applyPageZoom();
+};
+
+applyPageZoom();
 };
 
 applyPageZoom();
