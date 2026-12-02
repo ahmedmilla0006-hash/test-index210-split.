@@ -935,13 +935,8 @@ function seekToAyahItem(item, options = {}){
     audio.__ayaForceNet = false;
     audio.__ayaSrcToken = (audio.__ayaSrcToken || 0) + 1;
   }catch(e){}
-  try{
-    var oldSrc = String(audio.currentSrc || audio.src || "");
-    if(oldSrc){
-      try{ audio.removeAttribute("src"); }catch(e){}
-      try{ audio.load(); }catch(e){}
-    }
-  }catch(e){}
+  /* لا نفرّغ مصدر الصوت ولا نستدعي load() بمصدر فارغ؛
+     تعيين رابط السورة الجديدة أدناه يستبدل المصدر القديم مباشرة بتحميل واحد. */
 
   if(playButton) playButton.textContent = "▶";
   if(typeof clearAyahHighlight === "function") clearAyahHighlight();
