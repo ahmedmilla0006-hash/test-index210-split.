@@ -647,14 +647,65 @@
     }catch(e){ return false; }
   }
 
-  function scheduleAudioProgress(){
-    if(!enabled()) return;
+  /* لا يبدأ تنزيل الصوت الجزئي قبل حفظ صفحة المصحف وبيانات التوقيت/التظليل. */
+  var partialAssetsBusy = Object.create(null);
+  async function preparePartialAssets(page, surah){
+    page = Number(page) || 1;
+    surah = Number(surah) || 1;
+    var key = String(selectedReader || "") + ":" + surah + ":" + page;
+    if(partialAssetsBusy[key]) return partialAssetsBusy[key];
+    partialAssetsBusy[key] = (async function(){
+      try{
+        var pUrl = pageUrl(page);
+        await putUrl(PAGE_CACHE, pUrl);
+        await cachePageViewBox(page);
+        var pageCache = await caches.open(PAGE_CACHE);
+        var pageSaved = await pageCache.match(pUrl);
+        var viewBoxSaved = false;
+        try{ viewBoxSaved = !!localStorage.getItem("ayaViewBox:"+page); }catch(e){}
+        if(!pageSaved || !viewBoxSaved) return false;
+
+        var isListenOnly = false;
+        try{
+          isListenOnly = !!(RECITERS && RECITERS[selectedReader] && RECITERS[selectedReader].listenOnly);
+        }catch(e){}
+        if(!isListenOnly){
+          await cacheTiming(surah);
+          var timingKey = "ayaTiming:"+String(selectedReader || "")+":"+surah;
+          var timingSaved = false;
+          for(var tries=0; tries<30; tries++){
+            try{
+              var raw = localStorage.getItem(timingKey);
+              if(raw){
+                var parsed = JSON.parse(raw);
+                if(Array.isArray(parsed) && parsed.length){ timingSaved = true; break; }
+              }
+            }catch(e){}
+            await new Promise(function(resolve){ setTimeout(resolve, 200); });
+          }
+          if(!timingSaved) return false;
+        }
+        return true;
+      }catch(e){ return false; }
+      finally{ delete partialAssetsBusy[key]; }
+    })();
+    return partialAssetsBusy[key];
+  }
+
+  var audioProgressPreparing = false;
+  async function scheduleAudioProgress(){
+    if(!enabled() || audioProgressPreparing) return;
+    audioProgressPreparing = true;
     try{
       var surah = currentSurahGuess();
       var url = audioUrlFor(surah);
       if(!url) return;
       var a = document.getElementById("audio");
       var tNow = a ? (Number(a.currentTime) || 0) : 0;
+      var page = typeof currentPage !== "undefined" ? currentPage : 1;
+
+      /* جدولة بقية الصفحات كما كانت، مع تجهيز الصفحة الحالية والتوقيت قبل أي صوت جزئي. */
+      try{ schedulePagesAndTiming(page, surah); }catch(e){}
 
       if(isStreamingOnline()){
         try{
@@ -662,16 +713,17 @@
             try{ localStorage.setItem("ayaPartialMax:"+url, String(Math.max(tNow, Number(localStorage.getItem("ayaPartialMax:"+url))||0))); }catch(e){}
           }
         }catch(e){}
-        /* بعد 40ث تشغيل مستقر: مدّ المقطع في الخلفية (لا يمس src) كل ~50ث */
+        /* لا نمس مصدر البث؛ نجهّز الملحقات أولاً ثم ننزّل الجزء في الخلفية. */
         if(tNow > 40){
           var aEl = document.getElementById("audio");
           if(aEl && !aEl.paused && !aEl.__ayaBgPartialBusy){
             aEl.__ayaBgPartialBusy = true;
             setTimeout(function(){ try{ aEl.__ayaBgPartialBusy = false; }catch(e){} }, 50000);
             var tgt = Math.max(tNow + 45, Number(aEl.__ayaPartialMaxSec)||0);
-            setTimeout(function(){
-              try{ downloadAudioUpTo(url, tgt, reachedAyahFromTiming()); }catch(e){}
-            }, 800);
+            var ayahNow = reachedAyahFromTiming();
+            preparePartialAssets(page, surah).then(function(ready){
+              if(ready && enabled()) return downloadAudioUpTo(url, tgt, ayahNow);
+            });
           }
         }
         return;
@@ -679,16 +731,16 @@
 
       cacheTiming(surah);
       prefetchUpcomingFromTiming();
-      try{
-        var page = typeof currentPage !== "undefined" ? currentPage : 1;
-        schedulePagesAndTiming(page, surah);
-      }catch(e){}
-
+      var ready = await preparePartialAssets(page, surah);
+      if(!ready) return;
       var sec = reachedSecFromTiming();
       if(!(sec > 0.8)) return;
       var ayah = reachedAyahFromTiming();
-      downloadAudioUpTo(url, sec, ayah);
-    }catch(e){}
+      await downloadAudioUpTo(url, sec, ayah);
+    }catch(e){
+    }finally{
+      audioProgressPreparing = false;
+    }
   }
 
   var _lp = window.loadPage;
