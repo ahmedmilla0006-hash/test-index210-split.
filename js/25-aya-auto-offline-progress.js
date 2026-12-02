@@ -872,6 +872,93 @@
         /* لا تنزيل صوت أثناء بداية التشغيل الشبكي */
         setTimeout(function(){ scheduleAudioProgress(); }, 100);
       });
+
+      /*
+        أولوية الشبكة عند اختيار سورة/جزء:
+        بعد أن يبدأ الصوت الشبكي فعلياً، افحص وجود نسخة محلية مناسبة
+        وحوّل إليها مع حفظ موضع التشغيل. لا نؤخر بداية التلاوة بانتظار IndexedDB.
+      */
+      a.addEventListener("playing", function(){
+        try{
+          var networkSrc = String(a.currentSrc || a.src || "");
+          if(!/^https?:\\/\\//i.test(networkSrc)) return;
+          if(typeof navigator !== "undefined" && navigator.onLine === false) return;
+          if(a.__ayaNetworkToLocalBusy) return;
+
+          var localToken = (a.__ayaNetworkToLocalToken || 0) + 1;
+          a.__ayaNetworkToLocalToken = localToken;
+          a.__ayaNetworkToLocalBusy = true;
+
+          setTimeout(function(){
+            if(a.__ayaNetworkToLocalToken !== localToken) return;
+            if(a.paused || String(a.currentSrc || a.src || "") !== networkSrc){
+              a.__ayaNetworkToLocalBusy = false;
+              return;
+            }
+
+            var surahUrl = audioUrlFor(currentSurahGuess());
+            if(!surahUrl){
+              a.__ayaNetworkToLocalBusy = false;
+              return;
+            }
+
+            var networkTime = Number(a.currentTime) || 0;
+            resolveLocal(surahUrl).then(function(localSrc){
+              if(a.__ayaNetworkToLocalToken !== localToken){
+                try{ if(localSrc) URL.revokeObjectURL(localSrc); }catch(e){}
+                return;
+              }
+              if(!localSrc || a.paused ||
+                 String(a.currentSrc || a.src || "") !== networkSrc){
+                try{ if(localSrc) URL.revokeObjectURL(localSrc); }catch(e){}
+                a.__ayaNetworkToLocalBusy = false;
+                return;
+              }
+
+              var maxLocalSec = Number(a.__ayaPartialMaxSec) || 0;
+              /* المقطع الجزئي لا يُستخدم إن لم يكن يغطي الموضع الحالي بهامش آمن. */
+              if(maxLocalSec > 1 && maxLocalSec < 1e8 && networkTime >= maxLocalSec - 2){
+                try{ URL.revokeObjectURL(localSrc); }catch(e){}
+                a.__ayaNetworkToLocalBusy = false;
+                return;
+              }
+
+              var resumeAt = Number(a.currentTime) || networkTime;
+              var shouldResume = !a.paused;
+              var applied = false;
+              var finishLocalSwitch = function(){
+                if(applied || a.__ayaNetworkToLocalToken !== localToken) return;
+                applied = true;
+                try{
+                  if(Number.isFinite(a.duration) && a.duration > 0){
+                    a.currentTime = Math.min(resumeAt, Math.max(0, a.duration - 0.1));
+                  }else if(resumeAt > 0.1){
+                    a.currentTime = resumeAt;
+                  }
+                }catch(e){}
+                if(shouldResume){
+                  try{ a.play().catch(function(){}); }catch(e){}
+                }
+                a.__ayaNetworkToLocalBusy = false;
+              };
+              a.addEventListener("loadedmetadata", finishLocalSwitch, {once:true});
+              a.addEventListener("canplay", finishLocalSwitch, {once:true});
+              try{
+                a.src = localSrc;
+                if(a.readyState >= 1) setTimeout(finishLocalSwitch, 0);
+                setTimeout(finishLocalSwitch, 700);
+              }catch(e){
+                a.__ayaNetworkToLocalBusy = false;
+                try{ URL.revokeObjectURL(localSrc); }catch(ignore){}
+              }
+            }).catch(function(){
+              a.__ayaNetworkToLocalBusy = false;
+            });
+          }, 900);
+        }catch(e){
+          try{ a.__ayaNetworkToLocalBusy = false; }catch(ignore){}
+        }
+      });
       a.addEventListener("pause", function(){
         /* بعد الإيقاف: احفظ أقصى موضع وصلت إليه (لا تُنقص المقطع أبداً) */
         setTimeout(function(){
@@ -1179,6 +1266,13 @@
           var b = await hit.blob();
           if(b && b.size){
             try{ savedMaxSec[url] = 1e9; }catch(e){}
+            try{
+              var fullAudioEl = document.getElementById("audio");
+              if(fullAudioEl){
+                fullAudioEl.__ayaPartialMaxSec = 1e9;
+                fullAudioEl.__ayaPartialUrl = url;
+              }
+            }catch(e){}
             return URL.createObjectURL(new Blob([b], { type: "audio/mpeg" }));
           }
         }
