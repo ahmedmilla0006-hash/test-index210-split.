@@ -1,118 +1,170 @@
-/* وضع تلوين الكلمات المستقل — Quran.com word timestamps + matching audio */
+/* وضع تلوين الكلمات باستخدام صوت Quran.com داخل مشغل آية الأساسي */
 (function(){
  'use strict';
  const menuButton=document.getElementById('wordColorModeButton');
  const pageArea=document.getElementById('pageArea');
  const madinahLayer=document.getElementById('ayaMadinahLayer');
- const mainAudio=document.getElementById('audio');
- if(!menuButton||!pageArea||!madinahLayer||!mainAudio)return;
- const BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
+ const audio=document.getElementById('audio');
+ if(!menuButton||!pageArea||!madinahLayer||!audio)return;
+
  const RECITATION_ID=4; // أبو بكر الشاطري
- let enabled=false, ready=false, wordMap=new Map(), lastKey='', raf=0, pageStart=0, pageEnd=0, activePage=0, loadToken=0;
- const wordLayer=document.createElement('div');
- wordLayer.id='ayaWordColorLayer';
- const panel=document.createElement('div');
- panel.id='ayaWordColorPanel';
- panel.innerHTML='<div class="aya-word-controls"><button type="button" data-action="play">▶ تشغيل</button><button type="button" data-action="pause">Ⅱ إيقاف</button><button type="button" data-action="close">إغلاق</button></div><div class="aya-word-status" role="status">وضع تلوين الكلمات</div>';
- const wordAudio=document.createElement('audio');
- wordAudio.preload='auto';
- wordAudio.playsInline=true;
- wordLayer.appendChild(panel);
- wordLayer.appendChild(wordAudio);
- /* تمرير الصفحات مباشرة من طبقة الكلمات؛ طبقة مصحف المدينة مخفية أثناء هذا الوضع. */
- let swipeStartX=null;
- wordLayer.addEventListener('touchstart',e=>{if(e.target.closest('#ayaWordColorPanel')){swipeStartX=null;return;}const t=e.changedTouches&&e.changedTouches[0];swipeStartX=t?t.clientX:null;},{passive:true});
- wordLayer.addEventListener('touchend',e=>{if(swipeStartX===null||e.target.closest('#ayaWordColorPanel'))return;const t=e.changedTouches&&e.changedTouches[0];if(!t)return;const dx=t.clientX-swipeStartX;swipeStartX=null;if(Math.abs(dx)<60)return;e.stopPropagation();if(dx<0&&typeof prevPage==='function')prevPage();else if(dx>0&&typeof nextPage==='function')nextPage();},{passive:true});
- pageArea.appendChild(wordLayer);
+ const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
+ const recitationCache=new Map(), pageCache=new Map();
+ let enabled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
+ let pageToken=0, prepareToken=0, originalGetAudioUrl=null, originalUpdateAudioSource=null;
+ let originalFetchTiming=null, originalLoadTiming=null, originalSyncHighlight=null;
+
+ const layer=document.createElement('div');
+ layer.id='ayaWordColorLayer';
+ layer.setAttribute('aria-hidden','true');
+ pageArea.appendChild(layer);
  const style=document.createElement('style');
- style.textContent='#ayaWordColorLayer{position:absolute;z-index:12;display:none;pointer-events:auto;background:#fff;overflow:hidden;touch-action:pan-y}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}#ayaWordColorLayer g.word.aya-word-active path{fill:#1976d2!important;stroke:#1976d2!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1px #1976d2)}#ayaWordColorPanel{pointer-events:auto;position:fixed;z-index:9999;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:auto;padding:9px;background:#fffffff2;border:1px solid #1976d2;border-radius:12px;box-shadow:0 3px 14px #0003;color:#222;font:14px Tahoma,Arial,sans-serif}#ayaWordColorPanel .aya-word-controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}#ayaWordColorPanel button{padding:8px 13px;border:1px solid #1976d2;border-radius:8px;background:#fff;color:#155da3;font-weight:bold}#ayaWordColorPanel .aya-word-status{text-align:center;padding-top:6px;font-size:12px;line-height:1.6;white-space:pre-wrap}';
+ style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:hidden;background:transparent}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word.aya-word-active path{fill:#1976d2!important;stroke:#1976d2!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1px #1976d2)}';
  document.head.appendChild(style);
- const status=panel.querySelector('.aya-word-status');
- function pageNumber(){try{return Math.max(1,Math.min(604,Number(currentPage)||1))}catch(e){return 1}}
+
+ function pageNumber(){return Math.max(1,Math.min(604,Number(currentPage)||1))}
  function align(){
   const r=madinahLayer.getBoundingClientRect(),a=pageArea.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  wordLayer.style.left=(r.left-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
-  wordLayer.style.top=(r.top-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
-  wordLayer.style.width=r.width+'px';wordLayer.style.height=r.height+'px';
+  layer.style.left=(r.left-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
+  layer.style.top=(r.top-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
+  layer.style.width=r.width+'px';layer.style.height=r.height+'px';
  }
- function clearActive(){wordLayer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'))}
- function tick(){
-  if(!enabled||wordAudio.paused)return;
-  const now=wordAudio.currentTime*1000;
-  if(pageEnd&&now>=pageEnd){wordAudio.pause();clearActive();lastKey='';status.textContent='انتهت تلاوة الصفحة.';return}
-  let key='';
-  for(const [k,ranges] of wordMap){if(ranges.some(r=>now>=r[0]&&now<r[1])){key=k;break}}
-  if(key!==lastKey){clearActive();lastKey=key;if(key){const el=wordLayer.querySelector('g.word[data-word-key="'+key+'"]');if(el)el.classList.add('aya-word-active')}}
-  raf=requestAnimationFrame(tick);
+ function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
+ async function getRecitation(surah){
+  const s=Number(surah);if(!s)return null;
+  if(recitationCache.has(s))return recitationCache.get(s);
+  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+RECITATION_ID+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'force-cache'})
+   .then(async res=>{if(!res.ok)throw new Error('تعذر جلب صوت الشاطري وتوقيتاته');const data=await res.json();const file=data.audio_file||{};if(!file.audio_url||!Array.isArray(file.timestamps))throw new Error('بيانات صوت الشاطري غير مكتملة');return {url:file.audio_url,timestamps:file.timestamps};})
+   .catch(err=>{recitationCache.delete(s);throw err;});
+  recitationCache.set(s,task);return task;
  }
- function stopWordAudio(){wordAudio.pause();cancelAnimationFrame(raf);clearActive();lastKey=''}
- async function loadPage(n){
-  const token=++loadToken;ready=false;stopWordAudio();activePage=n;wordMap.clear();
-  status.textContent='جارٍ تحميل صفحة '+n+' وتوقيتات الكلمات…';
+ function verseBounds(recitation){
+  const out=new Map();
+  for(const verse of recitation.timestamps||[]){
+   let start=Infinity,end=0;
+   for(const seg of verse.segments||[]){if(!Array.isArray(seg)||seg.length<3)continue;const a=Number(seg[1]),b=Number(seg[2]);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a){start=Math.min(start,a);end=Math.max(end,b);}}
+   if(Number.isFinite(start)&&end>start)out.set(verse.verse_key,{start_time:start,end_time:end});
+  }
+  return out;
+ }
+ async function loadWordsForPage(n){
+  const token=++pageToken;activePage=n;wordRanges.clear();clearWord();
   try{
-   const p=String(n).padStart(3,'0');
-   const [sr,ir]=await Promise.all([fetch(BASE+'pages/'+p+'.svg'),fetch(BASE+'index/by-page/'+p+'.json')]);
-   if(!sr.ok||!ir.ok)throw new Error('تعذر تحميل ملفات الصفحة.');
-   const [svgText,index]=await Promise.all([sr.text(),ir.json()]);
-   if(token!==loadToken||!enabled)return;
-   if(!Array.isArray(index.words)||!index.words.length)throw new Error('فهرس كلمات الصفحة غير متوفر.');
-   const keys=index.words.map(w=>w.word_key).filter(Boolean);
-   const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])))];
-   if(surahs.length!==1)throw new Error('هذه الصفحة تضم أكثر من سورة. دعم الانتقال بين السور سيضاف بعد اختبار الوضع الأول.');
-   const parsed=new DOMParser().parseFromString(svgText,'image/svg+xml');
-   if(parsed.querySelector('parsererror'))throw new Error('ملف صفحة المصحف غير صالح.');
+   let cached=pageCache.get(n);
+   if(!cached){
+    const p=String(n).padStart(3,'0');
+    const [svgRes,indexRes]=await Promise.all([fetch(ELEMENTS_BASE+'pages/'+p+'.svg',{cache:'force-cache'}),fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',{cache:'force-cache'})]);
+    if(!svgRes.ok||!indexRes.ok)throw new Error('تعذر تحميل بيانات كلمات الصفحة');
+    cached={svg:await svgRes.text(),index:await indexRes.json()};
+    pageCache.set(n,cached);
+   }
+   if(token!==pageToken||!enabled)return;
+   const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
+   const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
+   const recitations=await Promise.all(surahs.map(async s=>[s,await getRecitation(s)]));
+   if(token!==pageToken||!enabled)return;
+   const bySurah=new Map(recitations);
+   for(const key of keys){
+    const parts=key.split(':'),s=Number(parts[0]),verseKey=parts[0]+':'+parts[1],word=Number(parts[2]);
+    const rec=bySurah.get(s);if(!rec)continue;
+    const verse=(rec.timestamps||[]).find(v=>v.verse_key===verseKey);if(!verse)continue;
+    const seg=(verse.segments||[]).find(x=>Array.isArray(x)&&Number(x[0])===word);
+    if(seg&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1]))wordRanges.set(key,[Number(seg[1]),Number(seg[2]),s]);
+   }
+   const parsed=new DOMParser().parseFromString(cached.svg,'image/svg+xml');
+   if(parsed.querySelector('parsererror'))throw new Error('ملف الكلمات غير صالح');
    const svg=document.importNode(parsed.documentElement,true);
    svg.setAttribute('preserveAspectRatio','xMidYMid meet');
-   wordLayer.insertBefore(svg,panel);
-   const response=await fetch('https://api.quran.com/api/v4/chapter_recitations/'+RECITATION_ID+'/'+surahs[0]+'?segments=true',{headers:{Accept:'application/json'}});
-   if(!response.ok)throw new Error('تعذر جلب توقيتات الشاطري.');
-   const data=await response.json(),file=data.audio_file||{},timestamps=file.timestamps||[];
-   if(!file.audio_url||!timestamps.length)throw new Error('لم تصل بيانات الصوت والتوقيتات.');
-   const wanted=new Set(keys);
-   for(const verse of timestamps)for(const seg of (verse.segments||[])){
-    if(!Array.isArray(seg)||seg.length<3)continue;
-    const k=verse.verse_key+':'+seg[0],a=Number(seg[1]),b=Number(seg[2]);
-    if(wanted.has(k)&&Number.isFinite(a)&&Number.isFinite(b)&&b>a){if(!wordMap.has(k))wordMap.set(k,[]);wordMap.get(k).push([a,b])}
+   layer.replaceChildren(svg);align();
+  }catch(err){if(token===pageToken&&enabled)console.warn('[Aya word color]',err);}
+ }
+ function syncWord(){
+  if(!enabled||audio.paused||!wordRanges.size)return;
+  const t=audio.currentTime*1000;let found='';
+  for(const [key,r] of wordRanges){if(Number(r[2])===Number(currentAudioSurah)&&t>=r[0]&&t<r[1]){found=key;break;}}
+  if(found!==activeWord){clearWord();activeWord=found;if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el)el.classList.add('aya-word-active');}}
+ }
+ function updateWordPage(){
+  if(!enabled)return;
+  const p=pageNumber();
+  if(p!==activePage)loadWordsForPage(p);
+  align();
+ }
+ async function prepareSurah(surah){
+  const token=++prepareToken;
+  const data=await getRecitation(surah);
+  if(!enabled||token!==prepareToken)return;
+  return data;
+ }
+ function enable(){
+  if(!madinahLayer.classList.contains('active')){alert('فعّل مصحف المدينة أولاً من القائمة الجانبية.');return;}
+  if(selectedReader!=='shatri'){alert('وضع تلوين الكلمات متاح حالياً لأبي بكر الشاطري. اختر الشاطري أولاً.');return;}
+  if(typeof window.getAudioUrl!=='function'||typeof window.updateAudioSource!=='function'||typeof window.fetchTimingForSurah!=='function'||typeof window.loadTimingForCurrentSurah!=='function') {alert('تعذر ربط وضع الكلمات بالمشغل الأساسي.');return;}
+  originalGetAudioUrl=window.getAudioUrl;
+  originalUpdateAudioSource=window.updateAudioSource;
+  originalFetchTiming=window.fetchTimingForSurah;
+  originalLoadTiming=window.loadTimingForCurrentSurah;
+  originalSyncHighlight=window.syncHighlight;
+  enabled=true;
+  window.getAudioUrl=function(readerKey,page,surah){
+   if(enabled&&readerKey==='shatri'){
+    const item=recitationCache.get(Number(surah||getSurahNumberForPage(page)));
+    if(item&&typeof item.then==='function')return originalGetAudioUrl(readerKey,page,surah);
+    if(item&&item.url)return item.url;
    }
-   const matched=keys.filter(k=>wordMap.has(k));
-   if(!matched.length)throw new Error('لم تتطابق توقيتات الكلمات مع الصفحة.');
-   pageStart=Math.min(...matched.flatMap(k=>wordMap.get(k).map(r=>r[0])));
-   pageEnd=Math.max(...matched.flatMap(k=>wordMap.get(k).map(r=>r[1])));
-   wordAudio.src=file.audio_url;
-   status.textContent='جارٍ تجهيز صوت أبي بكر الشاطري…';
-   await new Promise((resolve,reject)=>{
-    let done=false;const finish=(fn,v)=>{if(done)return;done=true;clearTimeout(timer);wordAudio.removeEventListener('canplay',ok);wordAudio.removeEventListener('error',bad);fn(v)};
-    const ok=()=>finish(resolve),bad=()=>finish(reject,new Error('فشل تحميل ملف الصوت.'));
-    const timer=setTimeout(()=>finish(reject,new Error('انتهت مهلة تحميل الصوت.')),25000);
-    wordAudio.addEventListener('canplay',ok,{once:true});wordAudio.addEventListener('error',bad,{once:true});wordAudio.load();if(wordAudio.readyState>=3)ok();
-   });
-   if(token!==loadToken||!enabled)return;
-   ready=true;align();status.textContent='جاهز — صفحة '+n+'، أبو بكر الشاطري. اضغط تشغيل.';
-  }catch(e){if(token===loadToken&&enabled)status.textContent='تعذر تشغيل وضع الكلمات: '+e.message}
+   return originalGetAudioUrl.apply(this,arguments);
+  };
+  window.fetchTimingForSurah=async function(surah){
+   const base=await originalFetchTiming.apply(this,arguments);
+   if(!enabled||selectedReader!=='shatri'||!Array.isArray(base)||!base.length)return base;
+   try{
+    const rec=await getRecitation(surah),bounds=verseBounds(rec);
+    return base.map(item=>{const b=bounds.get(Number(surah)+':'+Number(item.ayah));return b?Object.assign({},item,b,{_surah:Number(surah)}):item;});
+   }catch(e){console.warn('[Aya word timing]',e);return base;}
+  };
+  window.loadTimingForCurrentSurah=async function(){
+   const result=await originalLoadTiming.apply(this,arguments);
+   if(!enabled||selectedReader!=='shatri')return result;
+   try{
+    const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+    const rec=await getRecitation(s),bounds=verseBounds(rec);
+    currentTiming=currentTiming.map(item=>{const b=bounds.get(s+':'+Number(item.ayah));return b?Object.assign({},item,b,{_surah:s}):item;});
+    try{syncHighlight();}catch(e){}
+   }catch(e){console.warn('[Aya word timing merge]',e);}
+   return result;
+  };
+  window.syncHighlight=function(){if(enabled){try{syncWord();}catch(e){}return;}return originalSyncHighlight.apply(this,arguments);};
+  window.updateAudioSource=async function(keepPosition=false,options={}){
+   if(!enabled||selectedReader!=='shatri')return originalUpdateAudioSource.apply(this,arguments);
+   const s=Number(options.surahNumber||currentAudioSurah||getSurahNumberForPage(currentPage));
+   try{
+    await prepareSurah(s);
+    if(!enabled)return;
+    return originalUpdateAudioSource.call(this,keepPosition,Object.assign({},options,{surahNumber:s}));
+   }catch(e){console.error(e);alert('تعذر تجهيز صوت الشاطري من Quran.com: '+e.message);}
+  };
+  layer.classList.add('active');
+  menuButton.textContent='🔵 إيقاف تلوين الكلمات';
+  loadWordsForPage(pageNumber());
+  const wasPlaying=!audio.paused;
+  window.updateAudioSource(false,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
- function setEnabled(on){
-  if(on){
-   if(!madinahLayer.classList.contains('active')){status.textContent='فعّل مصحف المدينة أولاً من القائمة الجانبية.';return}
-   enabled=true;mainAudio.pause();madinahLayer.style.visibility='hidden';wordLayer.classList.add('active');align();loadPage(pageNumber());
-   menuButton.textContent='🔵 إيقاف تلوين الكلمات';
-  }else{
-   enabled=false;loadToken++;stopWordAudio();wordLayer.classList.remove('active');madinahLayer.style.visibility='';menuButton.textContent='🔵 تلوين الكلمات أثناء التلاوة';
-  }
+ function disable(){
+  if(!enabled)return;
+  enabled=false;prepareToken++;pageToken++;layer.classList.remove('active');clearWord();wordRanges.clear();
+  if(originalGetAudioUrl)window.getAudioUrl=originalGetAudioUrl;
+  if(originalUpdateAudioSource)window.updateAudioSource=originalUpdateAudioSource;
+  if(originalFetchTiming)window.fetchTimingForSurah=originalFetchTiming;
+  if(originalLoadTiming)window.loadTimingForCurrentSurah=originalLoadTiming;
+  if(originalSyncHighlight)window.syncHighlight=originalSyncHighlight;
+  menuButton.textContent='🔵 تلوين الكلمات أثناء التلاوة';
+  const wasPlaying=!audio.paused;
+  if(originalUpdateAudioSource)originalUpdateAudioSource.call(window,true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
- menuButton.addEventListener('click',()=>setEnabled(!enabled));
- panel.addEventListener('click',e=>{
-  const action=e.target&&e.target.dataset&&e.target.dataset.action;
-  if(action==='close')setEnabled(false);
-  if(action==='pause')stopWordAudio();
-  if(action==='play'){
-   if(!ready){status.textContent='انتظر حتى يجهز الصوت.';return}
-   wordAudio.currentTime=pageStart/1000;
-   wordAudio.play().then(()=>{status.textContent='بدأت التلاوة — الكلمة الحالية تظهر بالأزرق.';cancelAnimationFrame(raf);lastKey='';tick()}).catch(err=>status.textContent='تعذر بدء الصوت: '+err.message);
-  }
- });
- wordAudio.addEventListener('ended',()=>{stopWordAudio();status.textContent='انتهت تلاوة الصفحة.'});
- let previousPage=pageNumber();
- setInterval(()=>{if(!enabled)return;align();const now=pageNumber();if(now!==previousPage){previousPage=now;loadPage(now)}},500);
+ menuButton.addEventListener('click',()=>enabled?disable():enable());
+ audio.addEventListener('timeupdate',syncWord);
+ audio.addEventListener('seeked',syncWord);
+ setInterval(updateWordPage,350);
  window.addEventListener('resize',align);
 })();
