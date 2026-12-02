@@ -145,7 +145,7 @@
    }catch(e){console.warn('[Aya word timing merge]',e);}
    return result;
   };
-  window.syncHighlight=function(){if(enabled){try{syncWord();}catch(e){}return;}return originalSyncHighlight.apply(this,arguments);};
+  window.syncHighlight=function(){const result=originalSyncHighlight.apply(this,arguments);if(enabled){try{syncWord();}catch(e){}}return result;};
   window.updateAudioSource=async function(keepPosition=false,options={}){
    if(!enabled||selectedReader!=='shatri')return originalUpdateAudioSource.apply(this,arguments);
    const s=Number(options.surahNumber||currentAudioSurah||getSurahNumberForPage(currentPage));
