@@ -65,12 +65,21 @@
    const recitations=await Promise.all(surahs.map(async s=>[s,await getRecitation(s)]));
    if(token!==pageToken||!enabled)return;
    const bySurah=new Map(recitations);
-   for(const key of keys){
-    const parts=key.split(':'),s=Number(parts[0]),verseKey=parts[0]+':'+parts[1],word=Number(parts[2]);
-    const rec=bySurah.get(s);if(!rec)continue;
-    const verse=(rec.timestamps||[]).find(v=>v.verse_key===verseKey);if(!verse)continue;
-    const seg=(verse.segments||[]).find(x=>Array.isArray(x)&&Number(x[0])===word);
-    if(seg&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1]))wordRanges.set(key,[Number(seg[1]),Number(seg[2]),s]);
+   // مطابقة مباشرة بالطريقة التي نجحت في اختبار الصفحة 75:
+   // مفتاح الكلمة = رقم السورة:رقم الآية:رقم الكلمة.
+   for(const [s,rec] of bySurah){
+    for(const verse of (rec.timestamps||[])){
+     if(!Array.isArray(verse.segments))continue;
+     for(const seg of verse.segments){
+      if(!Array.isArray(seg)||seg.length<3)continue;
+      const key=verse.verse_key+':'+seg[0];
+      if(!keys.includes(key))continue;
+      const start=Number(seg[1]),end=Number(seg[2]);
+      if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){
+       wordRanges.set(key,[start,end,s]);
+      }
+     }
+    }
    }
    const parsed=new DOMParser().parseFromString(cached.svg,'image/svg+xml');
    if(parsed.querySelector('parsererror'))throw new Error('ملف الكلمات غير صالح');
@@ -82,7 +91,9 @@
  function syncWord(){
   if(!enabled||audio.paused||!wordRanges.size)return;
   const t=audio.currentTime*1000;let found='';
-  for(const [key,r] of wordRanges){if(Number(r[2])===Number(currentAudioSurah)&&t>=r[0]&&t<r[1]){found=key;break;}}
+  // مفاتيح الكلمات تتضمن السورة والآية؛ لا نعتمد على currentAudioSurah
+  // لأنه قد يتأخر تحديثه عند الانتقال بين السور داخل الصفحة.
+  for(const [key,r] of wordRanges){if(t>=r[0]&&t<r[1]){found=key;break;}}
   if(found!==activeWord){clearWord();activeWord=found;if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el)el.classList.add('aya-word-active');}}
  }
  function updateWordPage(){
