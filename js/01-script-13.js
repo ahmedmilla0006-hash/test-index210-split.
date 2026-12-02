@@ -897,6 +897,31 @@ function seekToAyahItem(item, options = {}){
 
   const autoPlay = options.autoPlay !== false;
 
+  /*
+    جهّز ملف السورة المختارة بينما تستمر التلاوة الحالية،
+    ثم نفّذ الانتقال بعد الجهوزية مع تجاهل الطلبات الأقدم.
+  */
+  if(!options.__ayaPreparedAttempt &&
+     Number(currentAudioSurah) !== targetSurah &&
+     typeof window.__ayaPrepareSpecificAudio === "function" &&
+     !(typeof navigator !== "undefined" && navigator.onLine === false)){
+    const targetUrl = typeof getAudioUrl === "function"
+      ? getAudioUrl(selectedReader, currentPage, targetSurah)
+      : "";
+    if(targetUrl){
+      window.__ayaAyahSwitchToken = (window.__ayaAyahSwitchToken || 0) + 1;
+      const switchToken = window.__ayaAyahSwitchToken;
+      window.__ayaPrepareSpecificAudio(targetUrl).then(function(){
+        if(switchToken !== window.__ayaAyahSwitchToken) return;
+        seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
+      }).catch(function(){
+        if(switchToken !== window.__ayaAyahSwitchToken) return;
+        seekToAyahItem(item, Object.assign({}, options, {__ayaPreparedAttempt:true}));
+      });
+      return true;
+    }
+  }
+
   if(typeof resetRepeat === "function") resetRepeat();
 
   const applySeekAndPlay = ()=>{
