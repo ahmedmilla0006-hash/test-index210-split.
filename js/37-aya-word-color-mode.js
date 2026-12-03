@@ -76,7 +76,7 @@
       if(!keys.includes(key))continue;
       const start=Number(seg[1]),end=Number(seg[2]);
       if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){
-       wordRanges.set(key,[start,end,s]);
+       if(!wordRanges.has(key))wordRanges.set(key,[]);wordRanges.get(key).push([start,end,s]);
       }
      }
     }
@@ -93,7 +93,7 @@
   const t=audio.currentTime*1000;let found='';
   // مفاتيح الكلمات تتضمن السورة والآية؛ لا نعتمد على currentAudioSurah
   // لأنه قد يتأخر تحديثه عند الانتقال بين السور داخل الصفحة.
-  for(const [key,r] of wordRanges){if(t>=r[0]&&t<r[1]){found=key;break;}}
+  for(const [key,ranges] of wordRanges){if(ranges.some(r=>t>=r[0]&&t<r[1])){found=key;break;}}
   if(found!==activeWord){clearWord();activeWord=found;if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el)el.classList.add('aya-word-active');}}
  }
  function updateWordPage(){
