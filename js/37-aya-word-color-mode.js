@@ -89,12 +89,25 @@
   }catch(err){if(token===pageToken&&enabled)console.warn('[Aya word color]',err);}
  }
  function syncWord(){
-  if(!enabled||audio.paused||!wordRanges.size)return;
-  const t=audio.currentTime*1000;let found='';
-  // مفاتيح الكلمات تتضمن السورة والآية؛ لا نعتمد على currentAudioSurah
-  // لأنه قد يتأخر تحديثه عند الانتقال بين السور داخل الصفحة.
-  for(const [key,ranges] of wordRanges){if(ranges.some(r=>t>=r[0]&&t<r[1])){found=key;break;}}
-  if(found!==activeWord){clearWord();activeWord=found;if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el)el.classList.add('aya-word-active');}}
+  if(!enabled)return;
+  if(audio.paused||!wordRanges.size){clearWord();return;}
+  const t=audio.currentTime*1000;let found='',latestStart=-1;
+  // عند تداخل توقيت كلمتين نختار المقطع الذي بدأ أقرب إلى اللحظة الحالية.
+  // ونفحص كل فترات الكلمة، بما فيها مرات تكرارها.
+  for(const [key,ranges] of wordRanges){
+   for(const r of ranges){
+    if(t>=r[0]&&t<r[1]&&r[0]>=latestStart){latestStart=r[0];found=key;}
+   }
+  }
+  if(found!==activeWord){
+   clearWord();activeWord=found;
+   if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el)el.classList.add('aya-word-active');}
+  }
+ }
+ let wordFrame=0;
+ function trackWordFrame(){
+  if(!enabled||audio.paused){wordFrame=0;return;}
+  syncWord();wordFrame=requestAnimationFrame(trackWordFrame);
  }
  function updateWordPage(){
   if(!enabled)return;
@@ -173,6 +186,8 @@
  }
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
+ audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
+ audio.addEventListener('pause',()=>{if(wordFrame){cancelAnimationFrame(wordFrame);wordFrame=0;}syncWord();});
  setInterval(updateWordPage,350);
  // يبدأ وضع الكلمات تلقائياً عند تفعيل مصحف المدينة أو اختيار الشاطري، حتى لو حدث ذلك بعد تحميل الصفحة.
  setInterval(()=>{
