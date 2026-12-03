@@ -190,6 +190,14 @@ function prevPage(){
 
 }
 
+// واجهة تنقّل موحدة للأزرار وطبقة مصحف المدينة.
+window.__ayaNavigateMushafPage = function(delta){
+  const step = Number(delta);
+  if(step !== 1 && step !== -1) return;
+  const target = Math.max(1, Math.min(TOTAL_PAGES, currentPage + step));
+  if(target !== currentPage) loadPage(target, {autoContinue:true});
+};
+
 
 /* =========================
    السحب بين الصفحات
