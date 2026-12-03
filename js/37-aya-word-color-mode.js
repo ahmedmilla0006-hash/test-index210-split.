@@ -170,19 +170,32 @@
     }).filter(Boolean);
    }catch(e){console.warn('[Aya Quran.com verse timing]',e);return [];}
   };
+  let quranTimingLoadToken=0;
   window.loadTimingForCurrentSurah=async function(){
-   const result=await originalLoadTiming.apply(this,arguments);
-   if(!enabled||selectedReader!=='shatri')return result;
+   if(!enabled||selectedReader!=='shatri')return originalLoadTiming.apply(this,arguments);
+   const token=++quranTimingLoadToken;
+   const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+   timingLoading=true;
+   timingSurahLoaded=s;
+   currentTiming=[];
    try{
-    const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
-    const rec=await getRecitation(s),bounds=verseBounds(rec);
-    currentTiming=currentTiming.map(item=>{
+    // نأخذ بنية الآيات والصفحات فقط، ولا نشغّل محمّل التوقيت الأصلي
+    // لأنه يطلب توقيت MP3Quran مباشرة من داخل الدالة الأصلية.
+    const [base,rec]=await Promise.all([originalFetchTiming.call(this,s),getRecitation(s)]);
+    if(!enabled||selectedReader!=='shatri'||token!==quranTimingLoadToken)return;
+    const bounds=verseBounds(rec);
+    currentTiming=(Array.isArray(base)?base:[]).map(item=>{
      const b=bounds.get(s+':'+Number(item.ayah));
      return b?Object.assign({},item,b,{_surah:s}):null;
     }).filter(Boolean);
-    try{syncHighlight();}catch(e){}
-   }catch(e){console.warn('[Aya Quran.com current timing]',e);}
-   return result;
+    if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
+    if(typeof positionHighlightLayer==='function')positionHighlightLayer();
+    if(typeof syncHighlight==='function')syncHighlight();
+   }catch(e){
+    if(token===quranTimingLoadToken){currentTiming=[];console.warn('[Aya Quran.com current timing]',e);}
+   }finally{
+    if(token===quranTimingLoadToken)timingLoading=false;
+   }
   };
   window.syncHighlight=function(){const result=originalSyncHighlight.apply(this,arguments);if(enabled){try{syncWord();}catch(e){}}return result;};
   window.updateAudioSource=async function(keepPosition=false,options={}){
