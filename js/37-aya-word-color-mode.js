@@ -91,7 +91,7 @@
  function syncWord(){
   if(!enabled)return;
   if(audio.paused||!wordRanges.size){clearWord();return;}
-  const t=audio.currentTime*1000;let found='',latestStart=-1;
+  const t=audio.currentTime*1000-150;let found='',latestStart=-1;
   // عند تداخل توقيت كلمتين نختار المقطع الذي بدأ أقرب إلى اللحظة الحالية.
   // ونفحص كل فترات الكلمة، بما فيها مرات تكرارها.
   for(const [key,ranges] of wordRanges){
