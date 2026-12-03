@@ -69,6 +69,8 @@
  }
  async function loadWordsForPage(n){
   const token=++pageToken;activePage=n;wordRanges.clear();clearWord();
+  // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
+  layer.style.visibility='hidden';
   try{
    let cached=pageCache.get(n);
    if(!cached){
@@ -105,7 +107,8 @@
    const svg=document.importNode(parsed.documentElement,true);
    svg.setAttribute('preserveAspectRatio','xMidYMid meet');
    layer.replaceChildren(svg);align();
-  }catch(err){if(token===pageToken&&enabled)console.warn('[Aya word color]',err);}
+   layer.style.visibility='';
+  }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
  }
  function syncWord(){
   if(!enabled)return;
