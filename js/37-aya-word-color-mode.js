@@ -121,6 +121,22 @@
   if(!enabled||token!==prepareToken)return;
   return data;
  }
+ function logAudioSourceCheck(reason){
+  if(!enabled||selectedReader!=='shatri')return;
+  const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+  const rec=recitationCache.get(s);
+  const expected=rec&&typeof rec.then!=='function'?rec.url:'لم تجهز بيانات Quran.com بعد';
+  const actual=audio.currentSrc||audio.src||'لا يوجد مصدر';
+  console.info('[Aya word audio check]',{
+   reason:reason,
+   surah:s,
+   actualAudioUrl:actual,
+   expectedQuranComUrl:expected,
+   matches:typeof expected==='string'&&expected!=='لم تجهز بيانات Quran.com بعد'&&actual===expected
+  });
+ }
+ audio.addEventListener('loadedmetadata',()=>logAudioSourceCheck('loadedmetadata'));
+ audio.addEventListener('canplay',()=>logAudioSourceCheck('canplay'));
  function enable(){
   if(!madinahLayer.classList.contains('active'))return;
   if(selectedReader!=='shatri'){alert('وضع تلوين الكلمات متاح حالياً لأبي بكر الشاطري. اختر الشاطري أولاً.');return;}
@@ -165,7 +181,9 @@
    try{
     await prepareSurah(s);
     if(!enabled)return;
-    return originalUpdateAudioSource.call(this,keepPosition,Object.assign({},options,{surahNumber:s}));
+    const result=await originalUpdateAudioSource.call(this,keepPosition,Object.assign({},options,{surahNumber:s}));
+    setTimeout(()=>logAudioSourceCheck('after-updateAudioSource'),300);
+    return result;
    }catch(e){console.error(e);alert('تعذر تجهيز صوت الشاطري من Quran.com: '+e.message);}
   };
   layer.classList.add('active');
