@@ -191,7 +191,7 @@
   const wasPlaying=!audio.paused;
   window.updateAudioSource(false,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
- function disable(){
+ function disable(refreshAudio=true){
   if(!enabled)return;
   enabled=false;prepareToken++;pageToken++;layer.classList.remove('active');clearWord();wordRanges.clear();
   if(originalGetAudioUrl)window.getAudioUrl=originalGetAudioUrl;
@@ -200,8 +200,12 @@
   if(originalLoadTiming)window.loadTimingForCurrentSurah=originalLoadTiming;
   if(originalSyncHighlight)window.syncHighlight=originalSyncHighlight;
   const wasPlaying=!audio.paused;
-  if(originalUpdateAudioSource)originalUpdateAudioSource.call(window,true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
+  if(refreshAudio&&originalUpdateAudioSource)originalUpdateAudioSource.call(window,true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
+ window.__ayaWordColorReaderChanged=function(){
+  if(selectedReader!=='shatri'&&enabled) disable(false);
+  else if(selectedReader==='shatri'&&!enabled&&madinahLayer.classList.contains('active')) enable();
+ };
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
