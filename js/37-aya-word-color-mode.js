@@ -182,7 +182,7 @@
    try{
     await prepareSurah(s);
     if(!enabled)return;
-    const result=await originalUpdateAudioSource.call(this,keepPosition,Object.assign({},options,{surahNumber:s}));
+    const result=await originalUpdateAudioSource.call(this,keepPosition,options);
     setTimeout(()=>logAudioSourceCheck('after-updateAudioSource'),300);
     return result;
    }catch(e){console.error(e);alert('تعذر تجهيز صوت الشاطري من Quran.com: '+e.message);}
