@@ -40,6 +40,15 @@
    .catch(err=>{recitationCache.delete(s);throw err;});
   recitationCache.set(s,task);return task;
  }
+ function quranAyahNumber(item,surah){
+  if(!item)return 0;
+  const direct=Number(item.ayah_number??item.ayahNumber??item.ayah);
+  if(Number.isInteger(direct)&&direct>0)return direct;
+  const key=String(item.verse_key||item.verseKey||'');
+  const match=key.match(/^(\\d+):(\\d+)$/);
+  if(match&&Number(match[1])===Number(surah))return Number(match[2]);
+  return 0;
+ }
  function verseBounds(recitation){
   const out=new Map();
   for(const verse of recitation.timestamps||[]){
@@ -165,7 +174,7 @@
     // نستخدم بيانات MP3Quran كفهرس بنيوي للآيات والصفحات فقط؛
     // أوقات البداية والنهاية تأتي حصراً من Quran.com، ولا نعيد أي آية بلا توقيت منه.
     return base.map(item=>{
-     const b=bounds.get(Number(surah)+':'+Number(item.ayah));
+     const ayah=quranAyahNumber(item,surah);\n     const b=ayah?bounds.get(Number(surah)+':'+ayah):null;
      return b?Object.assign({},item,b,{_surah:Number(surah)}):null;
     }).filter(Boolean);
    }catch(e){console.warn('[Aya Quran.com verse timing]',e);return [];}
@@ -185,7 +194,7 @@
     if(!enabled||selectedReader!=='shatri'||token!==quranTimingLoadToken)return;
     const bounds=verseBounds(rec);
     currentTiming=(Array.isArray(base)?base:[]).map(item=>{
-     const b=bounds.get(s+':'+Number(item.ayah));
+     const ayah=quranAyahNumber(item,s);\n     const b=ayah?bounds.get(s+':'+ayah):null;
      return b?Object.assign({},item,b,{_surah:s}):null;
     }).filter(Boolean);
     if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
