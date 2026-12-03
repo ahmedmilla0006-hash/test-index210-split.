@@ -19,7 +19,7 @@
  layer.setAttribute('aria-hidden','true');
  pageArea.appendChild(layer);
  const style=document.createElement('style');
- style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:hidden;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,#168443)!important;stroke:rgba(25,118,210,.72)!important;stroke-width:.8!important;stroke-linejoin:round!important;stroke-linecap:round!important;paint-order:stroke fill!important;vector-effect:non-scaling-stroke}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1px rgba(25,118,210,.5))}';
+ style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:visible;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,#168443)!important;stroke:rgba(25,118,210,.72)!important;stroke-width:.8!important;stroke-linejoin:round!important;stroke-linecap:round!important;paint-order:stroke fill!important;vector-effect:non-scaling-stroke}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1px rgba(25,118,210,.5))}';
  document.head.appendChild(style);
 
  function pageNumber(){return Math.max(1,Math.min(604,Number(currentPage)||1))}
@@ -29,6 +29,15 @@
   layer.style.left=(r.left-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
   layer.style.top=(r.top-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
   layer.style.width=r.width+'px';layer.style.height=r.height+'px';
+  // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها، خصوصاً تكبير الصفحتين 1 و2.
+  const pageSvg=madinahLayer.querySelector('svg');
+  const wordsSvg=layer.querySelector('svg');
+  if(pageSvg&&wordsSvg){
+   wordsSvg.style.transform=pageSvg.style.transform||'';
+   wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
+   wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
+   wordsSvg.style.transition='none';
+  }
  }
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
  async function getRecitation(surah){
