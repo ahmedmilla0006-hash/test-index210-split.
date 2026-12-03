@@ -3072,6 +3072,7 @@ readerSelect.onchange = ()=>{
   }
 
   selectedReader = readerSelect.value;
+  if(typeof window.__ayaWordColorReaderChanged==='function') window.__ayaWordColorReaderChanged();
 
   localStorage.setItem(
     "quranReader",
