@@ -7,7 +7,7 @@
  if(!pageArea||!madinahLayer||!audio)return;
 
  const RECITATION_ID=4; // أبو بكر الشاطري
- const AUTO_ENABLE_WORD_COLOR=false; // اختبار عزل مؤقت: إيقاف التفعيل التلقائي فقط
+ const AUTO_ENABLE_WORD_COLOR=true; // اختبار عزل مؤقت: إيقاف التفعيل التلقائي فقط
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
  const recitationCache=new Map(), pageCache=new Map();
  let enabled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
