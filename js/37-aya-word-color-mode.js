@@ -207,6 +207,29 @@
   if(selectedReader!=='shatri'&&enabled) disable(false);
   else if(AUTO_ENABLE_WORD_COLOR&&selectedReader==='shatri'&&!enabled&&madinahLayer.classList.contains('active')) enable();
  };
+ // مصدر صوت الشاطري مستقل عن تفعيل طبقة الكلمات: Quran.com هو مصدر الصوت والتوقيت معاً.
+ const baseGetAudioUrl=window.getAudioUrl;
+ const baseUpdateAudioSource=window.updateAudioSource;
+ if(typeof baseGetAudioUrl==='function'&&typeof baseUpdateAudioSource==='function'){
+  window.getAudioUrl=function(readerKey,page,surah){
+   if(readerKey==='shatri'){
+    const item=recitationCache.get(Number(surah||getSurahNumberForPage(page)));
+    if(item&&typeof item.then!=='function'&&item.url)return item.url;
+   }
+   return baseGetAudioUrl.apply(this,arguments);
+  };
+  window.updateAudioSource=async function(keepPosition=false,options={}){
+   if(selectedReader!=='shatri')return baseUpdateAudioSource.apply(this,arguments);
+   const s=Number(options.surahNumber||currentAudioSurah||getSurahNumberForPage(currentPage));
+   try{
+    await getRecitation(s);
+    return baseUpdateAudioSource.call(this,keepPosition,Object.assign({},options,{surahNumber:s}));
+   }catch(e){
+    console.error('[Aya Shatri Quran.com audio]',e);
+    alert('تعذر تحميل صوت الشاطري من Quran.com: '+e.message);
+   }
+  };
+ }
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
