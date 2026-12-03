@@ -230,6 +230,41 @@
    }
   };
  }
+ // توقيت الآيات من Quran.com يعمل مستقلاً عن طبقة تلوين الكلمات.
+ // هذا يضمن أن مشغل الشاطري يقفز إلى الآية الصحيحة عند تقليب الصفحة حتى مع إيقاف التلوين.
+ const baseFetchAyahTiming=window.fetchTimingForSurah;
+ const baseLoadAyahTiming=window.loadTimingForCurrentSurah;
+ if(typeof baseFetchAyahTiming==='function'){
+  window.fetchTimingForSurah=async function(surah){
+   const base=await baseFetchAyahTiming.apply(this,arguments);
+   if(selectedReader!=='shatri'||!Array.isArray(base)||!base.length)return base;
+   try{
+    const rec=await getRecitation(Number(surah)),bounds=verseBounds(rec);
+    return base.map(item=>{
+     const b=bounds.get(Number(surah)+':'+Number(item.ayah));
+     return b?Object.assign({},item,b,{_surah:Number(surah)}):item;
+    });
+   }catch(e){console.warn('[Aya Quran.com verse timing]',e);return base;}
+  };
+ }
+ if(typeof baseLoadAyahTiming==='function'){
+  window.loadTimingForCurrentSurah=async function(){
+   const result=await baseLoadAyahTiming.apply(this,arguments);
+   if(selectedReader!=='shatri')return result;
+   try{
+    const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+    const rec=await getRecitation(s),bounds=verseBounds(rec);
+    if(Array.isArray(currentTiming)){
+     currentTiming=currentTiming.map(item=>{
+      const b=bounds.get(s+':'+Number(item.ayah));
+      return b?Object.assign({},item,b,{_surah:s}):item;
+     });
+     if(typeof syncHighlight==='function')syncHighlight();
+    }
+   }catch(e){console.warn('[Aya Quran.com current verse timing]',e);}
+   return result;
+  };
+ }
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
