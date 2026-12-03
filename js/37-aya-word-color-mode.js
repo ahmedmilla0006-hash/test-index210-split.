@@ -7,6 +7,7 @@
  if(!pageArea||!madinahLayer||!audio)return;
 
  const RECITATION_ID=4; // أبو بكر الشاطري
+ const AUTO_ENABLE_WORD_COLOR=false; // اختبار عزل مؤقت: إيقاف التفعيل التلقائي فقط
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
  const recitationCache=new Map(), pageCache=new Map();
  let enabled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
@@ -204,7 +205,7 @@
  }
  window.__ayaWordColorReaderChanged=function(){
   if(selectedReader!=='shatri'&&enabled) disable(false);
-  else if(selectedReader==='shatri'&&!enabled&&madinahLayer.classList.contains('active')) enable();
+  else if(AUTO_ENABLE_WORD_COLOR&&selectedReader==='shatri'&&!enabled&&madinahLayer.classList.contains('active')) enable();
  };
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
@@ -213,7 +214,7 @@
  setInterval(updateWordPage,350);
  // يبدأ وضع الكلمات تلقائياً عند تفعيل مصحف المدينة أو اختيار الشاطري، حتى لو حدث ذلك بعد تحميل الصفحة.
  setInterval(()=>{
-  if(!enabled&&selectedReader==='shatri'&&madinahLayer.classList.contains('active'))enable();
+  if(AUTO_ENABLE_WORD_COLOR&&!enabled&&selectedReader==='shatri'&&madinahLayer.classList.contains('active'))enable();
  },500);
  window.addEventListener('resize',align);
 })();
