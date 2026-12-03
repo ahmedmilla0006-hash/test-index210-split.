@@ -223,7 +223,7 @@
    const s=Number(options.surahNumber||currentAudioSurah||getSurahNumberForPage(currentPage));
    try{
     await getRecitation(s);
-    return baseUpdateAudioSource.call(this,keepPosition,Object.assign({},options,{surahNumber:s}));
+    return baseUpdateAudioSource.call(this,keepPosition,options);
    }catch(e){
     console.error('[Aya Shatri Quran.com audio]',e);
     alert('تعذر تحميل صوت الشاطري من Quran.com: '+e.message);
