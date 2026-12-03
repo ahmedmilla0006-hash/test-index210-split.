@@ -18,7 +18,7 @@
  layer.setAttribute('aria-hidden','true');
  pageArea.appendChild(layer);
  const style=document.createElement('style');
- style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:hidden;background:transparent;mix-blend-mode:multiply}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word.aya-word-active path{fill:#1976d2!important;stroke:#1976d2!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1px #1976d2)}';
+ style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:hidden;background:transparent;mix-blend-mode:multiply}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:#1976d2!important;stroke:#1976d2!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1px #1976d2)}';
  document.head.appendChild(style);
 
  function pageNumber(){return Math.max(1,Math.min(604,Number(currentPage)||1))}
