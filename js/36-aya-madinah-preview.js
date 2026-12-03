@@ -135,6 +135,13 @@
       }
     }
   }
+  // استقبال رقم الصفحة مباشرة من دالة التنقل الأساسية، دون انتظار مراقبة src.
+  window.__ayaMadinahPageChanged=function(pageNumber){
+    if(!enabled) return;
+    const n=Math.max(1,Math.min(604,Number(pageNumber)||1));
+    if(n!==loadedPage || !layer.querySelector('svg')) loadPage(n);
+  };
+
   // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
   // ومطوّلة لبدء التلاوة من الآية المحددة.
   let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false, suppressMadinahClick=false, madinahTouchHandled=false;
