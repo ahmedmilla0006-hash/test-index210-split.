@@ -158,11 +158,17 @@
   };
   window.fetchTimingForSurah=async function(surah){
    const base=await originalFetchTiming.apply(this,arguments);
-   if(!enabled||selectedReader!=='shatri'||!Array.isArray(base)||!base.length)return base;
+   if(!enabled||selectedReader!=='shatri')return base;
+   if(!Array.isArray(base)||!base.length)return [];
    try{
     const rec=await getRecitation(surah),bounds=verseBounds(rec);
-    return base.map(item=>{const b=bounds.get(Number(surah)+':'+Number(item.ayah));return b?Object.assign({},item,b,{_surah:Number(surah)}):item;});
-   }catch(e){console.warn('[Aya word timing]',e);return base;}
+    // نستخدم بيانات MP3Quran كفهرس بنيوي للآيات والصفحات فقط؛
+    // أوقات البداية والنهاية تأتي حصراً من Quran.com، ولا نعيد أي آية بلا توقيت منه.
+    return base.map(item=>{
+     const b=bounds.get(Number(surah)+':'+Number(item.ayah));
+     return b?Object.assign({},item,b,{_surah:Number(surah)}):null;
+    }).filter(Boolean);
+   }catch(e){console.warn('[Aya Quran.com verse timing]',e);return [];}
   };
   window.loadTimingForCurrentSurah=async function(){
    const result=await originalLoadTiming.apply(this,arguments);
@@ -170,9 +176,12 @@
    try{
     const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
     const rec=await getRecitation(s),bounds=verseBounds(rec);
-    currentTiming=currentTiming.map(item=>{const b=bounds.get(s+':'+Number(item.ayah));return b?Object.assign({},item,b,{_surah:s}):item;});
+    currentTiming=currentTiming.map(item=>{
+     const b=bounds.get(s+':'+Number(item.ayah));
+     return b?Object.assign({},item,b,{_surah:s}):null;
+    }).filter(Boolean);
     try{syncHighlight();}catch(e){}
-   }catch(e){console.warn('[Aya word timing merge]',e);}
+   }catch(e){console.warn('[Aya Quran.com current timing]',e);}
    return result;
   };
   window.syncHighlight=function(){const result=originalSyncHighlight.apply(this,arguments);if(enabled){try{syncWord();}catch(e){}}return result;};
