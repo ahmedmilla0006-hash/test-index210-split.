@@ -149,7 +149,7 @@
   window.__ayaMadinahPageChanged=function(pageNumber){
     if(!enabled) return;
     const n=Math.max(1,Math.min(604,Number(pageNumber)||1));
-    if(n!==loadedPage || !layer.querySelector('svg')) loadPage(n);
+    if(n!==displayedPage || !layer.querySelector('svg')) loadPage(n);
   };
 
   // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
