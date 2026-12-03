@@ -125,6 +125,11 @@ function loadPage(n, options = {}){
 
   loadQuranPageFromInternet(currentPage);
 
+  // أبلغ طبقة مصحف المدينة مباشرةً برقم الصفحة عند كل تنقّل.
+  if(typeof window.__ayaMadinahPageChanged === "function"){
+    window.__ayaMadinahPageChanged(currentPage);
+  }
+
   clearAyahHighlight();
 
   /* تجهيز مسبق لتوقيت كل سور الصفحة (يُسرّع الضغط المطوّل لاحقاً) */
