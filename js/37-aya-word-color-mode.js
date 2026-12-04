@@ -318,8 +318,31 @@
  refreshWordToggleButton();
  syncWordOnlyLayerMode();
  window.__ayaWordColorReaderChanged=function(){
-  if(!isQuranComReader(selectedReader)&&enabled) disable(false);
-  else if(AUTO_ENABLE_WORD_COLOR&&isQuranComReader(selectedReader)&&!enabled&&madinahLayer.classList.contains('active')) enable();
+  // لا تسمح ببقاء نطاقات أو كلمة القارئ السابق بعد تبديل القارئ.
+  prepareToken++;
+  pageToken++;
+  wordRanges.clear();
+  clearWord();
+  activePage=0;
+  layer.style.visibility='hidden';
+
+  if(!isQuranComReader(selectedReader)){
+   if(enabled)disable(false);
+   return;
+  }
+
+  // انتظر انتهاء معالج المشغل الأساسي كي يحدّث currentAudioSurah أولاً.
+  requestAnimationFrame(()=>{
+   if(!isQuranComReader(selectedReader)||!madinahLayer.classList.contains('active'))return;
+   if(!enabled&&AUTO_ENABLE_WORD_COLOR){
+    enable();
+    return;
+   }
+   if(enabled){
+    layer.classList.add('active');
+    loadWordsForPage(pageNumber());
+   }
+  });
  };
  // مصدر الصوت والتوقيت موحّد من Quran.com للقراء الذين ثبت توفر segments لهم.
  const baseGetAudioUrl=window.getAudioUrl;
