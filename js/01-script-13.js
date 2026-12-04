@@ -3137,18 +3137,21 @@ readerSelect.onchange = async ()=>{
   updateReaderName();
   currentAudioSurah = targetSurah;
 
-  /* جهّز تسجيل Quran.com الجديد قبل طلب الرابط المتزامن من المشغل الأساسي. */
+  /* جهّز تسجيل Quran.com الجديد وخذ رابط الصوت من نتيجة Quran.com نفسها مباشرةً. */
+  let preparedQuranComRecitation = null;
   if(typeof window.__ayaPrepareQuranComReader === "function"){
     try{
-      await window.__ayaPrepareQuranComReader(selectedReader, currentAudioSurah);
+      preparedQuranComRecitation = await window.__ayaPrepareQuranComReader(selectedReader, currentAudioSurah);
     }catch(error){
       console.error("[Aya reader switch: Quran.com preparation failed]",selectedReader,currentAudioSurah,error);
       audio.pause();
       return;
     }
   }
-  /* حمّل صوت القارئ الجديد ثم ابحث عن نفس الآية في توقيته */
-  const url = getAudioUrl(selectedReader, currentPage, currentAudioSurah);
+  /* لا تمرر قارئ Quran.com عبر مسار MP3Quran الاحتياطي؛ استخدم الرابط الذي أعاده API مباشرةً. */
+  const url = preparedQuranComRecitation && preparedQuranComRecitation.url
+    ? preparedQuranComRecitation.url
+    : getAudioUrl(selectedReader, currentPage, currentAudioSurah);
   if(!url){
     updateAudioSource(false);
     return;
