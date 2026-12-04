@@ -13,7 +13,7 @@
  let wordHighlightEnabled=localStorage.getItem('ayaWordHighlightEnabled')!=='0';
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
  const recitationCache=new Map(), pageCache=new Map();
- let enabled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
+ let enabled=false, timingHooksInstalled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
  let pageToken=0, prepareToken=0, originalGetAudioUrl=null, originalUpdateAudioSource=null;
  let originalFetchTiming=null, originalLoadTiming=null, originalSyncHighlight=null;
 
@@ -351,16 +351,19 @@
     return result;
    }catch(e){console.warn('[Aya Quran.com word timing]',e);return originalUpdateAudioSource.call(this,keepPosition,options);}
   };
+  timingHooksInstalled=true;
   }
   layer.classList.add('active');
   loadWordsForPage(pageNumber());
   preloadWordData(pageNumber());
-  const wasPlaying=!audio.paused;
-  window.updateAudioSource(false,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
+  if(timingSupported){
+   const wasPlaying=!audio.paused;
+   window.updateAudioSource(false,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
+  }
  }
  function disable(refreshAudio=true){
   if(!enabled)return;
-  enabled=false;prepareToken++;pageToken++;layer.classList.remove('active');clearWord();wordRanges.clear();
+  enabled=false;timingHooksInstalled=false;prepareToken++;pageToken++;layer.classList.remove('active');clearWord();wordRanges.clear();
   if(originalGetAudioUrl)window.getAudioUrl=originalGetAudioUrl;
   if(originalUpdateAudioSource)window.updateAudioSource=originalUpdateAudioSource;
   if(originalFetchTiming)window.fetchTimingForSurah=originalFetchTiming;
@@ -416,6 +419,11 @@
   // انتظر انتهاء معالج المشغل الأساسي كي يحدّث currentAudioSurah أولاً.
   requestAnimationFrame(()=>{
    if(!madinahLayer.classList.contains('active')){if(enabled)disable(false);return;}
+   if(isQuranComReader(selectedReader)&&!timingHooksInstalled){
+    if(enabled)disable(false);
+    enable();
+    return;
+   }
    if(!enabled&&AUTO_ENABLE_WORD_COLOR){
     enable();
     return;
