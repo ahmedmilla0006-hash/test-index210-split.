@@ -139,7 +139,12 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "popup-item" + (key === current ? " glass-selected" : "");
-      btn.textContent = r.name || key;
+      const wordHighlightReaders = new Set([
+        "shatri", "minshawi", "afasy", "sudais", "hani",
+        "husary", "abdulbasitMujawwad", "shuraim", "yasser"
+      ]);
+      btn.textContent = (r.name || key) +
+        (wordHighlightReaders.has(key) ? " (يدعم تظليل الكلمة)" : "");
 
       btn.onclick = function(){
         /* غيّر القارئ فعلياً ثم شغّل نفس مسار التبديل الأصلي */
