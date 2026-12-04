@@ -19,7 +19,7 @@
  layer.setAttribute('aria-hidden','true');
  pageArea.appendChild(layer);
  const style=document.createElement('style');
- style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:visible;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,transparent)!important;stroke:transparent!important;stroke-width:0!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1.2px rgba(20,105,230,.95)) drop-shadow(0 0 2.4px rgba(20,105,230,.55))}';
+ style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:visible;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,transparent)!important;stroke:rgba(20,105,230,.42)!important;stroke-width:.85!important;stroke-linejoin:round!important;stroke-linecap:round!important;paint-order:stroke fill!important;vector-effect:non-scaling-stroke}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1px rgba(20,105,230,.48))}';
  document.head.appendChild(style);
 
  function pageNumber(){return Math.max(1,Math.min(604,Number(currentPage)||1))}
@@ -123,7 +123,20 @@
   }
   if(found!==activeWord){
    clearWord();activeWord=found;
-   if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el){let wordColor='transparent';try{if(typeof highlightMode!=='undefined'&&highlightMode!=='none'){if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';else wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');}}catch(e){}el.style.setProperty('--aya-word-fill',wordColor);el.classList.add('aya-word-active');}}
+   if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el)el.classList.add('aya-word-active');}
+  }
+  if(found){
+   const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
+   if(el){
+    let wordColor='transparent';
+    try{
+     if(typeof highlightMode!=='undefined'&&highlightMode!=='none'){
+      if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';
+      else wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');
+     }
+    }catch(e){}
+    if(el.style.getPropertyValue('--aya-word-fill')!==wordColor)el.style.setProperty('--aya-word-fill',wordColor);
+   }
   }
  }
  let wordFrame=0;
