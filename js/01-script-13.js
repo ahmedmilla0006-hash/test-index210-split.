@@ -1116,6 +1116,10 @@ pageArea.addEventListener("pointerdown", e=>{
   const wordAudioTargetAtStart =
     typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
     window.__ayaHasWordAudioTargetAtPoint(pressX,pressY);
+  /* أوقف التلاوة فوراً عند الضغط على كلمة، لا ننتظر انتهاء مهلة تشغيل ملف الكلمة. */
+  if(wordAudioTargetAtStart){
+    try{ audio.pause(); }catch(err){}
+  }
 
   /* 200ms: تأهيل الآية للتفسير — لا نفتح النافذة إلا عند رفع الإصبع */
   tafsirPressTimer = setTimeout(()=>{
@@ -1130,8 +1134,13 @@ pageArea.addEventListener("pointerdown", e=>{
     longPressTriggered = true;
     tafsirPressTriggered = false;
     /* الضغط على كلمة مخصص لصوت الكلمة؛ لا نشغّل صوت المشغل الأساسي عند 700ms. */
-    if(wordAudioTargetAtStart){
+    const wordTargetNow =
+      wordAudioTargetAtStart ||
+      (typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
+       window.__ayaHasWordAudioTargetAtPoint(pressX,pressY));
+    if(wordTargetNow){
       wordPressAyahDeferred = true;
+      try{ audio.pause(); }catch(err){}
       return;
     }
     onLongPressAyah(pressX, pressY);
