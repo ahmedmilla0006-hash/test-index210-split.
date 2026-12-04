@@ -1131,8 +1131,9 @@ pageArea.addEventListener("pointerdown", e=>{
   wordAudioPressTimer = setTimeout(async ()=>{
     wordAudioPressTimer = null;
     if(typeof window.__ayaPlayWordAudioAtPoint !== "function")return;
+    wordAudioPressTriggered = true;
     const played = await window.__ayaPlayWordAudioAtPoint(pressX,pressY);
-    if(played)wordAudioPressTriggered = true;
+    if(!played)wordAudioPressTriggered = false;
   },1000);
 }, {passive:true});
 
