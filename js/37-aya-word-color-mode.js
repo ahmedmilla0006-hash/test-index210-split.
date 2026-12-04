@@ -484,32 +484,7 @@
    try{
     await getRecitation(s,readerKey);
     if(selectedReader!==readerKey)return false;
-    const result=await baseUpdateAudioSource.call(this,keepPosition,options);
-    // في سورة ق لياسر: ثبّت عنصر الصوت على نفس ملف Quran.com الذي جاءت منه
-    // segments، ولا تسمح ببقاء ملف محلي/قديم أو مصدر MP3Quran مختلف.
-    if(readerKey==='yasser'&&s===50&&navigator.onLine!==false){
-     const rec=await getRecitation(s,readerKey);
-     const expected=rec&&rec.url;
-     if(expected){
-      setTimeout(()=>{
-       const actual=audio.currentSrc||audio.src||'';
-       const normalize=u=>String(u||'').split('?')[0].replace(/\\/$/,'');
-       if(normalize(actual)===normalize(expected))return;
-       const wasPlaying=!audio.paused;
-       const position=Number(audio.currentTime)||0;
-       audio.pause();
-       audio.src=expected;
-       audio.load();
-       const restore=()=>{
-        audio.removeEventListener('loadedmetadata',restore);
-        try{audio.currentTime=Math.min(position,Number.isFinite(audio.duration)?audio.duration:position);}catch(e){}
-        if(wasPlaying)audio.play().catch(()=>{});
-       };
-       audio.addEventListener('loadedmetadata',restore);
-      },250);
-     }
-    }
-    return result;
+    return baseUpdateAudioSource.call(this,keepPosition,options);
    }catch(e){
     // فشل Quran.com يعني عدم تشغيل مصدر بديل مختلف التوقيت.
     console.error('[Aya Quran.com audio unavailable]',readerKey,s,e);
