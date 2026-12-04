@@ -221,6 +221,13 @@
    }
   };
   window.syncHighlight=function(){
+   if(enabled&&typeof highlightMode!=='undefined'&&highlightMode==='word-only'){
+    // في وضع الكلمة فقط لا نشغّل مسار تمييز الآية الأساسي إطلاقاً؛
+    // لأنه قد يرسم طبقة الآية قبل/بعد تحديث طبقة الكلمات.
+    try{if(typeof clearAyahHighlight==='function')clearAyahHighlight();}catch(e){}
+    try{syncWord();}catch(e){}
+    return;
+   }
    originalSyncHighlight.apply(this,arguments);
    if(enabled){try{syncWord();}catch(e){}}
   };
