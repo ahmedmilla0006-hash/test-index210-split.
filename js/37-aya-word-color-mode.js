@@ -138,11 +138,19 @@
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
   layer.style.visibility='hidden';
   try{
-   const cached=await getPageData(n);
+   // ابدأ جلب تلاوة السورة الحالية بالتوازي مع ملفات الصفحة، بدلاً من انتظار
+   // تحميل فهرس الكلمات أولاً؛ هذا يقلل تأخر أول ظهور للكلمات في السورة.
+   const primarySurah=Number(getSurahNumberForPage(n)||0);
+   const primaryRecitationPromise=isQuranComReader(readerKey)&&primarySurah
+    ?getRecitation(primarySurah,readerKey):Promise.resolve(null);
+   const [cached,primaryRecitation]=await Promise.all([getPageData(n),primaryRecitationPromise]);
    if(token!==pageToken||!enabled)return;
    const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
    const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
-   const recitations=isQuranComReader(readerKey)?await Promise.all(surahs.map(async s=>[s,await getRecitation(s,readerKey)])):[];
+   const recitations=isQuranComReader(readerKey)?await Promise.all(surahs.map(async s=>[
+    s,
+    s===primarySurah&&primaryRecitation?primaryRecitation:await getRecitation(s,readerKey)
+   ])):[];
    if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
    const bySurah=new Map(recitations);
    // مطابقة مباشرة بالطريقة التي نجحت في اختبار الصفحة 75:
