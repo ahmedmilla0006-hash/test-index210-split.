@@ -129,7 +129,9 @@
         word.classList.add('aya-tajweed-word');
       });
       const taggedTotal=chapters.reduce((n,[,p])=>n+p.diag.taggedCount,0);
-      setStatus('ص'+page+' | SVG '+keys.length+' | أحكام '+taggedTotal+' | تطابق '+colors.size);
+      const apiVerseTotal=chapters.reduce((n,[,p])=>n+p.diag.verseCount,0);
+      const raw=(chapters[0]?.[1]?.diag?.rawSample||'').replace(/<[^>]*>/g,'').replace(/\\s+/g,' ').slice(0,55);
+      setStatus('ص'+page+' | آيات API '+apiVerseTotal+' | وسوم '+taggedTotal+' | '+(raw||'لا يوجد نص تجويد'));
       console.info('[Aya Tajweed] page',page,'colored words',colors.size);
     }catch(error){
       console.warn('[Aya Tajweed word coloring]',error);
