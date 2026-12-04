@@ -134,8 +134,12 @@
   if(found){
    const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
    if(el){
-    const wordColor='#2f80ed';
-    // تحديث مظهر الكلمة حتى عند تغيير الوضع وهي ما تزال نشطة.
+    let wordColor='transparent';
+    try{
+     if(mode==='word-only')wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');
+     else if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';
+    }catch(e){}
+    // Preserve the original word appearance: existing fill with the blue outline.
     el.style.setProperty('--aya-word-fill',wordColor);
     el.classList.add('aya-word-active');
    }
