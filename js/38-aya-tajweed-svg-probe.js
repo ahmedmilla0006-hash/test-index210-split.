@@ -16,7 +16,7 @@
     // Quran.com يضع اسم الحكم داخل class في وسم <tajweed>،
     // وليس اسم الحكم كاسم للوسم نفسه.
     const source=String(text||'');
-    const tags=[...source.matchAll(/<tajweed\\b[^>]*\\bclass\\s*=\\s*["']?([a-z_]+)/gi)]
+    const tags=[...source.matchAll(/<tajweed\b[^>]*\bclass\s*=\s*["']?([a-z_]+)/gi)]
       .map(m=>m[1].toLowerCase());
     for(const tag of tags) if(palette[tag]) return palette[tag];
     return null;
