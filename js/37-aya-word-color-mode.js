@@ -41,25 +41,20 @@
   layer.style.top=(r.top-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
   layer.style.width=r.width+'px';layer.style.height=r.height+'px';
   // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها، خصوصاً تكبير الصفحتين 1 و2.
-  // في الصفحتين 1 و2 من المصحف العادي، خذ تحويل SVG المدينة الفعلي
-  // كمرجع مباشر بدلاً من إعادة حساب التكبير والإزاحة بصورة مستقلة.
-  const madinahSvg=madinahLayer.querySelector('svg');
-  const useMadinahOpeningTransform=pageNumber()<=2&&!!madinahSvg;
-  const pageSvg=isMadinahActive()?madinahSvg:(useMadinahOpeningTransform?madinahSvg:null);
+  const pageSvg=isMadinahActive()?madinahLayer.querySelector('svg'):null;
   const wordsSvg=layer.querySelector('svg');
   if(wordsSvg){
    if(pageSvg){
-    const referenceStyle=getComputedStyle(pageSvg);
-    wordsSvg.style.transform=referenceStyle.transform==='none'?(pageSvg.style.transform||''):referenceStyle.transform;
-    wordsSvg.style.transformOrigin=referenceStyle.transformOrigin||'center top';
-    wordsSvg.style.transformBox=referenceStyle.transformBox||'view-box';
+    wordsSvg.style.transform=pageSvg.style.transform||'';
+    wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
+    wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
    }else{
     const openingPageFactor=pageNumber()<=2?1.5:1;
     const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
     const value=userScale*openingPageFactor;
     wordsSvg.style.transform=openingPageFactor>1?'translateY(-33.333%) scale('+value+')':'scale('+value+')';
     wordsSvg.style.transformOrigin='center top';
-    wordsSvg.style.transformBox='view-box';
+    wordsSvg.style.transformBox='';
    }
    wordsSvg.style.transition='none';
   }
@@ -294,7 +289,7 @@
  audio.addEventListener('loadedmetadata',()=>logAudioSourceCheck('loadedmetadata'));
  audio.addEventListener('canplay',()=>logAudioSourceCheck('canplay'));
  function enable(){
-  if(!getVisiblePageElement())return;
+  if(!isMadinahActive())return;
   const timingSupported=isQuranComReader(selectedReader);
   if(timingSupported&&(typeof window.getAudioUrl!=='function'||typeof window.updateAudioSource!=='function'||typeof window.fetchTimingForSurah!=='function'||typeof window.loadTimingForCurrentSurah!=='function')) {alert('تعذر ربط وضع الكلمات بالمشغل الأساسي.');return;}
   enabled=true;
@@ -396,18 +391,26 @@
  function refreshWordToggleButton(){
   const button=document.querySelector('#highlightSettingsOverlay [data-word-color-toggle]');
   if(button){
-   button.hidden=false;
-   button.style.display='';
+   button.hidden=!isMadinahActive();
+   button.style.display=isMadinahActive()?'':'none';
    button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
    button.classList.toggle('active',wordHighlightEnabled);
   }
  }
- // أظهر خيار تمييز الكلمة في المصحفين؛ نختبر إحداثيات المدينة على الصفحة العادية أيضاً.
- const mushafModeObserver=new MutationObserver(()=>{refreshWordToggleButton();if(enabled){align();if(!isMadinahActive())loadWordsForPage(pageNumber());}});
+ // تلوين الكلمات متاح في مصحف المدينة فقط.
+ const mushafModeObserver=new MutationObserver(()=>{
+  refreshWordToggleButton();
+  if(isMadinahActive()){
+   if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
+   else if(enabled){align();loadWordsForPage(pageNumber());}
+  }else if(enabled){
+   disable(false);
+  }
+ });
  mushafModeObserver.observe(madinahLayer,{attributes:true,attributeFilter:['class']});
  document.addEventListener('click',function(e){
   const toggle=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-word-color-toggle]');
-  if(toggle){
+  if(toggle&&isMadinahActive()){
    wordHighlightEnabled=!wordHighlightEnabled;
    localStorage.setItem('ayaWordHighlightEnabled',wordHighlightEnabled?'1':'0');
    refreshWordToggleButton();
@@ -438,7 +441,7 @@
 
   // انتظر انتهاء معالج المشغل الأساسي كي يحدّث currentAudioSurah أولاً.
   requestAnimationFrame(()=>{
-   if(!getVisiblePageElement()){if(enabled)disable(false);return;}
+   if(!isMadinahActive()){if(enabled)disable(false);return;}
    if(isQuranComReader(selectedReader)&&!timingHooksInstalled){
     if(enabled)disable(false);
     enable();
@@ -506,7 +509,7 @@
  }
  // يبدأ وضع الكلمات تلقائياً عند اختيار أي قارئ مدعوم مع مصحف المدينة.
  setInterval(()=>{
-  if(AUTO_ENABLE_WORD_COLOR&&!enabled&&getVisiblePageElement())enable();
+  if(AUTO_ENABLE_WORD_COLOR&&!enabled&&isMadinahActive())enable();
  },500);
  window.addEventListener('resize',align);
 })();
