@@ -435,6 +435,7 @@ let uiTapStartTime = 0;
 let longPressTimer = null;   /* مؤقت تشغيل الآية (700ms) */
 let tafsirPressTimer = null; /* مؤقت اختيار الآية للتفسير (200ms) */
 let longPressTriggered = false; /* تشغيل التلاوة */
+let longPressFiredForGesture = false; /* يمنع تكرار التشغيل بين المؤقت ورفع الإصبع */
 let tafsirPressTriggered = false; /* فتح التفسير */
 const TAFSIR_PRESS_MS = 200; /* اختيار الآية → التفسير */
 const LONG_PRESS_MS = 700;   /* اختيار الآية → القراءة */
@@ -1100,8 +1101,18 @@ pageArea.addEventListener("pointerdown", e=>{
   uiTapStartTime = Date.now();
   longPressTriggered = false;
   tafsirPressTriggered = false;
+  longPressFiredForGesture = false;
   clearLongPressTimer();
-  /* لا ننفذ أي تشغيل أو تفسير أثناء بقاء الإصبع مضغوطاً. */
+
+  /* شغّل الآية فور اكتمال 700ms حتى لو بقي الإصبع مضغوطاً. */
+  longPressTimer = setTimeout(()=>{
+    longPressTimer = null;
+    if(!uiTapStartTime || longPressFiredForGesture) return;
+    longPressFiredForGesture = true;
+    longPressTriggered = true;
+    tafsirPressTriggered = false;
+    onLongPressAyah(uiTapStartX, uiTapStartY);
+  }, LONG_PRESS_MS);
 }, {passive:true});
 
 pageArea.addEventListener("pointermove", e=>{
@@ -1115,20 +1126,31 @@ pageArea.addEventListener("pointermove", e=>{
 }, {passive:true});
 
 pageArea.addEventListener("pointerup", e=>{
-  clearLongPressTimer();
-
   const dx = e.clientX - uiTapStartX;
   const dy = e.clientY - uiTapStartY;
   const elapsed = Date.now() - uiTapStartTime;
   const moved = Math.abs(dx) >= TAP_MOVE_MAX || Math.abs(dy) >= TAP_MOVE_MAX;
 
-  if(!moved && elapsed >= LONG_PRESS_MS){
-    longPressTriggered = true;
-    tafsirPressTriggered = false;
-  onLongPressAyah(e.clientX,e.clientY);
+  clearLongPressTimer();
+
+  /* إذا نفّذ مؤقت 700ms التشغيل بالفعل، لا نكرره عند رفع الإصبع. */
+  if(longPressFiredForGesture){
+    uiTapStartTime = 0;
     setTimeout(()=>{ longPressTriggered = false; }, 50);
     return;
   }
+
+  /* احتياط: إذا اكتملت 700ms قبل الرفع ولم يعمل المؤقت بعد، شغّل الآن. */
+  if(!moved && elapsed >= LONG_PRESS_MS){
+    longPressFiredForGesture = true;
+    longPressTriggered = true;
+    tafsirPressTriggered = false;
+    onLongPressAyah(e.clientX, e.clientY);
+    uiTapStartTime = 0;
+    setTimeout(()=>{ longPressTriggered = false; }, 50);
+    return;
+  }
+
   /* من 200ms إلى أقل من 700ms: فتح التفسير بعد رفع الإصبع. */
   if(!moved && elapsed >= TAFSIR_PRESS_MS){
     const px = e.clientX, py = e.clientY;
@@ -1136,6 +1158,7 @@ pageArea.addEventListener("pointerup", e=>{
     if(typeof onTafsirPressAyah === "function"){
       onTafsirPressAyah(px, py);
     }
+    uiTapStartTime = 0;
     return;
   }
 
@@ -1145,6 +1168,7 @@ pageArea.addEventListener("pointerup", e=>{
   }
 
   tafsirPressTriggered = false;
+  uiTapStartTime = 0;
 }, {passive:true});
 
 pageArea.addEventListener("pointercancel", ()=>{
