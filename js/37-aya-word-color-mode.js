@@ -6,7 +6,9 @@
  const audio=document.getElementById('audio');
  if(!pageArea||!madinahLayer||!audio)return;
 
- const RECITATION_ID=4; // أبو بكر الشاطري
+ const QURAN_COM_RECITER_IDS=Object.freeze({shatri:4,minshawi:9,afasy:7,sudais:3,hani:5,husary:6,abdulbasitMujawwad:1,shuraim:10,yasser:97});
+ function isQuranComReader(readerKey){return Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey);}
+ function recitationCacheKey(readerKey,surah){return String(readerKey)+':'+String(Number(surah));}
  const AUTO_ENABLE_WORD_COLOR=true;
  let wordHighlightEnabled=localStorage.getItem('ayaWordHighlightEnabled')!=='0';
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
@@ -46,14 +48,21 @@
   }
  }
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
- async function getRecitation(surah){
-  const s=Number(surah);if(!s)return null;
-  if(recitationCache.has(s))return recitationCache.get(s);
-  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+RECITATION_ID+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'force-cache'})
-   .then(async res=>{if(!res.ok)throw new Error('تعذر جلب صوت الشاطري وتوقيتاته');const data=await res.json();const file=data.audio_file||{};if(!file.audio_url||!Array.isArray(file.timestamps))throw new Error('بيانات صوت الشاطري غير مكتملة');return {url:file.audio_url,timestamps:file.timestamps};})
-   .then(data=>{recitationCache.set(s,data);return data;})
-   .catch(err=>{recitationCache.delete(s);throw err;});
-  recitationCache.set(s,task);return task;
+ async function getRecitation(surah,readerKey=selectedReader){
+  const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
+  const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
+  if(recitationCache.has(key))return recitationCache.get(key);
+  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'force-cache'})
+   .then(async res=>{
+    if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
+    const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
+    const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
+    if(!file.audio_url||!hasWordSegments)throw new Error('لا توجد مقاطع توقيت كلمات صالحة لهذا التسجيل');
+    return {url:file.audio_url,timestamps,readerKey,reciterId,audioFileId:file.id||null};
+   })
+   .then(data=>{recitationCache.set(key,data);return data;})
+   .catch(err=>{recitationCache.delete(key);throw err;});
+  recitationCache.set(key,task);return task;
  }
  function quranAyahNumber(item,surah){
   if(!item)return 0;
@@ -74,7 +83,7 @@
   return out;
  }
  async function loadWordsForPage(n){
-  const token=++pageToken;activePage=n;wordRanges.clear();clearWord();
+  const token=++pageToken,readerKey=selectedReader;activePage=n;wordRanges.clear();clearWord();
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
   layer.style.visibility='hidden';
   try{
@@ -89,8 +98,8 @@
    if(token!==pageToken||!enabled)return;
    const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
    const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
-   const recitations=await Promise.all(surahs.map(async s=>[s,await getRecitation(s)]));
-   if(token!==pageToken||!enabled)return;
+   const recitations=await Promise.all(surahs.map(async s=>[s,await getRecitation(s,readerKey)]));
+   if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
    const bySurah=new Map(recitations);
    // مطابقة مباشرة بالطريقة التي نجحت في اختبار الصفحة 75:
    // مفتاح الكلمة = رقم السورة:رقم الآية:رقم الكلمة.
@@ -158,14 +167,15 @@
  }
  async function prepareSurah(surah){
   const token=++prepareToken;
-  const data=await getRecitation(surah);
-  if(!enabled||token!==prepareToken)return;
+  const readerKey=selectedReader;
+  const data=await getRecitation(surah,readerKey);
+  if(!enabled||token!==prepareToken||selectedReader!==readerKey)return;
   return data;
  }
  function logAudioSourceCheck(reason){
-  if(!enabled||selectedReader!=='shatri')return;
-  const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
-  const rec=recitationCache.get(s);
+  if(!enabled||!isQuranComReader(selectedReader))return;
+  const readerKey=selectedReader,s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+  const rec=recitationCache.get(recitationCacheKey(readerKey,s));
   const expected=rec&&typeof rec.then!=='function'?rec.url:'لم تجهز بيانات Quran.com بعد';
   const actual=audio.currentSrc||audio.src||'لا يوجد مصدر';
   console.info('[Aya word audio check]',{
@@ -180,7 +190,7 @@
  audio.addEventListener('canplay',()=>logAudioSourceCheck('canplay'));
  function enable(){
   if(!madinahLayer.classList.contains('active'))return;
-  if(selectedReader!=='shatri'){alert('وضع تلوين الكلمات متاح حالياً لأبي بكر الشاطري. اختر الشاطري أولاً.');return;}
+  if(!isQuranComReader(selectedReader))return;
   if(typeof window.getAudioUrl!=='function'||typeof window.updateAudioSource!=='function'||typeof window.fetchTimingForSurah!=='function'||typeof window.loadTimingForCurrentSurah!=='function') {alert('تعذر ربط وضع الكلمات بالمشغل الأساسي.');return;}
   originalGetAudioUrl=window.getAudioUrl;
   originalUpdateAudioSource=window.updateAudioSource;
@@ -189,8 +199,8 @@
   originalSyncHighlight=window.syncHighlight;
   enabled=true;
   window.getAudioUrl=function(readerKey,page,surah){
-   if(enabled&&readerKey==='shatri'){
-    const item=recitationCache.get(Number(surah||getSurahNumberForPage(page)));
+   if(enabled&&isQuranComReader(readerKey)){
+    const item=recitationCache.get(recitationCacheKey(readerKey,Number(surah||getSurahNumberForPage(page))));
     if(item&&typeof item.then==='function')return originalGetAudioUrl(readerKey,page,surah);
     if(item&&item.url)return item.url;
    }
@@ -198,10 +208,10 @@
   };
   window.fetchTimingForSurah=async function(surah){
    const base=await originalFetchTiming.apply(this,arguments);
-   if(!enabled||selectedReader!=='shatri')return base;
+   if(!enabled||!isQuranComReader(selectedReader))return base;
    if(!Array.isArray(base)||!base.length)return [];
    try{
-    const rec=await getRecitation(surah),bounds=verseBounds(rec);
+    const rec=await getRecitation(surah,selectedReader),bounds=verseBounds(rec);
     // نستخدم بيانات MP3Quran كفهرس بنيوي للآيات والصفحات فقط؛
     // أوقات البداية والنهاية تأتي حصراً من Quran.com، ولا نعيد أي آية بلا توقيت منه.
     return base.map(item=>{
@@ -213,7 +223,7 @@
   };
   let quranTimingLoadToken=0;
   window.loadTimingForCurrentSurah=async function(){
-   if(!enabled||selectedReader!=='shatri')return originalLoadTiming.apply(this,arguments);
+   if(!enabled||!isQuranComReader(selectedReader))return originalLoadTiming.apply(this,arguments);
    const token=++quranTimingLoadToken;
    const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
    timingLoading=true;
@@ -222,8 +232,9 @@
    try{
     // نأخذ بنية الآيات والصفحات فقط، ولا نشغّل محمّل التوقيت الأصلي
     // لأنه يطلب توقيت MP3Quran مباشرة من داخل الدالة الأصلية.
-    const [base,rec]=await Promise.all([originalFetchTiming.call(this,s),getRecitation(s)]);
-    if(!enabled||selectedReader!=='shatri'||token!==quranTimingLoadToken)return;
+    const readerKey=selectedReader;
+    const [base,rec]=await Promise.all([originalFetchTiming.call(this,s),getRecitation(s,readerKey)]);
+    if(!enabled||selectedReader!==readerKey||!isQuranComReader(readerKey)||token!==quranTimingLoadToken)return;
     const bounds=verseBounds(rec);
     currentTiming=(Array.isArray(base)?base:[]).map(item=>{
      const ayah=quranAyahNumber(item,s);
@@ -245,15 +256,15 @@
    if(enabled){try{syncWord();}catch(e){}}
   };
   window.updateAudioSource=async function(keepPosition=false,options={}){
-   if(!enabled||selectedReader!=='shatri')return originalUpdateAudioSource.apply(this,arguments);
+   if(!enabled||!isQuranComReader(selectedReader))return originalUpdateAudioSource.apply(this,arguments);
    const s=Number(options.surahNumber||currentAudioSurah||getSurahNumberForPage(currentPage));
    try{
     await prepareSurah(s);
-    if(!enabled)return;
+    if(!enabled||!isQuranComReader(selectedReader))return;
     const result=await originalUpdateAudioSource.call(this,keepPosition,options);
     setTimeout(()=>logAudioSourceCheck('after-updateAudioSource'),300);
     return result;
-   }catch(e){console.error(e);alert('تعذر تجهيز صوت الشاطري من Quran.com: '+e.message);}
+   }catch(e){console.warn('[Aya Quran.com word timing]',e);return originalUpdateAudioSource.call(this,keepPosition,options);}
   };
   layer.classList.add('active');
   loadWordsForPage(pageNumber());
@@ -307,29 +318,31 @@
  refreshWordToggleButton();
  syncWordOnlyLayerMode();
  window.__ayaWordColorReaderChanged=function(){
-  if(selectedReader!=='shatri'&&enabled) disable(false);
-  else if(AUTO_ENABLE_WORD_COLOR&&selectedReader==='shatri'&&!enabled&&madinahLayer.classList.contains('active')) enable();
+  if(!isQuranComReader(selectedReader)&&enabled) disable(false);
+  else if(AUTO_ENABLE_WORD_COLOR&&isQuranComReader(selectedReader)&&!enabled&&madinahLayer.classList.contains('active')) enable();
  };
- // مصدر صوت الشاطري مستقل عن تفعيل طبقة الكلمات: Quran.com هو مصدر الصوت والتوقيت معاً.
+ // مصدر الصوت والتوقيت موحّد من Quran.com للقراء الذين ثبت توفر segments لهم.
  const baseGetAudioUrl=window.getAudioUrl;
  const baseUpdateAudioSource=window.updateAudioSource;
  if(typeof baseGetAudioUrl==='function'&&typeof baseUpdateAudioSource==='function'){
   window.getAudioUrl=function(readerKey,page,surah){
-   if(readerKey==='shatri'){
-    const item=recitationCache.get(Number(surah||getSurahNumberForPage(page)));
+   if(isQuranComReader(readerKey)){
+    const item=recitationCache.get(recitationCacheKey(readerKey,Number(surah||getSurahNumberForPage(page))));
     if(item&&typeof item.then!=='function'&&item.url)return item.url;
    }
    return baseGetAudioUrl.apply(this,arguments);
   };
   window.updateAudioSource=async function(keepPosition=false,options={}){
-   if(selectedReader!=='shatri')return baseUpdateAudioSource.apply(this,arguments);
+   const readerKey=selectedReader;
+   if(!isQuranComReader(readerKey))return baseUpdateAudioSource.apply(this,arguments);
    const s=Number(options.surahNumber||currentAudioSurah||getSurahNumberForPage(currentPage));
    try{
-    await getRecitation(s);
+    await getRecitation(s,readerKey);
+    if(selectedReader!==readerKey)return baseUpdateAudioSource.apply(this,arguments);
     return baseUpdateAudioSource.call(this,keepPosition,options);
    }catch(e){
-    console.error('[Aya Shatri Quran.com audio]',e);
-    alert('تعذر تحميل صوت الشاطري من Quran.com: '+e.message);
+    console.warn('[Aya Quran.com audio fallback]',readerKey,s,e);
+    return baseUpdateAudioSource.call(this,keepPosition,options);
    }
   };
  }
@@ -338,9 +351,22 @@
  audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
  audio.addEventListener('pause',()=>{if(wordFrame){cancelAnimationFrame(wordFrame);wordFrame=0;}syncWord();});
  setInterval(updateWordPage,350);
- // يبدأ وضع الكلمات تلقائياً عند تفعيل مصحف المدينة أو اختيار الشاطري، حتى لو حدث ذلك بعد تحميل الصفحة.
+ // حمّل تسجيل Quran.com قبل معالج تبديل القارئ المتزامن في المشغل الأساسي.
+ const readerSelect=document.getElementById('readerSelect');
+ if(readerSelect&&typeof readerSelect.onchange==='function'){
+  const originalReaderChange=readerSelect.onchange;
+  readerSelect.onchange=async function(event){
+   const nextReader=this.value;
+   if(isQuranComReader(nextReader)){
+    const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+    try{await getRecitation(s,nextReader);}catch(err){console.warn('[Aya Quran.com reader preload]',nextReader,s,err);}
+   }
+   return originalReaderChange.call(this,event);
+  };
+ }
+ // يبدأ وضع الكلمات تلقائياً عند اختيار أي قارئ مدعوم مع مصحف المدينة.
  setInterval(()=>{
-  if(AUTO_ENABLE_WORD_COLOR&&!enabled&&selectedReader==='shatri'&&madinahLayer.classList.contains('active'))enable();
+  if(AUTO_ENABLE_WORD_COLOR&&!enabled&&isQuranComReader(selectedReader)&&madinahLayer.classList.contains('active'))enable();
  },500);
  window.addEventListener('resize',align);
 })();
