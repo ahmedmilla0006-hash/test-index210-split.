@@ -171,7 +171,10 @@
   return false;
  };
  function clearStandaloneWord(){
-  if(standaloneWordElement)standaloneWordElement.classList.remove('aya-word-active');
+  if(standaloneWordElement){
+   standaloneWordElement.classList.remove('aya-word-active');
+   standaloneWordElement.style.removeProperty('--aya-word-fill');
+  }
   standaloneWordElement=null;
  }
  window.__ayaPlayWordAudioAtPoint=async function(clientX,clientY){
@@ -196,6 +199,8 @@
    ayaWordAudio.addEventListener('error',clearStandaloneWord,{once:true});
    await ayaWordAudio.play();
    standaloneWordElement=target;
+   // صوت الكلمة المستقل يلوّن الكلمة نفسها بالأزرق، لا يكتفي بإضافة ظل حولها.
+   target.style.setProperty('--aya-word-fill','#1687ff');
    target.classList.add('aya-word-active');
    return true;
   }catch(err){
