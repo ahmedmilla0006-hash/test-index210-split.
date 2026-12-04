@@ -441,10 +441,7 @@ const LONG_PRESS_MS = 700;   /* اختيار الآية → القراءة */
 const TAP_MOVE_MAX = 28;
 const HIT_NEAREST_MAX = 80;
 
-let wordAudioPressTimer = null;
-let wordAudioPressTriggered = false;
-let wordPressAyahDeferred = false;
-let wordAudioTargetForPress = false;
+
 function clearLongPressTimer(){
   if(longPressTimer){
     clearTimeout(longPressTimer);
@@ -453,10 +450,6 @@ function clearLongPressTimer(){
   if(tafsirPressTimer){
     clearTimeout(tafsirPressTimer);
     tafsirPressTimer = null;
-  }
-  if(wordAudioPressTimer){
-    clearTimeout(wordAudioPressTimer);
-    wordAudioPressTimer = null;
   }
 }
 
@@ -1107,17 +1100,7 @@ pageArea.addEventListener("pointerdown", e=>{
   uiTapStartTime = Date.now();
   longPressTriggered = false;
   tafsirPressTriggered = false;
-  wordAudioPressTriggered = false;
-  wordPressAyahDeferred = false;
-  wordAudioTargetForPress = false;
   clearLongPressTimer();
-
-  const pressX = e.clientX;
-  const pressY = e.clientY;
-  /* نحفظ موضع الكلمة عند بداية الضغط، والتنفيذ الصوتي يكون عند رفع الإصبع فقط. */
-  wordAudioTargetForPress =
-    typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
-    window.__ayaHasWordAudioTargetAtPoint(pressX,pressY);
   /* لا نوقف المشغل عند بداية اللمس؛ الضغط القصير يجب أن يبقى بلا تأثير صوتي. */
   /* 200ms: تأهيل الآية للتفسير — لا نفتح النافذة إلا عند رفع الإصبع */
   tafsirPressTimer = setTimeout(()=>{
@@ -1132,17 +1115,10 @@ pageArea.addEventListener("pointerdown", e=>{
     longPressTriggered = true;
     tafsirPressTriggered = false;
   }, LONG_PRESS_MS);
-
-  /* ثانية كاملة: نحدد اختيار الكلمة؛ التنفيذ الصوتي مؤجل إلى pointerup أيضاً. */
-  wordAudioPressTimer = setTimeout(()=>{
-    wordAudioPressTimer = null;
-    wordAudioPressTriggered = true;
-    tafsirPressTriggered = false;
-  },1000);
 }, {passive:true});
 
 pageArea.addEventListener("pointermove", e=>{
-  if(!longPressTimer&&!wordAudioPressTimer) return;
+  if(!longPressTimer) return;
   const dx = e.clientX - uiTapStartX;
   const dy = e.clientY - uiTapStartY;
   /* إلغاء الضغط المطوّل فقط عند حركة واضحة (سحب صفحة) */
@@ -1159,32 +1135,13 @@ pageArea.addEventListener("pointerup", e=>{
   const elapsed = Date.now() - uiTapStartTime;
   const moved = Math.abs(dx) >= TAP_MOVE_MAX || Math.abs(dy) >= TAP_MOVE_MAX;
 
-  /* بعد رفع الإصبع فقط نقرر: كلمة بعد ثانية، وإلا آية بعد 700ms. */
-  if(!moved && elapsed >= 1000 && wordAudioTargetForPress){
-    wordAudioPressTriggered = true;
-    longPressTriggered = false;
-    tafsirPressTriggered = false;
-    const px = e.clientX, py = e.clientY;
-    wordAudioTargetForPress = false;
-    if(typeof window.__ayaPlayWordAudioAtPoint === "function"){
-      /* لا نرجع إلى صوت الآية إذا تعذر تحميل صوت الكلمة. */
-      window.__ayaPlayWordAudioAtPoint(px,py);
-    }
-    setTimeout(()=>{ wordAudioPressTriggered = false; }, 50);
-    return;
-  }
-
   if(!moved && elapsed >= LONG_PRESS_MS){
     longPressTriggered = true;
     tafsirPressTriggered = false;
-    wordAudioTargetForPress = false;
-    onLongPressAyah(e.clientX,e.clientY);
+  onLongPressAyah(e.clientX,e.clientY);
     setTimeout(()=>{ longPressTriggered = false; }, 50);
     return;
   }
-
-  wordAudioTargetForPress = false;
-
   /* ضغط >= 200ms ثم رفع الإصبع → فتح التفسير */
   if(!moved && tafsirPressTriggered){
     const px = e.clientX, py = e.clientY;
