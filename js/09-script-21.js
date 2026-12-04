@@ -123,7 +123,17 @@
      * الذين لديهم timingId بسبب اختلاف محتوى القائمة القديمة.
      */
     const activeRewaya = (localStorage.getItem("ayaQiraat") === "warsh") ? "warsh" : "hafs";
-    Object.keys(RECITERS || {}).forEach(function(key){
+    // اجعل القراء الذين يدعمون تظليل الكلمة في مقدمة القائمة المرئية وبالترتيب المحدد.
+    const wordHighlightOrder = [
+      "minshawi", "husary", "shatri", "afasy", "yasser",
+      "abdulbasitMujawwad", "shuraim", "sudais", "hani"
+    ];
+    const allReaderKeys = Object.keys(RECITERS || {});
+    const orderedReaderKeys = [
+      ...wordHighlightOrder.filter(key => allReaderKeys.includes(key)),
+      ...allReaderKeys.filter(key => !wordHighlightOrder.includes(key))
+    ];
+    orderedReaderKeys.forEach(function(key){
       const r = RECITERS[key];
       if(!r || r.listenOnly || (r.rewaya || "hafs") !== activeRewaya) return;
 
