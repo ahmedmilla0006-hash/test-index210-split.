@@ -374,7 +374,7 @@
   preloadWordData(pageNumber());
   if(timingSupported){
    const wasPlaying=!audio.paused;
-   window.updateAudioSource(false,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
+   window.updateAudioSource(true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
   }
  }
  function disable(refreshAudio=true){
