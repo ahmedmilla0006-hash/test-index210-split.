@@ -441,6 +441,8 @@ const LONG_PRESS_MS = 700;   /* اختيار الآية → القراءة */
 const TAP_MOVE_MAX = 28;
 const HIT_NEAREST_MAX = 80;
 
+let wordAudioPressTimer = null;
+let wordAudioPressTriggered = false;
 function clearLongPressTimer(){
   if(longPressTimer){
     clearTimeout(longPressTimer);
@@ -449,6 +451,10 @@ function clearLongPressTimer(){
   if(tafsirPressTimer){
     clearTimeout(tafsirPressTimer);
     tafsirPressTimer = null;
+  }
+  if(wordAudioPressTimer){
+    clearTimeout(wordAudioPressTimer);
+    wordAudioPressTimer = null;
   }
 }
 
@@ -1099,6 +1105,7 @@ pageArea.addEventListener("pointerdown", e=>{
   uiTapStartTime = Date.now();
   longPressTriggered = false;
   tafsirPressTriggered = false;
+  wordAudioPressTriggered = false;
   clearLongPressTimer();
 
   const pressX = e.clientX;
@@ -1119,10 +1126,18 @@ pageArea.addEventListener("pointerdown", e=>{
     tafsirPressTriggered = false;
     onLongPressAyah(pressX, pressY);
   }, LONG_PRESS_MS);
+
+  /* بعد ثانية كاملة: استبدال تشغيل الآية بتسجيل الكلمة المستقل عند توفره. */
+  wordAudioPressTimer = setTimeout(async ()=>{
+    wordAudioPressTimer = null;
+    if(typeof window.__ayaPlayWordAudioAtPoint !== "function")return;
+    const played = await window.__ayaPlayWordAudioAtPoint(pressX,pressY);
+    if(played)wordAudioPressTriggered = true;
+  },1000);
 }, {passive:true});
 
 pageArea.addEventListener("pointermove", e=>{
-  if(!longPressTimer) return;
+  if(!longPressTimer&&!wordAudioPressTimer) return;
   const dx = e.clientX - uiTapStartX;
   const dy = e.clientY - uiTapStartY;
   /* إلغاء الضغط المطوّل فقط عند حركة واضحة (سحب صفحة) */
@@ -1138,6 +1153,12 @@ pageArea.addEventListener("pointerup", e=>{
   const dy = e.clientY - uiTapStartY;
   const elapsed = Date.now() - uiTapStartTime;
   const moved = Math.abs(dx) >= TAP_MOVE_MAX || Math.abs(dy) >= TAP_MOVE_MAX;
+
+  /* تشغيل كلمة مستقلة (أكثر من ثانية): لا تفتح تفسير ولا تبدّل الواجهة */
+  if(wordAudioPressTriggered){
+    setTimeout(()=>{ wordAudioPressTriggered = false; longPressTriggered = false; tafsirPressTriggered = false; }, 50);
+    return;
+  }
 
   /* تشغيل تلاوة (700ms): لا تفتح تفسير ولا تبدّل الواجهة */
   if(longPressTriggered){
