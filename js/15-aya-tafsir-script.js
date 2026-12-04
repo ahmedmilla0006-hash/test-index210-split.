@@ -158,9 +158,7 @@
     if(!ayahTextEl) return;
     clearWordAudio();
     ayahTextEl.replaceChildren();
-    const pageArea = document.getElementById("pageArea");
-    const isMadinah = !!(pageArea && pageArea.classList.contains("aya-madinah-mode"));
-    if(!isMadinah || !Array.isArray(p.words) || !p.words.length){
+    if(!Array.isArray(p.words) || !p.words.length){
       ayahTextEl.textContent = p.uthmani || "";
       return;
     }
