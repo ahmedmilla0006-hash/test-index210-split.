@@ -93,18 +93,22 @@
       const index=await getPageIndex(page);
       const keys=(index.words||[]).map(w=>String(w.word_key||'')).filter(Boolean);
       const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
+      const svgDomKeys=[...wordsSvg.querySelectorAll('g.word[data-word-key]')].map(el=>el.getAttribute('data-word-key'));
       const chapters=await Promise.all(surahs.map(async s=>[s,await getChapter(s)]));
       if(token!==runToken||!madinah.classList.contains('active')||
          !madinah.contains(pageSvg)||!wordLayer.contains(wordsSvg))return;
 
       const colors=new Map();
-      chapters.forEach(([s,map])=>{
+      chapters.forEach(([s,payload])=>{
         keys.forEach(key=>{
           if(Number(key.split(':')[0])!==s)return;
-          const color=map.get(key);
+          const color=payload.map.get(key);
           if(color)colors.set(key,color);
         });
       });
+      const exactSvgMatches=keys.filter(k=>svgDomKeys.includes(k));
+      const diagnostics={page,svgIndexKeyCount:keys.length,svgIndexSample:keys.slice(0,8),svgDomWordCount:svgDomKeys.length,svgDomSample:svgDomKeys.slice(0,8),exactIndexDomMatches:exactSvgMatches.length,chapters:chapters.map(([s,p])=>({chapter:s,verseCount:p.diag.verseCount,parsedWordCount:p.diag.tokenCount,taggedWordCount:p.diag.taggedCount,rawSample:p.diag.rawSample,wordSamples:p.diag.samples})),candidateTaggedKeys:chapters.flatMap(([s,p])=>[...p.map.keys()].slice(0,12)),matchedTajweedKeys:colors.size};
+      console.info('[Aya Tajweed] DIAGNOSTICS',diagnostics);
 
       wordsSvg.querySelectorAll('g.word.aya-tajweed-word').forEach(el=>{
         el.classList.remove('aya-tajweed-word');
@@ -117,8 +121,9 @@
         word.style.setProperty('--aya-tajweed-color',color);
         word.classList.add('aya-tajweed-word');
       });
+      const chapterSummary=chapters.map(([s,p])=>'س'+s+': آيات '+p.diag.verseCount+'، كلمات '+p.diag.tokenCount+'، أحكام '+p.diag.taggedCount).join(' | ');
+      setStatus('ص'+page+' SVG:'+keys.length+' / DOM:'+svgDomKeys.length+' / تطابق مفاتيح:'+exactSvgMatches.length+' / API: '+chapterSummary+' / أحكام مطابقة:'+colors.size);
       console.info('[Aya Tajweed] page',page,'colored words',colors.size);
-      setStatus(colors.size?'الصفحة '+page+' — تم تحديد '+colors.size+' كلمة':'الصفحة '+page+' — لم تُطابق أي كلمة');
     }catch(error){
       console.warn('[Aya Tajweed word coloring]',error);
       setStatus('خطأ: '+String(error.message||error).slice(0,90));
