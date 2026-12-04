@@ -64,6 +64,21 @@
    .catch(err=>{recitationCache.delete(key);throw err;});
   recitationCache.set(key,task);return task;
  }
+ // جهّز تسجيلات القراء الأخرى عند فتح قائمة القراء، حتى يبدأ التبديل من cache إن اكتمل التحميل.
+ function preloadRecitersForSurah(surah){
+  const s=Number(surah);
+  if(!s)return;
+  const pending=Object.keys(QURAN_COM_RECITER_IDS).filter(key=>key!==selectedReader&&!recitationCache.has(recitationCacheKey(key,s)));
+  let index=0,active=0;
+  function pump(){
+   while(active<3&&index<pending.length){
+    const key=pending[index++];
+    active++;
+    getRecitation(s,key).catch(err=>console.warn('[Aya Quran.com background preload]',key,s,err)).finally(()=>{active--;pump();});
+   }
+  }
+  pump();
+ }
  function quranAyahNumber(item,surah){
   if(!item)return 0;
   const direct=Number(item.ayah_number??item.ayahNumber??item.ayah);
@@ -376,6 +391,11 @@
  setInterval(updateWordPage,350);
  // حمّل تسجيل Quran.com قبل معالج تبديل القارئ المتزامن في المشغل الأساسي.
  const readerSelect=document.getElementById('readerSelect');
+ if(readerSelect){
+  const preloadCurrentSurah=()=>preloadRecitersForSurah(Number(currentAudioSurah||getSurahNumberForPage(currentPage)));
+  readerSelect.addEventListener('focus',preloadCurrentSurah,{passive:true});
+  readerSelect.addEventListener('pointerdown',preloadCurrentSurah,{passive:true});
+ }
  if(readerSelect&&typeof readerSelect.onchange==='function'){
   const originalReaderChange=readerSelect.onchange;
   readerSelect.onchange=async function(event){
