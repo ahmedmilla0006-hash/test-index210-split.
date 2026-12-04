@@ -1101,24 +1101,11 @@ pageArea.addEventListener("pointerdown", e=>{
   longPressTriggered = false;
   tafsirPressTriggered = false;
   clearLongPressTimer();
-  /* لا نوقف المشغل عند بداية اللمس؛ الضغط القصير يجب أن يبقى بلا تأثير صوتي. */
-  /* 200ms: تأهيل الآية للتفسير — لا نفتح النافذة إلا عند رفع الإصبع */
-  tafsirPressTimer = setTimeout(()=>{
-    tafsirPressTimer = null;
-    tafsirPressTriggered = true;
-    try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
-  }, TAFSIR_PRESS_MS);
-
-  /* 700ms: نحدد أن الضغط بلغ مدة تشغيل الآية؛ لا نشغّل الصوت قبل رفع الإصبع. */
-  longPressTimer = setTimeout(()=>{
-    longPressTimer = null;
-    longPressTriggered = true;
-    tafsirPressTriggered = false;
-  }, LONG_PRESS_MS);
+  /* لا ننفذ أي تشغيل أو تفسير أثناء بقاء الإصبع مضغوطاً. */
 }, {passive:true});
 
 pageArea.addEventListener("pointermove", e=>{
-  if(!longPressTimer) return;
+  if(!uiTapStartTime) return;
   const dx = e.clientX - uiTapStartX;
   const dy = e.clientY - uiTapStartY;
   /* إلغاء الضغط المطوّل فقط عند حركة واضحة (سحب صفحة) */
@@ -1142,8 +1129,8 @@ pageArea.addEventListener("pointerup", e=>{
     setTimeout(()=>{ longPressTriggered = false; }, 50);
     return;
   }
-  /* ضغط >= 200ms ثم رفع الإصبع → فتح التفسير */
-  if(!moved && tafsirPressTriggered){
+  /* من 200ms إلى أقل من 700ms: فتح التفسير بعد رفع الإصبع. */
+  if(!moved && elapsed >= TAFSIR_PRESS_MS){
     const px = e.clientX, py = e.clientY;
     setTimeout(()=>{ longPressTriggered = false; tafsirPressTriggered = false; }, 50);
     if(typeof onTafsirPressAyah === "function"){
