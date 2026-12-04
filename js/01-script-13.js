@@ -1977,7 +1977,7 @@ function drawAyahHighlight(item){
   }catch(e){}
 
 
-  if(highlightMode === "none") return;
+  if(highlightMode === "none" || highlightMode === "word-only") return;
   if(!item || !item.polygon || !page.complete) return;
 
   const targetPage = pageFromTiming(item) || currentPage;
