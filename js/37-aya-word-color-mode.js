@@ -110,6 +110,17 @@
    layer.style.visibility='';
   }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
  }
+ const wordOnlySetting=document.getElementById('ayaWordOnlySetting');
+ const wordOnlyToggle=document.getElementById('ayaWordOnlyToggle');
+ if(wordOnlyToggle){
+  wordOnlyToggle.checked=localStorage.getItem('ayaWordOnlyColorEnabled')==='1';
+  if(wordOnlySetting)wordOnlySetting.addEventListener('click',()=>{
+   wordOnlyToggle.checked=!wordOnlyToggle.checked;
+   localStorage.setItem('ayaWordOnlyColorEnabled',wordOnlyToggle.checked?'1':'0');
+   clearWord();
+   syncWord();
+  });
+ }
  function syncWord(){
   if(!enabled)return;
   if(audio.paused||!wordRanges.size){clearWord();return;}
@@ -123,7 +134,7 @@
   }
   if(found!==activeWord){
    clearWord();activeWord=found;
-   if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el){let wordColor='transparent';try{if(typeof highlightMode!=='undefined'&&highlightMode!=='none'){if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';else wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');}}catch(e){}el.style.setProperty('--aya-word-fill',wordColor);el.classList.add('aya-word-active');}}
+   if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el){let wordColor='transparent';try{if((typeof highlightMode!=='undefined'&&highlightMode!=='none')||localStorage.getItem('ayaWordOnlyColorEnabled')==='1'){if(typeof getAyahDisplayColor==='function'&&typeof highlightMode!=='undefined'&&highlightMode!=='none')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';else wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');}}catch(e){}el.style.setProperty('--aya-word-fill',wordColor);el.classList.add('aya-word-active');}}
   }
  }
  let wordFrame=0;
