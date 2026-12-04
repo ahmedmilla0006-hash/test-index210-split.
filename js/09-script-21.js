@@ -123,7 +123,17 @@
      * الذين لديهم timingId بسبب اختلاف محتوى القائمة القديمة.
      */
     const activeRewaya = (localStorage.getItem("ayaQiraat") === "warsh") ? "warsh" : "hafs";
-    Object.keys(RECITERS || {}).forEach(function(key){
+    // اجعل القراء الذين يدعمون تظليل الكلمة في مقدمة القائمة المرئية وبالترتيب المحدد.
+    const wordHighlightOrder = [
+      "minshawi", "husary", "shatri", "afasy", "yasser",
+      "abdulbasitMujawwad", "shuraim", "sudais", "hani"
+    ];
+    const allReaderKeys = Object.keys(RECITERS || {});
+    const orderedReaderKeys = [
+      ...wordHighlightOrder.filter(key => allReaderKeys.includes(key)),
+      ...allReaderKeys.filter(key => !wordHighlightOrder.includes(key))
+    ];
+    orderedReaderKeys.forEach(function(key){
       const r = RECITERS[key];
       if(!r || r.listenOnly || (r.rewaya || "hafs") !== activeRewaya) return;
 
@@ -139,7 +149,12 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "popup-item" + (key === current ? " glass-selected" : "");
-      btn.textContent = r.name || key;
+      const wordHighlightReaders = new Set([
+        "shatri", "minshawi", "afasy", "sudais", "hani",
+        "husary", "abdulbasitMujawwad", "shuraim", "yasser"
+      ]);
+      btn.textContent = (r.name || key) +
+        (wordHighlightReaders.has(key) ? " (يدعم تظليل الكلمة)" : "");
 
       btn.onclick = function(){
         /* غيّر القارئ فعلياً ثم شغّل نفس مسار التبديل الأصلي */

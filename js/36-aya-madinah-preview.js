@@ -135,6 +135,23 @@
       }
     }
   }
+  // التقاط أزرار السابق والتالي قبل أي معالج آخر وتوجيهها إلى التنقل الموحد.
+  document.addEventListener('click',function(event){
+    const button=event.target&&event.target.closest?event.target.closest('#prevButton,#nextButton'):null;
+    if(!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const delta=button.id==='prevButton'?-1:1;
+    if(typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(delta);
+  },true);
+
+  // استقبال رقم الصفحة مباشرة من دالة التنقل الأساسية، دون انتظار مراقبة src.
+  window.__ayaMadinahPageChanged=function(pageNumber){
+    if(!enabled) return;
+    const n=Math.max(1,Math.min(604,Number(pageNumber)||1));
+    if(n!==displayedPage || !layer.querySelector('svg')) loadPage(n);
+  };
+
   // نفس إيماءات المصحف العادي: نقرة سريعة للمشغل، متوسطة للتفسير،
   // ومطوّلة لبدء التلاوة من الآية المحددة.
   let ayahPressTimer=null, ayahPressStart=null, ayahPressLong=false, ayahPressTafsir=false, suppressMadinahClick=false, madinahTouchHandled=false;
@@ -284,8 +301,8 @@
     clearMadinahTouchTimers();touchStart=null;
     const dx=t?t.clientX-press.x:0, dy=t?t.clientY-press.y:0;
     if(touchSwipe || (Math.abs(dx)>=60 && Math.abs(dx)>Math.abs(dy)*1.2)){
-      if(dx<0 && typeof prevPage==='function') prevPage();
-      else if(dx>0 && typeof nextPage==='function') nextPage();
+      if(dx<0 && typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(-1);
+      else if(dx>0 && typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(1);
       touchSwipe=false;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
       return;
     }
@@ -495,20 +512,19 @@
   toggle.addEventListener('click',()=>setMode(!enabled));
   const mushafMenuButton=document.getElementById('mushafModeMenuButton');
   function updateMushafMenuLabel(){
-    if(mushafMenuButton) mushafMenuButton.textContent=enabled?'📖 المصحف: المدينة (اضغط للعودة للعادي)':'📖 المصحف: العادي (اضغط للتبديل إلى المدينة)';
+    if(mushafMenuButton) mushafMenuButton.textContent='📖 مصحف المدينة';
   }
   if(mushafMenuButton){
     mushafMenuButton.addEventListener('click',()=>{
-      setMode(!enabled);
+      // إخفاء المصحف العادي مؤقتاً؛ لا نحذف ملفاته أو وظائفه.
+      setMode(true);
       updateMushafMenuLabel();
       const close=document.getElementById('closeMenu');
       if(close) close.click();
     });
   }
-  // استعادة آخر مصحف اختاره المستخدم بعد إعادة فتح التطبيق.
-  let savedMushaf='standard';
-  try{savedMushaf=localStorage.getItem('ayaMushafMode')||'standard';}catch(e){}
-  if(savedMushaf==='madinah') setMode(true);
+  // تشغيل مصحف المدينة افتراضياً طوال فترة إخفاء المصحف العادي.
+  setMode(true);
   updateMushafMenuLabel();
   pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();if(n!==loadedPage)loadPage(n);}});
   const observer=new MutationObserver(()=>{

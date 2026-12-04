@@ -125,6 +125,11 @@ function loadPage(n, options = {}){
 
   loadQuranPageFromInternet(currentPage);
 
+  // أبلغ طبقة مصحف المدينة مباشرةً برقم الصفحة عند كل تنقّل.
+  if(typeof window.__ayaMadinahPageChanged === "function"){
+    window.__ayaMadinahPageChanged(currentPage);
+  }
+
   clearAyahHighlight();
 
   /* تجهيز مسبق لتوقيت كل سور الصفحة (يُسرّع الضغط المطوّل لاحقاً) */
@@ -167,7 +172,7 @@ function nextPage(){
 
   if(currentPage < TOTAL_PAGES){
     /* التقليب اليدوي مفعّل دائماً — يحدّث الصفحة والصوت لموضع الصفحة */
-    loadPage(currentPage + 1, {autoContinue:true});
+    loadPage(currentPage + 1);
   }
 
 }
@@ -180,10 +185,18 @@ function nextPage(){
 function prevPage(){
 
   if(currentPage > 1){
-    loadPage(currentPage - 1, {autoContinue:true});
+    loadPage(currentPage - 1);
   }
 
 }
+
+// واجهة تنقّل موحدة للأزرار وطبقة مصحف المدينة.
+window.__ayaNavigateMushafPage = function(delta){
+  const step = Number(delta);
+  if(step !== 1 && step !== -1) return;
+  const target = Math.max(1, Math.min(TOTAL_PAGES, currentPage + step));
+  if(target !== currentPage) loadPage(target);
+};
 
 
 /* =========================
@@ -422,11 +435,13 @@ let uiTapStartTime = 0;
 let longPressTimer = null;   /* مؤقت تشغيل الآية (700ms) */
 let tafsirPressTimer = null; /* مؤقت اختيار الآية للتفسير (200ms) */
 let longPressTriggered = false; /* تشغيل التلاوة */
+let longPressFiredForGesture = false; /* يمنع تكرار التشغيل بين المؤقت ورفع الإصبع */
 let tafsirPressTriggered = false; /* فتح التفسير */
 const TAFSIR_PRESS_MS = 200; /* اختيار الآية → التفسير */
 const LONG_PRESS_MS = 700;   /* اختيار الآية → القراءة */
 const TAP_MOVE_MAX = 28;
 const HIT_NEAREST_MAX = 80;
+
 
 function clearLongPressTimer(){
   if(longPressTimer){
@@ -1086,30 +1101,22 @@ pageArea.addEventListener("pointerdown", e=>{
   uiTapStartTime = Date.now();
   longPressTriggered = false;
   tafsirPressTriggered = false;
+  longPressFiredForGesture = false;
   clearLongPressTimer();
 
-  const pressX = e.clientX;
-  const pressY = e.clientY;
-
-  /* 200ms: تأهيل الآية للتفسير — لا نفتح النافذة إلا عند رفع الإصبع */
-  tafsirPressTimer = setTimeout(()=>{
-    tafsirPressTimer = null;
-    tafsirPressTriggered = true;
-    try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
-  }, TAFSIR_PRESS_MS);
-
-  /* 700ms: تشغيل التلاوة */
+  /* شغّل الآية فور اكتمال 700ms حتى لو بقي الإصبع مضغوطاً. */
   longPressTimer = setTimeout(()=>{
     longPressTimer = null;
+    if(!uiTapStartTime || longPressFiredForGesture) return;
+    longPressFiredForGesture = true;
     longPressTriggered = true;
-    /* ألغِ فتح التفسير لأن المستخدم اختار القراءة */
     tafsirPressTriggered = false;
-    onLongPressAyah(pressX, pressY);
+    onLongPressAyah(uiTapStartX, uiTapStartY);
   }, LONG_PRESS_MS);
 }, {passive:true});
 
 pageArea.addEventListener("pointermove", e=>{
-  if(!longPressTimer) return;
+  if(!uiTapStartTime) return;
   const dx = e.clientX - uiTapStartX;
   const dy = e.clientY - uiTapStartY;
   /* إلغاء الضغط المطوّل فقط عند حركة واضحة (سحب صفحة) */
@@ -1119,26 +1126,39 @@ pageArea.addEventListener("pointermove", e=>{
 }, {passive:true});
 
 pageArea.addEventListener("pointerup", e=>{
-  clearLongPressTimer();
-
   const dx = e.clientX - uiTapStartX;
   const dy = e.clientY - uiTapStartY;
   const elapsed = Date.now() - uiTapStartTime;
   const moved = Math.abs(dx) >= TAP_MOVE_MAX || Math.abs(dy) >= TAP_MOVE_MAX;
 
-  /* تشغيل تلاوة (700ms): لا تفتح تفسير ولا تبدّل الواجهة */
-  if(longPressTriggered){
-    setTimeout(()=>{ longPressTriggered = false; tafsirPressTriggered = false; }, 50);
+  clearLongPressTimer();
+
+  /* إذا نفّذ مؤقت 700ms التشغيل بالفعل، لا نكرره عند رفع الإصبع. */
+  if(longPressFiredForGesture){
+    uiTapStartTime = 0;
+    setTimeout(()=>{ longPressTriggered = false; }, 50);
     return;
   }
 
-  /* ضغط >= 200ms ثم رفع الإصبع → فتح التفسير */
-  if(!moved && tafsirPressTriggered){
+  /* احتياط: إذا اكتملت 700ms قبل الرفع ولم يعمل المؤقت بعد، شغّل الآن. */
+  if(!moved && elapsed >= LONG_PRESS_MS){
+    longPressFiredForGesture = true;
+    longPressTriggered = true;
+    tafsirPressTriggered = false;
+    onLongPressAyah(e.clientX, e.clientY);
+    uiTapStartTime = 0;
+    setTimeout(()=>{ longPressTriggered = false; }, 50);
+    return;
+  }
+
+  /* من 200ms إلى أقل من 700ms: فتح التفسير بعد رفع الإصبع. */
+  if(!moved && elapsed >= TAFSIR_PRESS_MS){
     const px = e.clientX, py = e.clientY;
     setTimeout(()=>{ longPressTriggered = false; tafsirPressTriggered = false; }, 50);
     if(typeof onTafsirPressAyah === "function"){
       onTafsirPressAyah(px, py);
     }
+    uiTapStartTime = 0;
     return;
   }
 
@@ -1148,6 +1168,7 @@ pageArea.addEventListener("pointerup", e=>{
   }
 
   tafsirPressTriggered = false;
+  uiTapStartTime = 0;
 }, {passive:true});
 
 pageArea.addEventListener("pointercancel", ()=>{
@@ -1575,6 +1596,7 @@ function updateReaderName(){
   readerName.textContent =
     reader ? reader.name : "اختر القارئ";
 
+
 }
 
 
@@ -1963,7 +1985,7 @@ function drawAyahHighlight(item){
   }catch(e){}
 
 
-  if(highlightMode === "none") return;
+  if(highlightMode === "none" || highlightMode === "word-only") return;
   if(!item || !item.polygon || !page.complete) return;
 
   const targetPage = pageFromTiming(item) || currentPage;
@@ -2471,6 +2493,8 @@ function getActiveTiming(){
 
 function syncHighlight(){
   if(!audio) return;
+  const wordOnlyMode = highlightMode === "word-only";
+  if(wordOnlyMode && typeof clearAyahHighlight === "function") clearAyahHighlight();
 
   /* أثناء انتقال seek أبقِ الآية المضغوط عليها ملوّنة،
      ولا تعرض الآيات التي يمرّ عليها الوقت القديم قبل وصول الصوت إليها. */
@@ -2478,13 +2502,13 @@ function syncHighlight(){
   if(pendingAyah){
     /* خلال تجهيز ملف السورة، لا نقارن وقت الصوت القديم بوقت السورة الجديدة. */
     if(audio.__ayaPendingAyahWaitingForSource){
-      if(typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
+      if(!wordOnlyMode && typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
       return;
     }
     const targetSec = Number(audio.__ayaPendingAyahTargetSec);
     const currentSec = Number(audio.currentTime) || 0;
     if(audio.seeking || (Number.isFinite(targetSec) && Math.abs(currentSec - targetSec) > 0.25)){
-      if(typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
+      if(!wordOnlyMode && typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
       return;
     }
     audio.__ayaPendingAyahHighlight = null;
@@ -3021,10 +3045,11 @@ function updateAudioSource(keepPosition = false, options = {}){
 readerSelect.value = selectedReader;
 updateReaderName();
 
-readerSelect.onchange = ()=>{
+readerSelect.onchange = async ()=>{
 
-  /* احفظ الآية الحالية قبل تبديل القارئ لنبدأ منها بعد التحميل */
+  /* احفظ موضع الصوت قبل أي انتظار، حتى نحدد الآية نفسها حتى لو كان التمييز مغلقاً */
   const wasPlaying = audio && !audio.paused;
+  const previousAudioTimeMs = audio ? (audio.currentTime || 0) * 1000 : 0;
   let targetAyah = null;
   let targetSurah = Number(
     currentAudioSurah ||
@@ -3057,7 +3082,38 @@ readerSelect.onchange = ()=>{
     }
   }
 
+  /* عند إيقاف التمييز قد لا تكون توقيتات القارئ الحالي محمّلة.
+     حمّلها قبل تغيير selectedReader، ثم استخرج الآية من زمن الصوت المحفوظ. */
+  if(targetAyah == null && audio && typeof loadTimingForCurrentSurah === "function"){
+    try{
+      if(!currentTiming.length || Number(timingSurahLoaded) !== targetSurah){
+        await loadTimingForCurrentSurah();
+      }
+      let previousItem = currentTiming.find(item =>
+        previousAudioTimeMs >= Number(item.start_time) &&
+        previousAudioTimeMs < Number(item.end_time)
+      );
+      if(!previousItem && currentTiming.length){
+        let nearest = null, nearestDistance = Infinity;
+        for(const item of currentTiming){
+          const start = Number(item.start_time), end = Number(item.end_time);
+          if(!Number.isFinite(start) || !Number.isFinite(end)) continue;
+          const distance = previousAudioTimeMs < start
+            ? start - previousAudioTimeMs
+            : previousAudioTimeMs >= end ? previousAudioTimeMs - end : 0;
+          if(distance < nearestDistance){ nearestDistance = distance; nearest = item; }
+        }
+        if(nearest && nearestDistance < 2500) previousItem = nearest;
+      }
+      if(previousItem && previousItem.ayah != null){
+        targetAyah = Number(previousItem.ayah);
+        if(previousItem._surah) targetSurah = Number(previousItem._surah);
+      }
+    }catch(e){ console.warn("[Aya reader switch ayah restore]",e); }
+  }
+
   selectedReader = readerSelect.value;
+  if(typeof window.__ayaWordColorReaderChanged==='function') window.__ayaWordColorReaderChanged();
 
   localStorage.setItem(
     "quranReader",

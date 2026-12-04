@@ -21,8 +21,17 @@
   const playBtn = document.getElementById("tafsirPlay");
   const currentBtn = document.getElementById("tafsirCurrent");
 
+  if(!document.getElementById("ayaTafsirWordStyle")){
+    const wordStyle=document.createElement("style");
+    wordStyle.id="ayaTafsirWordStyle";
+    wordStyle.textContent="#tafsirAyahText .aya-tafsir-word{display:inline-block;border:0;background:transparent;color:inherit;font:inherit;line-height:2.1;padding:0 2px;margin:0 1px;border-radius:7px;cursor:pointer}#tafsirAyahText .aya-tafsir-word:focus-visible{outline:2px solid #1687ff}#tafsirAyahText .aya-tafsir-word.aya-tafsir-word-active{color:#1687ff;background:rgba(22,135,255,.13);outline:1px solid rgba(22,135,255,.7)}";
+    document.head.appendChild(wordStyle);
+  }
+
   let tafsirSurah = 1, tafsirAyah = 1;
   const cache = {};
+  let wordAudio = null, activeWordButton = null, wordRequestToken = 0;
+  let reciterWasPlayingForWord = false;
 
   try{
     const saved = localStorage.getItem("aya_tafsir_edition");
@@ -64,6 +73,34 @@
       .trim();
   }
 
+  async function fetchTafsirJson(edition, surah, ayah){
+    const path = "tafsir/" + edition + "/" + surah + "/" + ayah + ".json";
+    const urls = [
+      "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/" + path,
+      "https://raw.githubusercontent.com/spa5k/tafsir_api/main/" + path
+    ];
+    let lastError = null;
+    for(const url of urls){
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(()=>controller.abort(), 10000) : null;
+      try{
+        const response = await fetch(url, {
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined
+        });
+        if(!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        if(!data || !(data.text || data.tafsir || data.content)) throw new Error("بيانات التفسير غير صالحة");
+        return data;
+      }catch(error){
+        lastError = error;
+      }finally{
+        if(timer) clearTimeout(timer);
+      }
+    }
+    throw lastError || new Error("تعذر الوصول إلى مصادر التفسير");
+  }
+
   async function loadTafsir(surah, ayah){
     surah = Math.max(1, Math.min(114, Number(surah)||1));
     ayah = Math.max(1, Math.min(maxAyah(surah), Number(ayah)||1));
@@ -79,16 +116,18 @@
     if(cache[key]){ render(cache[key]); return; }
 
     try{
-      const tafsirUrl = BASE + edition + "/" + surah + "/" + ayah + ".json";
       const ayahUrl = "https://api.alquran.cloud/v1/ayah/" + surah + ":" + ayah + "/quran-uthmani";
-      const [tr, ar] = await Promise.all([
-        fetch(tafsirUrl, { cache: "force-cache" }).then(r=>{ if(!r.ok) throw new Error("tafsir"); return r.json(); }),
-        fetch(ayahUrl, { cache: "force-cache" }).then(r=>r.ok?r.json():null).catch(()=>null)
+      const wordsUrl = "https://api.quran.com/api/v4/verses/by_key/" + surah + ":" + ayah + "?words=true&word_fields=text_uthmani,position";
+      const [tr, ar, wordData] = await Promise.all([
+        fetchTafsirJson(edition, surah, ayah),
+        fetch(ayahUrl, { cache: "force-cache" }).then(r=>r.ok?r.json():null).catch(()=>null),
+        fetch(wordsUrl, { headers:{Accept:"application/json"}, cache:"force-cache" }).then(r=>r.ok?r.json():null).catch(()=>null)
       ]);
       let uthmani = "";
       try{ uthmani = (ar && ar.data && ar.data.text) || ""; }catch(e){}
       const text = stripTafsirNoise((tr && (tr.text || tr.tafsir || tr.content)) || "");
-      const payload = { uthmani: uthmani, tafsir: text, edition: edition };
+      const verseWords = wordData && wordData.verse && Array.isArray(wordData.verse.words) ? wordData.verse.words.filter(w=>w && w.text_uthmani && Number(w.position)>0) : [];
+      const payload = { uthmani: uthmani, words: verseWords, tafsir: text, edition: edition };
       cache[key] = payload;
       render(payload);
     }catch(e){
@@ -97,8 +136,46 @@
     }
   }
 
+  function resumeReciterAfterWord(){
+    if(!reciterWasPlayingForWord) return;
+    reciterWasPlayingForWord = false;
+    try{
+      const reciterAudio = document.getElementById("audio");
+      if(reciterAudio && reciterAudio.paused) reciterAudio.play().catch(function(){});
+    }catch(e){}
+  }
+
+  function clearWordAudio(){
+    wordRequestToken++;
+    if(wordAudio){ try{ wordAudio.pause(); wordAudio.removeAttribute("src"); wordAudio.load(); }catch(e){} }
+    wordAudio = null;
+    if(activeWordButton) activeWordButton.classList.remove("aya-tafsir-word-active");
+    activeWordButton = null;
+    resumeReciterAfterWord();
+  }
+
+  function renderAyahWords(p){
+    if(!ayahTextEl) return;
+    clearWordAudio();
+    ayahTextEl.replaceChildren();
+    if(!Array.isArray(p.words) || !p.words.length){
+      ayahTextEl.textContent = p.uthmani || "";
+      return;
+    }
+    p.words.forEach(function(word,index){
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "aya-tafsir-word";
+      button.textContent = word.text_uthmani;
+      button.dataset.wordPosition = String(Number(word.position));
+      button.setAttribute("aria-label","استمع إلى كلمة " + word.text_uthmani);
+      ayahTextEl.appendChild(button);
+      if(index < p.words.length-1) ayahTextEl.appendChild(document.createTextNode(" "));
+    });
+  }
+
   function render(p){
-    if(ayahTextEl) ayahTextEl.textContent = p.uthmani || "";
+    renderAyahWords(p);
     if(bodyEl) bodyEl.textContent = p.tafsir || "لا يتوفر نص لهذه الآية.";
     setStatus(EDITIONS[p.edition] || "");
   }
@@ -114,7 +191,59 @@
     }catch(e){}
     loadTafsir(ref.surah, ref.ayah);
   }
-  function closeTafsir(){ if(overlay) overlay.classList.remove("show"); }
+  function closeTafsir(){ clearWordAudio(); if(overlay) overlay.classList.remove("show"); }
+
+  if(ayahTextEl){
+    ayahTextEl.addEventListener("click", async function(e){
+      const button = e.target && e.target.closest ? e.target.closest("button.aya-tafsir-word") : null;
+      if(!button || !ayahTextEl.contains(button)) return;
+      const position = Number(button.dataset.wordPosition);
+      if(!position) return;
+      const token = ++wordRequestToken;
+      if(wordAudio){ try{ wordAudio.pause(); wordAudio.removeAttribute("src"); wordAudio.load(); }catch(err){} }
+      if(activeWordButton) activeWordButton.classList.remove("aya-tafsir-word-active");
+      // أوقف القارئ مؤقتاً فقط إذا كان يعمل، لنستأنفه بعد انتهاء صوت الكلمة.
+      try{
+        const reciterAudio = document.getElementById("audio");
+        if(reciterAudio && !reciterAudio.paused) {
+          reciterWasPlayingForWord = true;
+          reciterAudio.pause();
+        }
+      }catch(err){}
+      activeWordButton = button;
+      wordAudio = new Audio("https://audio.qurancdn.com/wbw/" + String(tafsirSurah).padStart(3,"0") + "_" + String(tafsirAyah).padStart(3,"0") + "_" + String(position).padStart(3,"0") + ".mp3");
+      wordAudio.preload = "auto";
+      button.classList.add("aya-tafsir-word-active");
+      const currentAudio = wordAudio;
+      currentAudio.addEventListener("ended", function(){
+        if(token===wordRequestToken){
+          button.classList.remove("aya-tafsir-word-active");
+          activeWordButton=null;
+          wordAudio=null;
+          resumeReciterAfterWord();
+        }
+      }, {once:true});
+      currentAudio.addEventListener("error", function(){
+        if(token===wordRequestToken){
+          button.classList.remove("aya-tafsir-word-active");
+          activeWordButton=null;
+          wordAudio=null;
+          setStatus("تعذر تشغيل صوت هذه الكلمة.");
+          resumeReciterAfterWord();
+        }
+      }, {once:true});
+      try{ await currentAudio.play(); }
+      catch(err){
+        if(token===wordRequestToken){
+          button.classList.remove("aya-tafsir-word-active");
+          activeWordButton=null;
+          wordAudio=null;
+          setStatus("تعذر تشغيل صوت هذه الكلمة.");
+          resumeReciterAfterWord();
+        }
+      }
+    });
+  }
 
   if(btn) btn.onclick = function(){ openTafsir(); };
   if(closeBtn) closeBtn.onclick = closeTafsir;
