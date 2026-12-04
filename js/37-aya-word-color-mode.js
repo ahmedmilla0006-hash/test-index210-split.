@@ -97,19 +97,36 @@
   }
   return out;
  }
+ async function getPageData(n){
+  if(pageCache.has(n))return pageCache.get(n);
+  const p=String(n).padStart(3,'0');
+  const task=Promise.all([fetch(ELEMENTS_BASE+'pages/'+p+'.svg',{cache:'force-cache'}),fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',{cache:'force-cache'})])
+   .then(async ([svgRes,indexRes])=>{
+    if(!svgRes.ok||!indexRes.ok)throw new Error('تعذر تحميل بيانات كلمات الصفحة');
+    return {svg:await svgRes.text(),index:await indexRes.json()};
+   }).catch(err=>{pageCache.delete(n);throw err;});
+  pageCache.set(n,task);
+  try{const data=await task;pageCache.set(n,data);return data;}catch(err){throw err;}
+ }
+ // تحميل ملفات الكلمات وتوقيتاتها مسبقاً للصفحة الحالية والصفحتين التاليتين.
+ function preloadWordData(n,readerKey=selectedReader){
+  const pages=[n,n+1,n+2].filter(p=>p>=1&&p<=604);
+  pages.forEach(async p=>{
+   try{
+    const cached=await getPageData(p);
+    if(!isQuranComReader(readerKey))return;
+    const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
+    const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
+    await Promise.all(surahs.map(s=>getRecitation(s,readerKey)));
+   }catch(err){console.warn('[Aya word data preload]',p,readerKey,err);}
+  });
+ }
  async function loadWordsForPage(n){
   const token=++pageToken,readerKey=selectedReader;activePage=n;wordRanges.clear();clearWord();
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
   layer.style.visibility='hidden';
   try{
-   let cached=pageCache.get(n);
-   if(!cached){
-    const p=String(n).padStart(3,'0');
-    const [svgRes,indexRes]=await Promise.all([fetch(ELEMENTS_BASE+'pages/'+p+'.svg',{cache:'force-cache'}),fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',{cache:'force-cache'})]);
-    if(!svgRes.ok||!indexRes.ok)throw new Error('تعذر تحميل بيانات كلمات الصفحة');
-    cached={svg:await svgRes.text(),index:await indexRes.json()};
-    pageCache.set(n,cached);
-   }
+   const cached=await getPageData(n);
    if(token!==pageToken||!enabled)return;
    const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
    const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
@@ -177,7 +194,7 @@
  function updateWordPage(){
   if(!enabled)return;
   const p=pageNumber();
-  if(p!==activePage)loadWordsForPage(p);
+  if(p!==activePage){loadWordsForPage(p);preloadWordData(p);}
   align();
  }
  async function prepareSurah(surah){
@@ -283,6 +300,7 @@
   };
   layer.classList.add('active');
   loadWordsForPage(pageNumber());
+  preloadWordData(pageNumber());
   const wasPlaying=!audio.paused;
   window.updateAudioSource(false,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
@@ -356,6 +374,7 @@
    if(enabled){
     layer.classList.add('active');
     loadWordsForPage(pageNumber());
+    preloadWordData(pageNumber());
    }
   });
  };
