@@ -1112,6 +1112,10 @@ pageArea.addEventListener("pointerdown", e=>{
 
   const pressX = e.clientX;
   const pressY = e.clientY;
+  /* نتحقق من الكلمة فور بداية الضغط حتى لا يبدأ صوت الآية عند 700ms. */
+  const wordAudioTargetAtStart =
+    typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
+    window.__ayaHasWordAudioTargetAtPoint(pressX,pressY);
 
   /* 200ms: تأهيل الآية للتفسير — لا نفتح النافذة إلا عند رفع الإصبع */
   tafsirPressTimer = setTimeout(()=>{
@@ -1125,9 +1129,8 @@ pageArea.addEventListener("pointerdown", e=>{
     longPressTimer = null;
     longPressTriggered = true;
     tafsirPressTriggered = false;
-    /* إذا كان الإصبع فوق كلمة قابلة للتشغيل، ننتظر 1000ms للكلمة ولا نشغّل الآية. */
-    if(typeof window.__ayaHasWordAudioTargetAtPoint==="function" &&
-       window.__ayaHasWordAudioTargetAtPoint(pressX,pressY)){
+    /* الضغط على كلمة مخصص لصوت الكلمة؛ لا نشغّل صوت المشغل الأساسي عند 700ms. */
+    if(wordAudioTargetAtStart){
       wordPressAyahDeferred = true;
       return;
     }
@@ -1141,11 +1144,9 @@ pageArea.addEventListener("pointerdown", e=>{
     wordAudioPressTriggered = true;
     const played = await window.__ayaPlayWordAudioAtPoint(pressX,pressY);
     if(!played){
+      /* إذا تعذر صوت الكلمة، لا نرجع لتشغيل الآية تلقائياً. */
       wordAudioPressTriggered = false;
-      if(wordPressAyahDeferred){
-        wordPressAyahDeferred = false;
-        onLongPressAyah(pressX,pressY);
-      }
+      wordPressAyahDeferred = false;
     }else{
       wordPressAyahDeferred = false;
     }
