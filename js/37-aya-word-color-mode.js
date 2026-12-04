@@ -19,9 +19,14 @@
  layer.setAttribute('aria-hidden','true');
  pageArea.appendChild(layer);
  const style=document.createElement('style');
- style.textContent='#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:visible;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,transparent)!important;stroke:transparent!important;stroke-width:0!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1.2px rgba(20,105,230,.95)) drop-shadow(0 0 2.4px rgba(20,105,230,.55))}';
+ style.textContent='html.aya-word-only-mode #ayahHighlightLayer{display:none!important;visibility:hidden!important}#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:visible;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,transparent)!important;stroke:transparent!important;stroke-width:0!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1.2px rgba(20,105,230,.95)) drop-shadow(0 0 2.4px rgba(20,105,230,.55))}';
  document.head.appendChild(style);
 
+ function syncWordOnlyLayerMode(){
+  const only=typeof highlightMode!=='undefined'&&highlightMode==='word-only';
+  document.documentElement.classList.toggle('aya-word-only-mode',only);
+  if(only&&typeof clearAyahHighlight==='function')clearAyahHighlight();
+ }
  function pageNumber(){return Math.max(1,Math.min(604,Number(currentPage)||1))}
  function align(){
   const r=madinahLayer.getBoundingClientRect(),a=pageArea.getBoundingClientRect();
@@ -221,13 +226,7 @@
    }
   };
   window.syncHighlight=function(){
-   if(enabled&&typeof highlightMode!=='undefined'&&highlightMode==='word-only'){
-    // في وضع الكلمة فقط لا نشغّل مسار تمييز الآية الأساسي إطلاقاً؛
-    // لأنه قد يرسم طبقة الآية قبل/بعد تحديث طبقة الكلمات.
-    try{if(typeof clearAyahHighlight==='function')clearAyahHighlight();}catch(e){}
-    try{syncWord();}catch(e){}
-    return;
-   }
+   syncWordOnlyLayerMode();
    originalSyncHighlight.apply(this,arguments);
    if(enabled){try{syncWord();}catch(e){}}
   };
@@ -258,6 +257,10 @@
   const wasPlaying=!audio.paused;
   if(refreshAudio&&originalUpdateAudioSource)originalUpdateAudioSource.call(window,true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
+ document.addEventListener('click',function(e){
+  if(e.target&&e.target.closest&&e.target.closest('[data-highlight-mode]'))setTimeout(syncWordOnlyLayerMode,0);
+ },true);
+ syncWordOnlyLayerMode();
  window.__ayaWordColorReaderChanged=function(){
   if(selectedReader!=='shatri'&&enabled) disable(false);
   else if(AUTO_ENABLE_WORD_COLOR&&selectedReader==='shatri'&&!enabled&&madinahLayer.classList.contains('active')) enable();
