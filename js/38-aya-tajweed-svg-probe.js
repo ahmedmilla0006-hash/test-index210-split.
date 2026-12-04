@@ -23,7 +23,7 @@
   // مؤشر تشخيص مؤقت ظاهر للمستخدم لمعرفة أين يتوقف تحميل التجويد.
   const status=document.createElement('div');
   status.id='ayaTajweedStatus';
-  status.style.cssText='position:fixed;z-index:99999;top:8px;left:8px;padding:5px 8px;border-radius:6px;background:#222;color:#fff;font:12px Tahoma;direction:rtl;opacity:.9;pointer-events:none';
+  status.style.cssText='position:fixed;z-index:99999;top:8px;left:8px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:6px 8px;border-radius:6px;background:#222;color:#fff;font:11px/1.6 Tahoma;direction:rtl;white-space:normal;opacity:.95;pointer-events:none';
   status.textContent='التجويد: جاهز للفحص';
   document.body.appendChild(status);
   function setStatus(message){status.textContent='التجويد: '+message;}
