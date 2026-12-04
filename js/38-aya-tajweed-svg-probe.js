@@ -1,9 +1,11 @@
-/* تجربة تلوين أحكام التجويد على صفحة مصحف المدينة فقط */
+/* تلوين كلمات أحكام التجويد داخل طبقة كلمات مصحف المدينة فقط */
 (function(){
   'use strict';
   if(window.__ayaTajweedPageColorLoaded) return;
   window.__ayaTajweedPageColorLoaded=true;
-  const apiCache=new Map();
+
+  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
+  const chapterCache=new Map(), pageIndexCache=new Map();
   const palette={
     ham_wasl:'#9e9e9e', slnt:'#9e9e9e', laam_shamsiyah:'#e6a700',
     madda_normal:'#2196f3', madda_permissible:'#03a9f4',
@@ -12,69 +14,127 @@
     idgham_ghunnah:'#4caf50', idgham_wo_ghunnah:'#8bc34a',
     iqlab:'#e91e63', ghunnah:'#26a69a'
   };
-  function getTagColor(text){
-    // Quran.com يضع اسم الحكم داخل class في وسم <tajweed>،
-    // وليس اسم الحكم كاسم للوسم نفسه.
-    const source=String(text||'');
-    const tags=[...source.matchAll(/<tajweed\b[^>]*\bclass\s*=\s*["']?([a-z_]+)/gi)]
+
+  const style=document.createElement('style');
+  style.textContent=
+    '#ayaWordColorLayer g.word.aya-tajweed-word path{' +
+    'fill:var(--aya-tajweed-color)!important;stroke:none!important;' +
+    '}';
+  document.head.appendChild(style);
+
+  function getTagColor(source){
+    const tags=[...String(source||'').matchAll(/<tajweed\\b[^>]*\\bclass\\s*=\\s*["']?([a-z_]+)/gi)]
       .map(m=>m[1].toLowerCase());
     for(const tag of tags) if(palette[tag]) return palette[tag];
     return null;
   }
+
   async function getChapter(chapter){
-    if(apiCache.has(chapter)) return apiCache.get(chapter);
+    if(chapterCache.has(chapter)) return chapterCache.get(chapter);
     const task=fetch('https://api.quran.com/api/v4/verses/by_chapter/'+chapter+
-      '?language=ar&words=false&per_page=300&fields=text_uthmani_tajweed')
-      .then(r=>{if(!r.ok) throw new Error('Quran.com '+r.status);return r.json();})
+      '?language=ar&words=false&per_page=300&fields=text_uthmani_tajweed',
+      {headers:{Accept:'application/json'},cache:'force-cache'})
+      .then(r=>{if(!r.ok)throw new Error('Quran.com '+r.status);return r.json();})
       .then(data=>{
-        const map=new Map();
-        (data.verses||[]).forEach(v=>map.set(String(v.verse_key),getTagColor(v.text_uthmani_tajweed)));
-        return map;
+        const result=new Map();
+        (data.verses||[]).forEach(v=>{
+          const verseKey=String(v.verse_key||'');
+          const marked=String(v.text_uthmani_tajweed||'');
+          // كل مقطع مفصول بمسافة يمثل كلمة؛ نحافظ على ترتيب الكلمات
+          // حتى تتطابق أرقامها مع word_key في فهرس SVG.
+          const tokens=marked.trim().split(/\\s+/);
+          let wordNumber=0;
+          tokens.forEach(token=>{
+            const plain=token.replace(/<[^>]*>/g,'').trim();
+            if(!plain)return;
+            wordNumber++;
+            const color=getTagColor(token);
+            if(color)result.set(verseKey+':'+wordNumber,color);
+          });
+        });
+        return result;
       });
-    apiCache.set(chapter,task);
-    try{return await task;}catch(e){apiCache.delete(chapter);throw e;}
+    chapterCache.set(chapter,task);
+    try{return await task;}catch(e){chapterCache.delete(chapter);throw e;}
   }
+
+  async function getPageIndex(page){
+    if(pageIndexCache.has(page))return pageIndexCache.get(page);
+    const p=String(page).padStart(3,'0');
+    const task=fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',
+      {headers:{Accept:'application/json'},cache:'force-cache'})
+      .then(r=>{if(!r.ok)throw new Error('SVG word index '+r.status);return r.json();});
+    pageIndexCache.set(page,task);
+    try{return await task;}catch(e){pageIndexCache.delete(page);throw e;}
+  }
+
+  let runToken=0, queued=false;
   async function paint(){
-    const layer=document.getElementById('ayaMadinahLayer');
-    if(!layer||!layer.classList.contains('active')) return;
-    const svg=layer.querySelector('svg');
-    if(!svg) return;
-    const polygons=[...svg.querySelectorAll('.ayahPolygon[surah][ayah]')];
-    if(!polygons.length) return;
-    const chapters=[...new Set(polygons.map(p=>Number(p.getAttribute('surah'))).filter(n=>n>0))];
+    const madinah=document.getElementById('ayaMadinahLayer');
+    const wordLayer=document.getElementById('ayaWordColorLayer');
+    if(!madinah||!madinah.classList.contains('active')||!wordLayer)return;
+    const pageSvg=madinah.querySelector('svg');
+    const wordsSvg=wordLayer.querySelector('svg');
+    if(!pageSvg||!wordsSvg)return;
+
+    const token=++runToken;
+    const page=Math.max(1,Math.min(604,Number(
+      (pageSvg.getAttribute('aria-label')||'').match(/(\\d+)/)?.[1]||
+      (typeof currentPage!=='undefined'?currentPage:1)
+    )||1));
+
     try{
-      const maps=new Map();
-      await Promise.all(chapters.map(async n=>maps.set(n,await getChapter(n))));
-      if(!layer.classList.contains('active')||!layer.contains(svg)) return;
-      polygons.forEach(poly=>{
-        const key=String(poly.getAttribute('surah'))+':'+String(poly.getAttribute('ayah'));
-        const color=maps.get(Number(poly.getAttribute('surah')))?.get(key);
-        poly.classList.remove('aya-tajweed-colored');
-        poly.style.removeProperty('fill');
-        poly.style.removeProperty('fill-opacity');
-        poly.style.removeProperty('stroke');
-        if(!color) return;
-        poly.classList.add('aya-tajweed-colored');
-        poly.style.setProperty('fill',color,'important');
-        poly.style.setProperty('fill-opacity','0.20','important');
-        poly.style.setProperty('stroke',color,'important');
-        poly.style.setProperty('stroke-width','0.65','important');
+      const index=await getPageIndex(page);
+      const keys=(index.words||[]).map(w=>String(w.word_key||'')).filter(Boolean);
+      const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
+      const chapters=await Promise.all(surahs.map(async s=>[s,await getChapter(s)]));
+      if(token!==runToken||!madinah.classList.contains('active')||
+         !madinah.contains(pageSvg)||!wordLayer.contains(wordsSvg))return;
+
+      const colors=new Map();
+      chapters.forEach(([s,map])=>{
+        keys.forEach(key=>{
+          if(Number(key.split(':')[0])!==s)return;
+          const color=map.get(key);
+          if(color)colors.set(key,color);
+        });
       });
-    }catch(error){console.warn('Aya Tajweed coloring:',error);}
+
+      // امسح تلوين التجويد السابق فقط، ولا تمس تلوين الكلمة النشط بالصوت.
+      wordsSvg.querySelectorAll('g.word.aya-tajweed-word').forEach(el=>{
+        el.classList.remove('aya-tajweed-word');
+        el.style.removeProperty('--aya-tajweed-color');
+      });
+      colors.forEach((color,key)=>{
+        const escaped=window.CSS&&CSS.escape?CSS.escape(key):key.replace(/["\\]/g,'\\$&');
+        const word=wordsSvg.querySelector('g.word[data-word-key="'+escaped+'"]');
+        if(!word)return;
+        word.style.setProperty('--aya-tajweed-color',color);
+        word.classList.add('aya-tajweed-word');
+      });
+      console.info('[Aya Tajweed] page',page,'colored words',colors.size);
+    }catch(error){
+      console.warn('[Aya Tajweed word coloring]',error);
+    }
   }
-  let queued=false;
+
   function schedule(){
-    if(queued)return;queued=true;
-    setTimeout(()=>{queued=false;paint();},250);
+    if(queued)return;
+    queued=true;
+    setTimeout(()=>{queued=false;paint();},300);
   }
-  const observer=new MutationObserver(schedule);
+
   function start(){
-    const layer=document.getElementById('ayaMadinahLayer');
-    if(!layer){setTimeout(start,400);return;}
-    observer.observe(layer,{childList:true,subtree:true});
-    schedule();
+    const madinah=document.getElementById('ayaMadinahLayer');
+    if(!madinah){setTimeout(start,300);return;}
+    const observer=new MutationObserver(schedule);
+    observer.observe(document.body,{childList:true,subtree:true});
+    observer.observe(madinah,{attributes:true,attributeFilter:['class']});
     document.addEventListener('click',schedule,true);
     window.addEventListener('resize',schedule);
+    schedule();
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  if(document.readyState==='loading')
+    document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
 })();
