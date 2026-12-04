@@ -67,7 +67,7 @@
   function start(){
     const layer=document.getElementById('ayaMadinahLayer');
     if(!layer){setTimeout(start,400);return;}
-    observer.observe(layer,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    observer.observe(layer,{childList:true,subtree:true});
     schedule();
     document.addEventListener('click',schedule,true);
     window.addEventListener('resize',schedule);
