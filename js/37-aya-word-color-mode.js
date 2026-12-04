@@ -160,6 +160,16 @@
 
  // تشغيل تسجيل مستقل للكلمة من Quran.com، دون قصّها من تسجيل القارئ.
  let ayaWordAudio=null, standaloneWordElement=null;
+ window.__ayaHasWordAudioTargetAtPoint=function(clientX,clientY){
+  if(!enabled||!isQuranComReader(selectedReader)||!madinahLayer.classList.contains('active'))return false;
+  for(const el of layer.querySelectorAll('g.word[data-word-key]')){
+   const r=el.getBoundingClientRect();
+   if(clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom){
+    return /^(\\d+):(\\d+):(\\d+)$/.test(String(el.getAttribute('data-word-key')||''));
+   }
+  }
+  return false;
+ };
  function clearStandaloneWord(){
   if(standaloneWordElement)standaloneWordElement.classList.remove('aya-word-active');
   standaloneWordElement=null;
