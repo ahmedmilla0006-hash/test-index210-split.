@@ -464,6 +464,11 @@
    }
   });
  };
+ // واجهة للمشغل الأساسي: تجهّز تسجيل القارئ قبل طلب الرابط بشكل متزامن.
+ window.__ayaPrepareQuranComReader=async function(readerKey,surah){
+  if(!isQuranComReader(readerKey))return null;
+  return getRecitation(Number(surah||currentAudioSurah||getSurahNumberForPage(currentPage)),readerKey);
+ };
  // مصدر الصوت والتوقيت موحّد من Quran.com للقراء الذين ثبت توفر segments لهم.
  const baseGetAudioUrl=window.getAudioUrl;
  const baseUpdateAudioSource=window.updateAudioSource;
