@@ -3137,6 +3137,16 @@ readerSelect.onchange = async ()=>{
   updateReaderName();
   currentAudioSurah = targetSurah;
 
+  /* جهّز تسجيل Quran.com الجديد قبل طلب الرابط المتزامن من المشغل الأساسي. */
+  if(typeof window.__ayaPrepareQuranComReader === "function"){
+    try{
+      await window.__ayaPrepareQuranComReader(selectedReader, currentAudioSurah);
+    }catch(error){
+      console.error("[Aya reader switch: Quran.com preparation failed]",selectedReader,currentAudioSurah,error);
+      audio.pause();
+      return;
+    }
+  }
   /* حمّل صوت القارئ الجديد ثم ابحث عن نفس الآية في توقيته */
   const url = getAudioUrl(selectedReader, currentPage, currentAudioSurah);
   if(!url){
