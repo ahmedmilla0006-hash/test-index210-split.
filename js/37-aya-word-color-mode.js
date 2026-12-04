@@ -273,8 +273,17 @@
  }
  function refreshWordToggleButton(){
   const button=document.querySelector('#highlightSettingsOverlay [data-word-color-toggle]');
-  if(button){button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';button.classList.toggle('active',wordHighlightEnabled);}
+  if(button){
+   const madinahSelected=madinahLayer.classList.contains('active');
+   button.hidden=!madinahSelected;
+   button.style.display=madinahSelected?'':'none';
+   button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
+   button.classList.toggle('active',wordHighlightEnabled);
+  }
  }
+ // أظهر خيار تمييز الكلمة حصراً عند اختيار مصحف المدينة، وأخفه فور العودة للمصحف العادي.
+ const mushafModeObserver=new MutationObserver(refreshWordToggleButton);
+ mushafModeObserver.observe(madinahLayer,{attributes:true,attributeFilter:['class']});
  document.addEventListener('click',function(e){
   const toggle=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-word-color-toggle]');
   if(toggle){
