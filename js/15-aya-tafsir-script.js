@@ -31,6 +31,7 @@
   let tafsirSurah = 1, tafsirAyah = 1;
   const cache = {};
   let wordAudio = null, activeWordButton = null, wordRequestToken = 0;
+  let reciterWasPlayingForWord = false;
 
   try{
     const saved = localStorage.getItem("aya_tafsir_edition");
@@ -108,12 +109,22 @@
     }
   }
 
+  function resumeReciterAfterWord(){
+    if(!reciterWasPlayingForWord) return;
+    reciterWasPlayingForWord = false;
+    try{
+      const reciterAudio = document.getElementById("audio");
+      if(reciterAudio && reciterAudio.paused) reciterAudio.play().catch(function(){});
+    }catch(e){}
+  }
+
   function clearWordAudio(){
     wordRequestToken++;
     if(wordAudio){ try{ wordAudio.pause(); wordAudio.removeAttribute("src"); wordAudio.load(); }catch(e){} }
     wordAudio = null;
     if(activeWordButton) activeWordButton.classList.remove("aya-tafsir-word-active");
     activeWordButton = null;
+    resumeReciterAfterWord();
   }
 
   function renderAyahWords(p){
@@ -166,15 +177,46 @@
       const token = ++wordRequestToken;
       if(wordAudio){ try{ wordAudio.pause(); wordAudio.removeAttribute("src"); wordAudio.load(); }catch(err){} }
       if(activeWordButton) activeWordButton.classList.remove("aya-tafsir-word-active");
+      // أوقف القارئ مؤقتاً فقط إذا كان يعمل، لنستأنفه بعد انتهاء صوت الكلمة.
+      try{
+        const reciterAudio = document.getElementById("audio");
+        if(reciterAudio && !reciterAudio.paused) {
+          reciterWasPlayingForWord = true;
+          reciterAudio.pause();
+        }
+      }catch(err){}
       activeWordButton = button;
       wordAudio = new Audio("https://audio.qurancdn.com/wbw/" + String(tafsirSurah).padStart(3,"0") + "_" + String(tafsirAyah).padStart(3,"0") + "_" + String(position).padStart(3,"0") + ".mp3");
       wordAudio.preload = "auto";
       button.classList.add("aya-tafsir-word-active");
       const currentAudio = wordAudio;
-      currentAudio.addEventListener("ended", function(){ if(token===wordRequestToken){ button.classList.remove("aya-tafsir-word-active"); activeWordButton=null; wordAudio=null; } }, {once:true});
-      currentAudio.addEventListener("error", function(){ if(token===wordRequestToken){ button.classList.remove("aya-tafsir-word-active"); activeWordButton=null; wordAudio=null; setStatus("تعذر تشغيل صوت هذه الكلمة."); } }, {once:true});
+      currentAudio.addEventListener("ended", function(){
+        if(token===wordRequestToken){
+          button.classList.remove("aya-tafsir-word-active");
+          activeWordButton=null;
+          wordAudio=null;
+          resumeReciterAfterWord();
+        }
+      }, {once:true});
+      currentAudio.addEventListener("error", function(){
+        if(token===wordRequestToken){
+          button.classList.remove("aya-tafsir-word-active");
+          activeWordButton=null;
+          wordAudio=null;
+          setStatus("تعذر تشغيل صوت هذه الكلمة.");
+          resumeReciterAfterWord();
+        }
+      }, {once:true});
       try{ await currentAudio.play(); }
-      catch(err){ if(token===wordRequestToken){ button.classList.remove("aya-tafsir-word-active"); activeWordButton=null; wordAudio=null; setStatus("تعذر تشغيل صوت هذه الكلمة."); } }
+      catch(err){
+        if(token===wordRequestToken){
+          button.classList.remove("aya-tafsir-word-active");
+          activeWordButton=null;
+          wordAudio=null;
+          setStatus("تعذر تشغيل صوت هذه الكلمة.");
+          resumeReciterAfterWord();
+        }
+      }
     });
   }
 
