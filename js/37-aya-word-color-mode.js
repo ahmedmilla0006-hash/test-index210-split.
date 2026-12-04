@@ -117,7 +117,10 @@
  }
  function syncWord(){
   if(!enabled)return;
-  if(audio.paused||!wordRanges.size){clearWord();return;}
+  const mode=typeof highlightMode!=='undefined'?highlightMode:'word-color';
+  // تمييز الكلمة يعمل مع التلوين والتظليل ووضع الكلمة فقط.
+  // يتوقف فقط عند اختيار «بدون تمييز».
+  if(mode==='none'||audio.paused||!wordRanges.size){clearWord();return;}
   const t=audio.currentTime*1000-150;let found='',latestStart=-1;
   // عند تداخل توقيت كلمتين نختار المقطع الذي بدأ أقرب إلى اللحظة الحالية.
   // ونفحص كل فترات الكلمة، بما فيها مرات تكرارها.
@@ -126,9 +129,19 @@
     if(t>=r[0]&&t<r[1]&&r[0]>=latestStart){latestStart=r[0];found=key;}
    }
   }
-  if(found!==activeWord){
-   clearWord();activeWord=found;
-   if(found){const el=layer.querySelector('g.word[data-word-key="'+found+'"]');if(el){let wordColor='transparent';try{if(typeof highlightMode!=='undefined'&&highlightMode!=='none'){if(highlightMode==='word-only')wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');else if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';}}catch(e){}el.style.setProperty('--aya-word-fill',wordColor);el.classList.add('aya-word-active');}}
+  if(found!==activeWord){clearWord();activeWord=found;}
+  if(found){
+   const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
+   if(el){
+    let wordColor='transparent';
+    try{
+     if(mode==='word-only')wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');
+     else if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';
+    }catch(e){}
+    // تحديث مظهر الكلمة حتى عند تغيير الوضع وهي ما تزال نشطة.
+    el.style.setProperty('--aya-word-fill',wordColor);
+    el.classList.add('aya-word-active');
+   }
   }
  }
  let wordFrame=0;
