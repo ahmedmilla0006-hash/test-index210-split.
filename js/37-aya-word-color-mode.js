@@ -221,11 +221,7 @@
    }
   };
   window.syncHighlight=function(){
-   if(enabled&&typeof highlightMode!=='undefined'&&highlightMode==='word-only'&&typeof window.drawAyahHighlight==='function'){
-    const draw=window.drawAyahHighlight;
-    window.drawAyahHighlight=function(){};
-    try{originalSyncHighlight.apply(this,arguments);}finally{window.drawAyahHighlight=draw;}
-   }else originalSyncHighlight.apply(this,arguments);
+   originalSyncHighlight.apply(this,arguments);
    if(enabled){try{syncWord();}catch(e){}}
   };
   window.updateAudioSource=async function(keepPosition=false,options={}){
