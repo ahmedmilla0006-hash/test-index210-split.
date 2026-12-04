@@ -372,10 +372,8 @@
   layer.classList.add('active');
   loadWordsForPage(pageNumber());
   preloadWordData(pageNumber());
-  if(timingSupported){
-   const wasPlaying=!audio.paused;
-   window.updateAudioSource(true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
-  }
+  // تبديل نمط المصحف لا يغيّر ملف الصوت؛ مصدر Quran.com موحّد أصلاً
+  // للقراء المدعومين، وإعادة تحميله هنا كانت تعيد التشغيل من البداية.
  }
  function disable(refreshAudio=true){
   if(!enabled)return;
