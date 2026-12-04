@@ -1288,6 +1288,12 @@ const RECITERS = {
     timingId: 133,
     complete: true
   },
+  maherMurattal: {
+    name: "الشيخ ماهر المعيقلي مرتل",
+    server: "https://server12.mp3quran.net/maher/",
+    timingId: 133,
+    complete: true
+  },
   qatami: {
     name: "الشيخ ناصر القطامي",
     server: "https://server6.mp3quran.net/qtm/",
