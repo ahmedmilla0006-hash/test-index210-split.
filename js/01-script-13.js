@@ -1498,6 +1498,14 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
   const surahNumber =
     Number(explicitSurah || getSurahNumberForPage(pageNumber)) || 1;
 
+  /* إذا جهّز وضع تمييز الكلمات تسجيل Quran.com لهذا القارئ والسورة،
+     فاجعل المشغّل الأساسي يستخدم الملف نفسه قبل أي مسار MP3Quran بديل. */
+  try{
+    const quranComUrls = window.__ayaQuranComAudioUrls;
+    const quranComUrl = quranComUrls && quranComUrls[String(readerKey)+":"+String(surahNumber)];
+    if(quranComUrl) return quranComUrl;
+  }catch(e){}
+
   const fileNumber =
     String(surahNumber).padStart(3, "0");
 
