@@ -172,7 +172,7 @@ function nextPage(){
 
   if(currentPage < TOTAL_PAGES){
     /* التقليب اليدوي مفعّل دائماً — يحدّث الصفحة والصوت لموضع الصفحة */
-    loadPage(currentPage + 1, {autoContinue:true});
+    loadPage(currentPage + 1);
   }
 
 }
@@ -185,7 +185,7 @@ function nextPage(){
 function prevPage(){
 
   if(currentPage > 1){
-    loadPage(currentPage - 1, {autoContinue:true});
+    loadPage(currentPage - 1);
   }
 
 }
@@ -195,7 +195,7 @@ window.__ayaNavigateMushafPage = function(delta){
   const step = Number(delta);
   if(step !== 1 && step !== -1) return;
   const target = Math.max(1, Math.min(TOTAL_PAGES, currentPage + step));
-  if(target !== currentPage) loadPage(target, {autoContinue:true});
+  if(target !== currentPage) loadPage(target);
 };
 
 
