@@ -43,10 +43,20 @@
   // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها، خصوصاً تكبير الصفحتين 1 و2.
   const pageSvg=isMadinahActive()?madinahLayer.querySelector('svg'):null;
   const wordsSvg=layer.querySelector('svg');
-  if(pageSvg&&wordsSvg){
-   wordsSvg.style.transform=pageSvg.style.transform||'';
-   wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
-   wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
+  if(wordsSvg){
+   if(pageSvg){
+    wordsSvg.style.transform=pageSvg.style.transform||'';
+    wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
+    wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
+   }else{
+    // طبّق تكبير صفحتي الافتتاح نفسه المستخدم في مصحف المدينة (1.5x).
+    const openingPageFactor=pageNumber()<=2?1.5:1;
+    const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
+    const value=userScale*openingPageFactor;
+    wordsSvg.style.transform=openingPageFactor>1?'translateY(-33.333%) scale('+value+')':'scale('+value+')';
+    wordsSvg.style.transformOrigin='center top';
+    wordsSvg.style.transformBox='';
+   }
    wordsSvg.style.transition='none';
   }
  }
