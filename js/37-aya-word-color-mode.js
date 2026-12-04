@@ -161,7 +161,8 @@
  // تشغيل تسجيل مستقل للكلمة من Quran.com، دون قصّها من تسجيل القارئ.
  let ayaWordAudio=null, standaloneWordElement=null;
  window.__ayaHasWordAudioTargetAtPoint=function(clientX,clientY){
-  if(!enabled||!madinahLayer.classList.contains('active'))return false;
+  /* كشف موضع الكلمة مستقل عن حالة تفعيل التوقيت؛ نحتاجه لمنع تشغيل الآية عند 700ms حتى لو كانت تهيئة التلوين ما زالت جارية. */
+  if(!madinahLayer.classList.contains('active')||!layer.querySelector('svg'))return false;
   for(const el of layer.querySelectorAll('g.word[data-word-key]')){
    const r=el.getBoundingClientRect();
    if(clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom){
