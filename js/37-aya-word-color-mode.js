@@ -404,67 +404,6 @@
   };
  }
 
- // تشغيل كلمة منفردة عند استمرار الضغط أكثر من ثانية، دون تغيير مدد الضغط الأصلية.
- let soloWordTimer=null,soloWordStop=null,soloWordStartPoint=null,soloWordMoved=false;
- function cancelSoloWordPress(){
-  if(soloWordTimer){clearTimeout(soloWordTimer);soloWordTimer=null;}
-  soloWordStartPoint=null;
-  soloWordMoved=false;
- }
- function playSoloWordAtPoint(x,y){
-  if(!enabled||!isQuranComReader(selectedReader)||!madinahLayer.classList.contains('active')||audio.paused)return false;
-  const words=layer.querySelectorAll('g.word[data-word-key]');
-  let target=null;
-  for(const el of words){
-   const r=el.getBoundingClientRect();
-   if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){target=el;break;}
-  }
-  if(!target)return false;
-  const key=target.getAttribute('data-word-key')||'';
-  const ranges=wordRanges.get(key);
-  if(!ranges||!ranges.length)return false;
-  const parts=key.split(':').map(Number),surah=parts[0],ayah=parts[1];
-  const verse=Array.isArray(currentTiming)?currentTiming.find(v=>
-   Number(v._surah||timingSurahLoaded)===surah&&Number(v.ayah)===ayah
-  ):null;
-  if(!verse)return false;
-  const now=audio.currentTime*1000;
-  if(now<Number(verse.start_time)||now>=Number(verse.end_time))return false;
-  const range=ranges.find(r=>Number(r[2])===surah&&r[0]>=Number(verse.start_time)&&r[1]<=Number(verse.end_time));
-  if(!range)return false;
-  if(soloWordStop){clearInterval(soloWordStop);soloWordStop=null;}
-  try{
-   if(typeof resetRepeat==='function')resetRepeat();
-   audio.currentTime=range[0]/1000;
-   audio.play().catch(()=>{});
-   soloWordStop=setInterval(()=>{
-    if(audio.currentTime*1000>=range[1]){
-     clearInterval(soloWordStop);soloWordStop=null;
-     audio.pause();
-    }
-   },20);
-   return true;
-  }catch(e){return false;}
- }
- pageArea.addEventListener('pointerdown',e=>{
-  if(!enabled||!isQuranComReader(selectedReader)||!madinahLayer.classList.contains('active'))return;
-  if(e.target&&e.target.closest&&e.target.closest('.player,.menu-button,.side-menu,.popup-overlay'))return;
-  cancelSoloWordPress();
-  soloWordStartPoint={x:e.clientX,y:e.clientY};
-  const x=e.clientX,y=e.clientY;
-  soloWordTimer=setTimeout(()=>{
-   soloWordTimer=null;
-   if(!soloWordMoved)playSoloWordAtPoint(x,y);
-  },1000);
- },{passive:true});
- pageArea.addEventListener('pointermove',e=>{
-  if(!soloWordStartPoint||!soloWordTimer)return;
-  if(Math.abs(e.clientX-soloWordStartPoint.x)>28||Math.abs(e.clientY-soloWordStartPoint.y)>28){
-   cancelSoloWordPress();
-  }
- },{passive:true});
- pageArea.addEventListener('pointerup',cancelSoloWordPress,{passive:true});
- pageArea.addEventListener('pointercancel',cancelSoloWordPress,{passive:true});
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
