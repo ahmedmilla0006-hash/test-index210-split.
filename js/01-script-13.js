@@ -3037,10 +3037,11 @@ function updateAudioSource(keepPosition = false, options = {}){
 readerSelect.value = selectedReader;
 updateReaderName();
 
-readerSelect.onchange = ()=>{
+readerSelect.onchange = async ()=>{
 
-  /* احفظ الآية الحالية قبل تبديل القارئ لنبدأ منها بعد التحميل */
+  /* احفظ موضع الصوت قبل أي انتظار، حتى نحدد الآية نفسها حتى لو كان التمييز مغلقاً */
   const wasPlaying = audio && !audio.paused;
+  const previousAudioTimeMs = audio ? (audio.currentTime || 0) * 1000 : 0;
   let targetAyah = null;
   let targetSurah = Number(
     currentAudioSurah ||
@@ -3071,6 +3072,36 @@ readerSelect.onchange = ()=>{
       targetAyah = Number(nearest.ayah);
       if(nearest._surah) targetSurah = Number(nearest._surah);
     }
+  }
+
+  /* عند إيقاف التمييز قد لا تكون توقيتات القارئ الحالي محمّلة.
+     حمّلها قبل تغيير selectedReader، ثم استخرج الآية من زمن الصوت المحفوظ. */
+  if(targetAyah == null && audio && typeof loadTimingForCurrentSurah === "function"){
+    try{
+      if(!currentTiming.length || Number(timingSurahLoaded) !== targetSurah){
+        await loadTimingForCurrentSurah();
+      }
+      let previousItem = currentTiming.find(item =>
+        previousAudioTimeMs >= Number(item.start_time) &&
+        previousAudioTimeMs < Number(item.end_time)
+      );
+      if(!previousItem && currentTiming.length){
+        let nearest = null, nearestDistance = Infinity;
+        for(const item of currentTiming){
+          const start = Number(item.start_time), end = Number(item.end_time);
+          if(!Number.isFinite(start) || !Number.isFinite(end)) continue;
+          const distance = previousAudioTimeMs < start
+            ? start - previousAudioTimeMs
+            : previousAudioTimeMs >= end ? previousAudioTimeMs - end : 0;
+          if(distance < nearestDistance){ nearestDistance = distance; nearest = item; }
+        }
+        if(nearest && nearestDistance < 2500) previousItem = nearest;
+      }
+      if(previousItem && previousItem.ayah != null){
+        targetAyah = Number(previousItem.ayah);
+        if(previousItem._surah) targetSurah = Number(previousItem._surah);
+      }
+    }catch(e){ console.warn("[Aya reader switch ayah restore]",e); }
   }
 
   selectedReader = readerSelect.value;
