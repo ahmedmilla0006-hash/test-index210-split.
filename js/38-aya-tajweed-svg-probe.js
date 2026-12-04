@@ -43,21 +43,28 @@
       .then(r=>{if(!r.ok)throw new Error('Quran.com '+r.status);return r.json();})
       .then(data=>{
         const result=new Map();
-        (data.verses||[]).forEach(v=>{
+        const verses=data.verses||[];
+        const diag={chapter,verseCount:verses.length,tokenCount:0,taggedCount:0,samples:[],rawSample:''};
+        verses.forEach(v=>{
           const verseKey=String(v.verse_key||'');
           const marked=String(v.text_uthmani_tajweed||'');
-          const tokens=marked.trim().split(/\s+/);
+          if(!diag.rawSample&&marked)diag.rawSample=marked.slice(0,400);
+          const tokens=marked.trim().split(/\\s+/);
           let wordNumber=0;
           tokens.forEach(token=>{
             const plain=token.replace(/<[^>]*>/g,'').trim();
             if(!plain)return;
             wordNumber++;
+            diag.tokenCount++;
+            const classes=[...token.matchAll(/<tajweed\\b[^>]*\\bclass\\s*=\\s*["']?([a-z_]+)/gi)].map(m=>m[1].toLowerCase());
+            if(classes.length)diag.taggedCount++;
+            if(diag.samples.length<10)diag.samples.push({key:verseKey+':'+wordNumber,text:plain.slice(0,30),classes});
             const color=getTagColor(token);
             if(color)result.set(verseKey+':'+wordNumber,color);
           });
         });
-        return result;
-      });
+        return {map:result,diag};
+      });;
     chapterCache.set(chapter,task);
     try{return await task;}catch(e){chapterCache.delete(chapter);throw e;}
   }
