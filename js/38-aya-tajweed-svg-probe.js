@@ -16,14 +16,12 @@
   };
 
   const style=document.createElement('style');
-  style.textContent=
-    '#ayaWordColorLayer g.word.aya-tajweed-word path{' +
-    'fill:var(--aya-tajweed-color)!important;stroke:none!important;' +
-    '}';
+  style.textContent='#ayaWordColorLayer g.word.aya-tajweed-word path{' +
+    'fill:var(--aya-tajweed-color)!important;stroke:none!important;}';
   document.head.appendChild(style);
 
   function getTagColor(source){
-    const tags=[...String(source||'').matchAll(/<tajweed\\b[^>]*\\bclass\\s*=\\s*["']?([a-z_]+)/gi)]
+    const tags=[...String(source||'').matchAll(/<tajweed\b[^>]*\bclass\s*=\s*["']?([a-z_]+)/gi)]
       .map(m=>m[1].toLowerCase());
     for(const tag of tags) if(palette[tag]) return palette[tag];
     return null;
@@ -40,9 +38,7 @@
         (data.verses||[]).forEach(v=>{
           const verseKey=String(v.verse_key||'');
           const marked=String(v.text_uthmani_tajweed||'');
-          // كل مقطع مفصول بمسافة يمثل كلمة؛ نحافظ على ترتيب الكلمات
-          // حتى تتطابق أرقامها مع word_key في فهرس SVG.
-          const tokens=marked.trim().split(/\\s+/);
+          const tokens=marked.trim().split(/\s+/);
           let wordNumber=0;
           tokens.forEach(token=>{
             const plain=token.replace(/<[^>]*>/g,'').trim();
@@ -79,7 +75,7 @@
 
     const token=++runToken;
     const page=Math.max(1,Math.min(604,Number(
-      (pageSvg.getAttribute('aria-label')||'').match(/(\\d+)/)?.[1]||
+      (pageSvg.getAttribute('aria-label')||'').match(/(\d+)/)?.[1]||
       (typeof currentPage!=='undefined'?currentPage:1)
     )||1));
 
@@ -100,7 +96,6 @@
         });
       });
 
-      // امسح تلوين التجويد السابق فقط، ولا تمس تلوين الكلمة النشط بالصوت.
       wordsSvg.querySelectorAll('g.word.aya-tajweed-word').forEach(el=>{
         el.classList.remove('aya-tajweed-word');
         el.style.removeProperty('--aya-tajweed-color');
