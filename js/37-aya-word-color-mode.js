@@ -157,6 +157,33 @@
    layer.style.visibility='';
   }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
  }
+
+ // تشغيل تسجيل مستقل للكلمة من Quran.com، دون قصّها من تسجيل القارئ.
+ let ayaWordAudio=null;
+ window.__ayaPlayWordAudioAtPoint=async function(clientX,clientY){
+  if(!enabled||!isQuranComReader(selectedReader)||!madinahLayer.classList.contains('active'))return false;
+  const words=layer.querySelectorAll('g.word[data-word-key]');
+  let target=null;
+  for(const el of words){
+   const r=el.getBoundingClientRect();
+   if(clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom){target=el;break;}
+  }
+  if(!target)return false;
+  const match=String(target.getAttribute('data-word-key')||'').match(/^(\\d+):(\\d+):(\\d+)$/);
+  if(!match)return false;
+  const url='https://audio.qurancdn.com/wbw/'+match.slice(1).map(n=>String(Number(n)).padStart(3,'0')).join('_')+'.mp3';
+  try{
+   if(ayaWordAudio){ayaWordAudio.pause();ayaWordAudio.removeAttribute('src');ayaWordAudio.load();}
+   audio.pause();
+   ayaWordAudio=new Audio(url);
+   ayaWordAudio.preload='auto';
+   await ayaWordAudio.play();
+   return true;
+  }catch(err){
+   console.warn('[Aya standalone word audio]',url,err);
+   return false;
+  }
+ };
  function syncWord(){
   if(!enabled)return;
   const mode=typeof highlightMode!=='undefined'?highlightMode:'word-color';
