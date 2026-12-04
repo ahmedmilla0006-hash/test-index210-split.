@@ -465,7 +465,9 @@
   window.getAudioUrl=function(readerKey,page,surah){
    if(isQuranComReader(readerKey)){
     const item=recitationCache.get(recitationCacheKey(readerKey,Number(surah||getSurahNumberForPage(page))));
+    // لا نسمح بالرجوع إلى MP3Quran لأي قارئ مدعوم؛ ننتظر رابط Quran.com.
     if(item&&typeof item.then!=='function'&&item.url)return item.url;
+    return "";
    }
    return baseGetAudioUrl.apply(this,arguments);
   };
@@ -475,11 +477,12 @@
    const s=Number(options.surahNumber||currentAudioSurah||getSurahNumberForPage(currentPage));
    try{
     await getRecitation(s,readerKey);
-    if(selectedReader!==readerKey)return baseUpdateAudioSource.apply(this,arguments);
+    if(selectedReader!==readerKey)return false;
     return baseUpdateAudioSource.call(this,keepPosition,options);
    }catch(e){
-    console.warn('[Aya Quran.com audio fallback]',readerKey,s,e);
-    return baseUpdateAudioSource.call(this,keepPosition,options);
+    // فشل Quran.com يعني عدم تشغيل مصدر بديل مختلف التوقيت.
+    console.error('[Aya Quran.com audio unavailable]',readerKey,s,e);
+    return false;
    }
   };
  }
