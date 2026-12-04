@@ -1129,12 +1129,15 @@ pageArea.addEventListener("pointerdown", e=>{
     longPressTimer = null;
     longPressTriggered = true;
     tafsirPressTriggered = false;
-    /* الضغط على كلمة مخصص لصوت الكلمة؛ لا نشغّل صوت المشغل الأساسي عند 700ms. */
+    /* في مصحف المدينة نؤخر قرار تشغيل الآية حتى تُجرّب الكلمة المستقلة؛
+       هذا يمنع تسرب أول جزء من صوت القارئ عند فشل كشف موضع الكلمة لحظياً. */
     const wordTargetNow =
       wordAudioTargetAtStart ||
       (typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
        window.__ayaHasWordAudioTargetAtPoint(pressX,pressY));
-    if(wordTargetNow){
+    const madinahWordLayerActive =
+      !!document.getElementById("ayaMadinahLayer")?.classList.contains("active");
+    if(wordTargetNow || madinahWordLayerActive){
       wordPressAyahDeferred = true;
       try{ audio.pause(); }catch(err){}
       return;
@@ -1149,9 +1152,19 @@ pageArea.addEventListener("pointerdown", e=>{
     wordAudioPressTriggered = true;
     const played = await window.__ayaPlayWordAudioAtPoint(pressX,pressY);
     if(!played){
-      /* إذا تعذر صوت الكلمة، لا نرجع لتشغيل الآية تلقائياً. */
       wordAudioPressTriggered = false;
+      /* إذا لم تكن اللمسة على كلمة، نحافظ على تشغيل الآية بعد مهلة التحقق.
+         أما موضع الكلمة فلا نسمح له بالرجوع إلى صوت القارئ الأساسي. */
+      const isMadinah =
+        !!document.getElementById("ayaMadinahLayer")?.classList.contains("active");
+      const isWordTarget =
+        wordAudioTargetAtStart ||
+        (typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
+         window.__ayaHasWordAudioTargetAtPoint(pressX,pressY));
       wordPressAyahDeferred = false;
+      if(!isMadinah || !isWordTarget){
+        onLongPressAyah(pressX,pressY);
+      }
     }else{
       wordPressAyahDeferred = false;
     }
