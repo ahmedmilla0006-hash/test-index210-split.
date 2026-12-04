@@ -169,7 +169,7 @@
    if(clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom){target=el;break;}
   }
   if(!target)return false;
-  const match=String(target.getAttribute('data-word-key')||'').match(/^(\\d+):(\\d+):(\\d+)$/);
+  const match=String(target.getAttribute('data-word-key')||'').match(/^(\d+):(\d+):(\d+)$/);
   if(!match)return false;
   const url='https://audio.qurancdn.com/wbw/'+match.slice(1).map(n=>String(Number(n)).padStart(3,'0')).join('_')+'.mp3';
   try{
