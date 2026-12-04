@@ -121,8 +121,8 @@
         word.style.setProperty('--aya-tajweed-color',color);
         word.classList.add('aya-tajweed-word');
       });
-      const chapterSummary=chapters.map(([s,p])=>'س'+s+': آيات '+p.diag.verseCount+'، كلمات '+p.diag.tokenCount+'، أحكام '+p.diag.taggedCount).join(' | ');
-      setStatus('ص'+page+' SVG:'+keys.length+' / DOM:'+svgDomKeys.length+' / تطابق مفاتيح:'+exactSvgMatches.length+' / API: '+chapterSummary+' / أحكام مطابقة:'+colors.size);
+      const taggedTotal=chapters.reduce((n,[,p])=>n+p.diag.taggedCount,0);
+      setStatus('ص'+page+' | SVG '+keys.length+' | أحكام '+taggedTotal+' | تطابق '+colors.size);
       console.info('[Aya Tajweed] page',page,'colored words',colors.size);
     }catch(error){
       console.warn('[Aya Tajweed word coloring]',error);
