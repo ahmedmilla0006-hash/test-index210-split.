@@ -72,7 +72,7 @@
     if(!file.audio_url||!hasWordSegments)throw new Error('لا توجد مقاطع توقيت كلمات صالحة لهذا التسجيل');
     return {url:file.audio_url,timestamps,readerKey,reciterId,audioFileId:file.id||null};
    })
-   .then(data=>{recitationCache.set(key,data);return data;})
+   .then(data=>{recitationCache.set(key,data);try{const urls=window.__ayaQuranComAudioUrls||(window.__ayaQuranComAudioUrls=Object.create(null));urls[recitationCacheKey(readerKey,s)]=data.url;}catch(e){}return data;})
    .catch(err=>{recitationCache.delete(key);throw err;});
   recitationCache.set(key,task);return task;
  }
@@ -373,7 +373,7 @@
     const result=await originalUpdateAudioSource.call(this,keepPosition,options);
     setTimeout(()=>logAudioSourceCheck('after-updateAudioSource'),300);
     return result;
-   }catch(e){console.warn('[Aya Quran.com word timing]',e);return originalUpdateAudioSource.call(this,keepPosition,options);}
+   }catch(e){console.warn('[Aya Quran.com audio unavailable; MP3Quran fallback blocked]',e);return false;}
   };
   timingHooksInstalled=true;
   }
