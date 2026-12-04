@@ -258,7 +258,16 @@
   if(refreshAudio&&originalUpdateAudioSource)originalUpdateAudioSource.call(window,true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
  document.addEventListener('click',function(e){
-  if(e.target&&e.target.closest&&e.target.closest('[data-highlight-mode]'))setTimeout(syncWordOnlyLayerMode,0);
+  const option=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-highlight-mode]');
+  if(!option)return;
+  const selected=option.dataset.highlightMode;
+  try{
+   highlightMode=selected;
+   localStorage.setItem('highlightMode',selected);
+   if(typeof refreshHighlightSettingsUI==='function')refreshHighlightSettingsUI();
+   syncWordOnlyLayerMode();
+   if(typeof syncHighlight==='function')syncHighlight();
+  }catch(err){console.warn('[Aya highlight mode]',err);}
  },true);
  syncWordOnlyLayerMode();
  window.__ayaWordColorReaderChanged=function(){
