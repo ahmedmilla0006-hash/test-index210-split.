@@ -49,14 +49,14 @@
           const verseKey=String(v.verse_key||'');
           const marked=String(v.text_uthmani_tajweed||'');
           if(!diag.rawSample&&marked)diag.rawSample=marked.slice(0,400);
-          const tokens=marked.trim().split(/\\s+/);
+          const tokens=marked.trim().split(/\s+/);
           let wordNumber=0;
           tokens.forEach(token=>{
             const plain=token.replace(/<[^>]*>/g,'').trim();
             if(!plain)return;
             wordNumber++;
             diag.tokenCount++;
-            const classes=[...token.matchAll(/<tajweed\\b[^>]*\\bclass\\s*=\\s*["']?([a-z_]+)/gi)].map(m=>m[1].toLowerCase());
+            const classes=[...token.matchAll(/<tajweed\b[^>]*\bclass\s*=\s*["']?([a-z_]+)/gi)].map(m=>m[1].toLowerCase());
             if(classes.length)diag.taggedCount++;
             if(diag.samples.length<10)diag.samples.push({key:verseKey+':'+wordNumber,text:plain.slice(0,30),classes});
             const color=getTagColor(token);
@@ -64,7 +64,7 @@
           });
         });
         return {map:result,diag};
-      });;
+      });
     chapterCache.set(chapter,task);
     try{return await task;}catch(e){chapterCache.delete(chapter);throw e;}
   }
