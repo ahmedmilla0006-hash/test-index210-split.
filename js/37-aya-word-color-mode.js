@@ -7,7 +7,8 @@
  if(!pageArea||!madinahLayer||!audio)return;
 
  const RECITATION_ID=4; // أبو بكر الشاطري
- const AUTO_ENABLE_WORD_COLOR=true; // اختبار عزل مؤقت: إيقاف التفعيل التلقائي فقط
+ const AUTO_ENABLE_WORD_COLOR=true;
+ let wordHighlightEnabled=localStorage.getItem('ayaWordHighlightEnabled')!=='0';
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
  const recitationCache=new Map(), pageCache=new Map();
  let enabled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
@@ -120,7 +121,7 @@
   const mode=typeof highlightMode!=='undefined'?highlightMode:'word-color';
   // تمييز الكلمة يعمل مع التلوين والتظليل ووضع الكلمة فقط.
   // يتوقف فقط عند اختيار «بدون تمييز».
-  if(mode==='none'||audio.paused||!wordRanges.size){clearWord();return;}
+  if(!wordHighlightEnabled||audio.paused||!wordRanges.size){clearWord();return;}
   const t=audio.currentTime*1000-150;let found='',latestStart=-1;
   // عند تداخل توقيت كلمتين نختار المقطع الذي بدأ أقرب إلى اللحظة الحالية.
   // ونفحص كل فترات الكلمة، بما فيها مرات تكرارها.
@@ -133,11 +134,7 @@
   if(found){
    const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
    if(el){
-    let wordColor='transparent';
-    try{
-     if(mode==='word-only')wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');
-     else if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';
-    }catch(e){}
+    const wordColor='#2f80ed';
     // تحديث مظهر الكلمة حتى عند تغيير الوضع وهي ما تزال نشطة.
     el.style.setProperty('--aya-word-fill',wordColor);
     el.classList.add('aya-word-active');
@@ -270,7 +267,19 @@
   const wasPlaying=!audio.paused;
   if(refreshAudio&&originalUpdateAudioSource)originalUpdateAudioSource.call(window,true,{autoContinue:wasPlaying,surahNumber:Number(currentAudioSurah||getSurahNumberForPage(currentPage))});
  }
+ function refreshWordToggleButton(){
+  const button=document.querySelector('#highlightSettingsOverlay [data-word-color-toggle]');
+  if(button){button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';button.classList.toggle('active',wordHighlightEnabled);}
+ }
  document.addEventListener('click',function(e){
+  const toggle=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-word-color-toggle]');
+  if(toggle){
+   wordHighlightEnabled=!wordHighlightEnabled;
+   localStorage.setItem('ayaWordHighlightEnabled',wordHighlightEnabled?'1':'0');
+   refreshWordToggleButton();
+   syncWord();
+   return;
+  }
   const option=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-highlight-mode]');
   if(!option)return;
   const selected=option.dataset.highlightMode;
@@ -282,6 +291,7 @@
    if(typeof syncHighlight==='function')syncHighlight();
   }catch(err){console.warn('[Aya highlight mode]',err);}
  },true);
+ refreshWordToggleButton();
  syncWordOnlyLayerMode();
  window.__ayaWordColorReaderChanged=function(){
   if(selectedReader!=='shatri'&&enabled) disable(false);
