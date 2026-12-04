@@ -2500,7 +2500,7 @@ function syncHighlight(){
     const targetSec = Number(audio.__ayaPendingAyahTargetSec);
     const currentSec = Number(audio.currentTime) || 0;
     if(audio.seeking || (Number.isFinite(targetSec) && Math.abs(currentSec - targetSec) > 0.25)){
-      if(typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
+      if(!wordOnlyMode && typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
       return;
     }
     audio.__ayaPendingAyahHighlight = null;
