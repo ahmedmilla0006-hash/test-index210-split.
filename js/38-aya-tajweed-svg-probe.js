@@ -20,6 +20,14 @@
     'fill:var(--aya-tajweed-color)!important;stroke:none!important;}';
   document.head.appendChild(style);
 
+  // مؤشر تشخيص مؤقت ظاهر للمستخدم لمعرفة أين يتوقف تحميل التجويد.
+  const status=document.createElement('div');
+  status.id='ayaTajweedStatus';
+  status.style.cssText='position:fixed;z-index:99999;top:8px;left:8px;padding:5px 8px;border-radius:6px;background:#222;color:#fff;font:12px Tahoma;direction:rtl;opacity:.9;pointer-events:none';
+  status.textContent='التجويد: جاهز للفحص';
+  document.body.appendChild(status);
+  function setStatus(message){status.textContent='التجويد: '+message;}
+
   function getTagColor(source){
     const tags=[...String(source||'').matchAll(/<tajweed\b[^>]*\bclass\s*=\s*["']?([a-z_]+)/gi)]
       .map(m=>m[1].toLowerCase());
@@ -68,10 +76,12 @@
   async function paint(){
     const madinah=document.getElementById('ayaMadinahLayer');
     const wordLayer=document.getElementById('ayaWordColorLayer');
-    if(!madinah||!madinah.classList.contains('active')||!wordLayer)return;
+    if(!madinah){setStatus('طبقة مصحف المدينة غير موجودة');return;}
+    if(!madinah.classList.contains('active')){setStatus('اختر مصحف المدينة أولاً');return;}
+    if(!wordLayer){setStatus('طبقة الكلمات غير موجودة؛ تحقق من ملف 37');return;}
     const pageSvg=madinah.querySelector('svg');
     const wordsSvg=wordLayer.querySelector('svg');
-    if(!pageSvg||!wordsSvg)return;
+    if(!pageSvg||!wordsSvg){setStatus('بانتظار تحميل صفحة الكلمات');return;}
 
     const token=++runToken;
     const page=Math.max(1,Math.min(604,Number(
@@ -108,8 +118,10 @@
         word.classList.add('aya-tajweed-word');
       });
       console.info('[Aya Tajweed] page',page,'colored words',colors.size);
+      setStatus(colors.size?'الصفحة '+page+' — تم تحديد '+colors.size+' كلمة':'الصفحة '+page+' — لم تُطابق أي كلمة');
     }catch(error){
       console.warn('[Aya Tajweed word coloring]',error);
+      setStatus('خطأ: '+String(error.message||error).slice(0,90));
     }
   }
 
