@@ -216,10 +216,13 @@
   // يتوقف فقط عند اختيار «بدون تمييز».
   if(!wordHighlightEnabled||audio.paused||!wordRanges.size){clearWord();return;}
   const t=audio.currentTime*1000-150;let found='',latestStart=-1;
-  // عند تداخل توقيت كلمتين نختار المقطع الذي بدأ أقرب إلى اللحظة الحالية.
-  // ونفحص كل فترات الكلمة، بما فيها مرات تكرارها.
+  // صفحات أواخر المصحف تضم عدة سور قصيرة؛ أزمنة كل سورة تبدأ من الصفر،
+  // لذلك لا نسمح بمقارنة توقيتات سور مختلفة أثناء تشغيل سورة واحدة.
+  const playingSurah=Number(currentAudioSurah||timingSurahLoaded||0);
+  if(!playingSurah){clearWord();return;}
   for(const [key,ranges] of wordRanges){
    for(const r of ranges){
+    if(Number(r[2])!==playingSurah)continue;
     if(t>=r[0]&&t<r[1]&&r[0]>=latestStart){latestStart=r[0];found=key;}
    }
   }
