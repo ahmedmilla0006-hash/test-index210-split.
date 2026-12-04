@@ -64,7 +64,7 @@
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
   const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
   if(recitationCache.has(key))return recitationCache.get(key);
-  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'force-cache'})
+  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
    .then(async res=>{
     if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
     const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
@@ -112,7 +112,7 @@
  async function getPageData(n){
   if(pageCache.has(n))return pageCache.get(n);
   const p=String(n).padStart(3,'0');
-  const task=Promise.all([fetch(ELEMENTS_BASE+'pages/'+p+'.svg',{cache:'force-cache'}),fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',{cache:'force-cache'})])
+  const task=Promise.all([fetch(ELEMENTS_BASE+'pages/'+p+'.svg',{cache:'no-store'}),fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',{cache:'no-store'})])
    .then(async ([svgRes,indexRes])=>{
     if(!svgRes.ok||!indexRes.ok)throw new Error('تعذر تحميل بيانات كلمات الصفحة');
     return {svg:await svgRes.text(),index:await indexRes.json()};
