@@ -444,6 +444,7 @@ const HIT_NEAREST_MAX = 80;
 let wordAudioPressTimer = null;
 let wordAudioPressTriggered = false;
 let wordPressAyahDeferred = false;
+let wordAudioTargetForPress = false;
 function clearLongPressTimer(){
   if(longPressTimer){
     clearTimeout(longPressTimer);
@@ -1108,12 +1109,13 @@ pageArea.addEventListener("pointerdown", e=>{
   tafsirPressTriggered = false;
   wordAudioPressTriggered = false;
   wordPressAyahDeferred = false;
+  wordAudioTargetForPress = false;
   clearLongPressTimer();
 
   const pressX = e.clientX;
   const pressY = e.clientY;
-  /* نتحقق من الكلمة فور بداية الضغط حتى لا يبدأ صوت الآية عند 700ms. */
-  const wordAudioTargetAtStart =
+  /* نحفظ موضع الكلمة عند بداية الضغط، والتنفيذ الصوتي يكون عند رفع الإصبع فقط. */
+  wordAudioTargetForPress =
     typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
     window.__ayaHasWordAudioTargetAtPoint(pressX,pressY);
   /* لا نوقف المشغل عند بداية اللمس؛ الضغط القصير يجب أن يبقى بلا تأثير صوتي. */
@@ -1124,50 +1126,18 @@ pageArea.addEventListener("pointerdown", e=>{
     try{ if(navigator.vibrate) navigator.vibrate(8); }catch(e){}
   }, TAFSIR_PRESS_MS);
 
-  /* 700ms: تشغيل التلاوة */
+  /* 700ms: نحدد أن الضغط بلغ مدة تشغيل الآية؛ لا نشغّل الصوت قبل رفع الإصبع. */
   longPressTimer = setTimeout(()=>{
     longPressTimer = null;
     longPressTriggered = true;
     tafsirPressTriggered = false;
-    /* في مصحف المدينة نؤخر قرار تشغيل الآية حتى تُجرّب الكلمة المستقلة؛
-       هذا يمنع تسرب أول جزء من صوت القارئ عند فشل كشف موضع الكلمة لحظياً. */
-    const wordTargetNow =
-      wordAudioTargetAtStart ||
-      (typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
-       window.__ayaHasWordAudioTargetAtPoint(pressX,pressY));
-    const madinahWordLayerActive =
-      !!document.getElementById("ayaMadinahLayer")?.classList.contains("active");
-    if(wordTargetNow || madinahWordLayerActive){
-      wordPressAyahDeferred = true;
-      try{ audio.pause(); }catch(err){}
-      return;
-    }
-    onLongPressAyah(pressX, pressY);
   }, LONG_PRESS_MS);
 
-  /* بعد ثانية كاملة: استبدال تشغيل الآية بتسجيل الكلمة المستقل عند توفره. */
-  wordAudioPressTimer = setTimeout(async ()=>{
+  /* ثانية كاملة: نحدد اختيار الكلمة؛ التنفيذ الصوتي مؤجل إلى pointerup أيضاً. */
+  wordAudioPressTimer = setTimeout(()=>{
     wordAudioPressTimer = null;
-    if(typeof window.__ayaPlayWordAudioAtPoint !== "function")return;
     wordAudioPressTriggered = true;
-    const played = await window.__ayaPlayWordAudioAtPoint(pressX,pressY);
-    if(!played){
-      wordAudioPressTriggered = false;
-      /* إذا لم تكن اللمسة على كلمة، نحافظ على تشغيل الآية بعد مهلة التحقق.
-         أما موضع الكلمة فلا نسمح له بالرجوع إلى صوت القارئ الأساسي. */
-      const isMadinah =
-        !!document.getElementById("ayaMadinahLayer")?.classList.contains("active");
-      const isWordTarget =
-        wordAudioTargetAtStart ||
-        (typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
-         window.__ayaHasWordAudioTargetAtPoint(pressX,pressY));
-      wordPressAyahDeferred = false;
-      if(!isMadinah || !isWordTarget){
-        onLongPressAyah(pressX,pressY);
-      }
-    }else{
-      wordPressAyahDeferred = false;
-    }
+    tafsirPressTriggered = false;
   },1000);
 }, {passive:true});
 
@@ -1189,17 +1159,31 @@ pageArea.addEventListener("pointerup", e=>{
   const elapsed = Date.now() - uiTapStartTime;
   const moved = Math.abs(dx) >= TAP_MOVE_MAX || Math.abs(dy) >= TAP_MOVE_MAX;
 
-  /* تشغيل كلمة مستقلة (أكثر من ثانية): لا تفتح تفسير ولا تبدّل الواجهة */
-  if(wordAudioPressTriggered){
-    setTimeout(()=>{ wordAudioPressTriggered = false; longPressTriggered = false; tafsirPressTriggered = false; }, 50);
+  /* بعد رفع الإصبع فقط نقرر: كلمة بعد ثانية، وإلا آية بعد 700ms. */
+  if(!moved && elapsed >= 1000 && wordAudioTargetForPress){
+    wordAudioPressTriggered = true;
+    longPressTriggered = false;
+    tafsirPressTriggered = false;
+    const px = e.clientX, py = e.clientY;
+    wordAudioTargetForPress = false;
+    if(typeof window.__ayaPlayWordAudioAtPoint === "function"){
+      /* لا نرجع إلى صوت الآية إذا تعذر تحميل صوت الكلمة. */
+      window.__ayaPlayWordAudioAtPoint(px,py);
+    }
+    setTimeout(()=>{ wordAudioPressTriggered = false; }, 50);
     return;
   }
 
-  /* تشغيل تلاوة (700ms): لا تفتح تفسير ولا تبدّل الواجهة */
-  if(longPressTriggered){
-    setTimeout(()=>{ longPressTriggered = false; tafsirPressTriggered = false; }, 50);
+  if(!moved && elapsed >= LONG_PRESS_MS){
+    longPressTriggered = true;
+    tafsirPressTriggered = false;
+    wordAudioTargetForPress = false;
+    onLongPressAyah(e.clientX,e.clientY);
+    setTimeout(()=>{ longPressTriggered = false; }, 50);
     return;
   }
+
+  wordAudioTargetForPress = false;
 
   /* ضغط >= 200ms ثم رفع الإصبع → فتح التفسير */
   if(!moved && tafsirPressTriggered){
