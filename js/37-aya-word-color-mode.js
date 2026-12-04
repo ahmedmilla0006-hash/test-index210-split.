@@ -163,8 +163,21 @@
       const key=verse.verse_key+':'+seg[0];
       if(!keys.includes(key))continue;
       const start=Number(seg[1]),end=Number(seg[2]);
-      if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){
-       if(!wordRanges.has(key))wordRanges.set(key,[]);wordRanges.get(key).push([start,end,s]);
+      let effectiveEnd=end;
+      // إصلاح موضعي لتوقيت كلمة «بالحق» عند ياسر الدوسري في ق:19:
+      // لا نسمح بامتداد تمييزها إلى بداية الآية التالية إذا تجاوز segment حدّها.
+      if(readerKey==='yasser'&&s===50&&verse.verse_key==='50:19'&&Number(seg[0])===4){
+       const nextVerse=(rec.timestamps||[]).find(v=>v.verse_key==='50:20');
+       let nextAyahStart=Infinity;
+       for(const nextSeg of (nextVerse&&nextVerse.segments)||[]){
+        if(!Array.isArray(nextSeg)||nextSeg.length<3)continue;
+        const nextStart=Number(nextSeg[1]);
+        if(Number.isFinite(nextStart)&&nextStart>=0)nextAyahStart=Math.min(nextAyahStart,nextStart);
+       }
+       if(Number.isFinite(nextAyahStart)&&nextAyahStart>start)effectiveEnd=Math.min(end,nextAyahStart);
+      }
+      if(Number.isFinite(start)&&Number.isFinite(effectiveEnd)&&effectiveEnd>start){
+       if(!wordRanges.has(key))wordRanges.set(key,[]);wordRanges.get(key).push([start,effectiveEnd,s]);
       }
      }
     }
