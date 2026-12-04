@@ -443,6 +443,7 @@ const HIT_NEAREST_MAX = 80;
 
 let wordAudioPressTimer = null;
 let wordAudioPressTriggered = false;
+let wordPressAyahDeferred = false;
 function clearLongPressTimer(){
   if(longPressTimer){
     clearTimeout(longPressTimer);
@@ -1106,6 +1107,7 @@ pageArea.addEventListener("pointerdown", e=>{
   longPressTriggered = false;
   tafsirPressTriggered = false;
   wordAudioPressTriggered = false;
+  wordPressAyahDeferred = false;
   clearLongPressTimer();
 
   const pressX = e.clientX;
@@ -1122,8 +1124,13 @@ pageArea.addEventListener("pointerdown", e=>{
   longPressTimer = setTimeout(()=>{
     longPressTimer = null;
     longPressTriggered = true;
-    /* ألغِ فتح التفسير لأن المستخدم اختار القراءة */
     tafsirPressTriggered = false;
+    /* إذا كان الإصبع فوق كلمة قابلة للتشغيل، ننتظر 1000ms للكلمة ولا نشغّل الآية. */
+    if(typeof window.__ayaHasWordAudioTargetAtPoint==="function" &&
+       window.__ayaHasWordAudioTargetAtPoint(pressX,pressY)){
+      wordPressAyahDeferred = true;
+      return;
+    }
     onLongPressAyah(pressX, pressY);
   }, LONG_PRESS_MS);
 
@@ -1133,7 +1140,15 @@ pageArea.addEventListener("pointerdown", e=>{
     if(typeof window.__ayaPlayWordAudioAtPoint !== "function")return;
     wordAudioPressTriggered = true;
     const played = await window.__ayaPlayWordAudioAtPoint(pressX,pressY);
-    if(!played)wordAudioPressTriggered = false;
+    if(!played){
+      wordAudioPressTriggered = false;
+      if(wordPressAyahDeferred){
+        wordPressAyahDeferred = false;
+        onLongPressAyah(pressX,pressY);
+      }
+    }else{
+      wordPressAyahDeferred = false;
+    }
   },1000);
 }, {passive:true});
 
