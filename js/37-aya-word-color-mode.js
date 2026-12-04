@@ -163,21 +163,8 @@
       const key=verse.verse_key+':'+seg[0];
       if(!keys.includes(key))continue;
       const start=Number(seg[1]),end=Number(seg[2]);
-      let effectiveEnd=end;
-      // إصلاح موضعي لتوقيت كلمة «بالحق» عند ياسر الدوسري في ق:19:
-      // لا نسمح بامتداد تمييزها إلى بداية الآية التالية إذا تجاوز segment حدّها.
-      if(readerKey==='yasser'&&s===50&&verse.verse_key==='50:19'&&Number(seg[0])===4){
-       const nextVerse=(rec.timestamps||[]).find(v=>v.verse_key==='50:20');
-       let nextAyahStart=Infinity;
-       for(const nextSeg of (nextVerse&&nextVerse.segments)||[]){
-        if(!Array.isArray(nextSeg)||nextSeg.length<3)continue;
-        const nextStart=Number(nextSeg[1]);
-        if(Number.isFinite(nextStart)&&nextStart>=0)nextAyahStart=Math.min(nextAyahStart,nextStart);
-       }
-       if(Number.isFinite(nextAyahStart)&&nextAyahStart>start)effectiveEnd=Math.min(end,nextAyahStart);
-      }
-      if(Number.isFinite(start)&&Number.isFinite(effectiveEnd)&&effectiveEnd>start){
-       if(!wordRanges.has(key))wordRanges.set(key,[]);wordRanges.get(key).push([start,effectiveEnd,s]);
+      if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){
+       if(!wordRanges.has(key))wordRanges.set(key,[]);wordRanges.get(key).push([start,end,s]);
       }
      }
     }
@@ -497,7 +484,32 @@
    try{
     await getRecitation(s,readerKey);
     if(selectedReader!==readerKey)return false;
-    return baseUpdateAudioSource.call(this,keepPosition,options);
+    const result=await baseUpdateAudioSource.call(this,keepPosition,options);
+    // في سورة ق لياسر: ثبّت عنصر الصوت على نفس ملف Quran.com الذي جاءت منه
+    // segments، ولا تسمح ببقاء ملف محلي/قديم أو مصدر MP3Quran مختلف.
+    if(readerKey==='yasser'&&s===50&&navigator.onLine!==false){
+     const rec=await getRecitation(s,readerKey);
+     const expected=rec&&rec.url;
+     if(expected){
+      setTimeout(()=>{
+       const actual=audio.currentSrc||audio.src||'';
+       const normalize=u=>String(u||'').split('?')[0].replace(/\\/$/,'');
+       if(normalize(actual)===normalize(expected))return;
+       const wasPlaying=!audio.paused;
+       const position=Number(audio.currentTime)||0;
+       audio.pause();
+       audio.src=expected;
+       audio.load();
+       const restore=()=>{
+        audio.removeEventListener('loadedmetadata',restore);
+        try{audio.currentTime=Math.min(position,Number.isFinite(audio.duration)?audio.duration:position);}catch(e){}
+        if(wasPlaying)audio.play().catch(()=>{});
+       };
+       audio.addEventListener('loadedmetadata',restore);
+      },250);
+     }
+    }
+    return result;
    }catch(e){
     // فشل Quran.com يعني عدم تشغيل مصدر بديل مختلف التوقيت.
     console.error('[Aya Quran.com audio unavailable]',readerKey,s,e);
