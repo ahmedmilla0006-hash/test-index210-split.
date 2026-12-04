@@ -73,6 +73,34 @@
       .trim();
   }
 
+  async function fetchTafsirJson(edition, surah, ayah){
+    const path = "tafsir/" + edition + "/" + surah + "/" + ayah + ".json";
+    const urls = [
+      "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/" + path,
+      "https://raw.githubusercontent.com/spa5k/tafsir_api/main/" + path
+    ];
+    let lastError = null;
+    for(const url of urls){
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(()=>controller.abort(), 10000) : null;
+      try{
+        const response = await fetch(url, {
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined
+        });
+        if(!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        if(!data || !(data.text || data.tafsir || data.content)) throw new Error("بيانات التفسير غير صالحة");
+        return data;
+      }catch(error){
+        lastError = error;
+      }finally{
+        if(timer) clearTimeout(timer);
+      }
+    }
+    throw lastError || new Error("تعذر الوصول إلى مصادر التفسير");
+  }
+
   async function loadTafsir(surah, ayah){
     surah = Math.max(1, Math.min(114, Number(surah)||1));
     ayah = Math.max(1, Math.min(maxAyah(surah), Number(ayah)||1));
@@ -88,11 +116,10 @@
     if(cache[key]){ render(cache[key]); return; }
 
     try{
-      const tafsirUrl = BASE + edition + "/" + surah + "/" + ayah + ".json";
       const ayahUrl = "https://api.alquran.cloud/v1/ayah/" + surah + ":" + ayah + "/quran-uthmani";
       const wordsUrl = "https://api.quran.com/api/v4/verses/by_key/" + surah + ":" + ayah + "?words=true&word_fields=text_uthmani,position";
       const [tr, ar, wordData] = await Promise.all([
-        fetch(tafsirUrl, { cache: "force-cache" }).then(r=>{ if(!r.ok) throw new Error("tafsir"); return r.json(); }),
+        fetchTafsirJson(edition, surah, ayah),
         fetch(ayahUrl, { cache: "force-cache" }).then(r=>r.ok?r.json():null).catch(()=>null),
         fetch(wordsUrl, { headers:{Accept:"application/json"}, cache:"force-cache" }).then(r=>r.ok?r.json():null).catch(()=>null)
       ]);
