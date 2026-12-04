@@ -1116,11 +1116,7 @@ pageArea.addEventListener("pointerdown", e=>{
   const wordAudioTargetAtStart =
     typeof window.__ayaHasWordAudioTargetAtPoint === "function" &&
     window.__ayaHasWordAudioTargetAtPoint(pressX,pressY);
-  /* أوقف التلاوة فوراً عند الضغط على كلمة، لا ننتظر انتهاء مهلة تشغيل ملف الكلمة. */
-  if(wordAudioTargetAtStart){
-    try{ audio.pause(); }catch(err){}
-  }
-
+  /* لا نوقف المشغل عند بداية اللمس؛ الضغط القصير يجب أن يبقى بلا تأثير صوتي. */
   /* 200ms: تأهيل الآية للتفسير — لا نفتح النافذة إلا عند رفع الإصبع */
   tafsirPressTimer = setTimeout(()=>{
     tafsirPressTimer = null;
