@@ -2485,6 +2485,8 @@ function getActiveTiming(){
 
 function syncHighlight(){
   if(!audio) return;
+  const wordOnlyMode = highlightMode === "word-only";
+  if(wordOnlyMode && typeof clearAyahHighlight === "function") clearAyahHighlight();
 
   /* أثناء انتقال seek أبقِ الآية المضغوط عليها ملوّنة،
      ولا تعرض الآيات التي يمرّ عليها الوقت القديم قبل وصول الصوت إليها. */
@@ -2492,7 +2494,7 @@ function syncHighlight(){
   if(pendingAyah){
     /* خلال تجهيز ملف السورة، لا نقارن وقت الصوت القديم بوقت السورة الجديدة. */
     if(audio.__ayaPendingAyahWaitingForSource){
-      if(typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
+      if(!wordOnlyMode && typeof drawAyahHighlight === "function") drawAyahHighlight(pendingAyah);
       return;
     }
     const targetSec = Number(audio.__ayaPendingAyahTargetSec);
