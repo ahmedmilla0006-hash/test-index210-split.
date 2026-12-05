@@ -3883,35 +3883,51 @@ var BOOKMARKS_KEY = "quranBookmarks";
 var BOOKMARKS_MAX = 40;
 
 function getCurrentBookmarkRef(){
-  // عند اختيار آية يدوياً في مصحف المدينة، احفظ الآية المختارة
-  // بدلاً من موضع الصوت الذي قد يكون على آية أخرى.
+  var pageNum = Number(currentPage) || 1;
+
+  // احفظ الآية الظاهرة بالتلوين أثناء الانتقال إلى آية جديدة،
+  // حتى قبل أن يصل توقيت الصوت إلى موضعها.
   try{
-    if(document.getElementById("pageArea") && document.getElementById("pageArea").classList.contains("aya-madinah-mode")){
-      var selected = window.__lastTafsirRef;
-      if(selected && Number(selected.surah)>=1 && Number(selected.ayah)>=1){
-        return { page:Number(currentPage)||1, surah:Number(selected.surah), ayah:Number(selected.ayah), t:Date.now() };
+    var pending = audio && audio.__ayaPendingAyahHighlight;
+    if(pending){
+      var pendingSurah = Number(pending._surah || pending.surah ||
+        (typeof timingSurahLoaded !== "undefined" ? timingSurahLoaded : 0) ||
+        (typeof currentAudioSurah !== "undefined" ? currentAudioSurah : 0) || 0);
+      var pendingAyah = Number(pending.ayah || 0);
+      if(pendingSurah >= 1 && pendingAyah >= 1){
+        return { page:pageNum, surah:pendingSurah, ayah:pendingAyah, t:Date.now() };
       }
     }
   }catch(e){}
+
+  // أثناء القراءة، المرجع المعتمد هو نفس الآية التي يحددها التوقيت
+  // ويستخدمها نظام التلوين، وليس آخر آية فُتحت في التفسير.
   try{
     var active = (typeof getActiveTiming === "function") ? getActiveTiming() : null;
     if(active){
-      var sNum = Number(active._surah || active.surah || (typeof timingSurahLoaded !== "undefined" ? timingSurahLoaded : 0) || (typeof currentAudioSurah !== "undefined" ? currentAudioSurah : 0) || 0);
+      var sNum = Number(active._surah || active.surah ||
+        (typeof timingSurahLoaded !== "undefined" ? timingSurahLoaded : 0) ||
+        (typeof currentAudioSurah !== "undefined" ? currentAudioSurah : 0) || 0);
       var aNum = Number(active.ayah || 0);
-      if(sNum >= 1 && aNum >= 1) return { page: Number(currentPage) || 1, surah: sNum, ayah: aNum, t: Date.now() };
+      if(sNum >= 1 && aNum >= 1){
+        return { page:pageNum, surah:sNum, ayah:aNum, t:Date.now() };
+      }
     }
   }catch(e){}
+
+  // إذا لم تكن التلاوة نشطة، استخدم آخر آية اختارها المستخدم يدوياً.
   try{
     var ref = window.__lastTafsirRef;
     if(ref && Number(ref.surah) >= 1 && Number(ref.ayah) >= 1){
-      return { page: Number(currentPage) || 1, surah: Number(ref.surah), ayah: Number(ref.ayah), t: Date.now() };
+      return { page:pageNum, surah:Number(ref.surah), ayah:Number(ref.ayah), t:Date.now() };
     }
   }catch(e){}
+
   var surahOnly = 0;
   try{
     if(typeof getSurahNumberForPage === "function") surahOnly = Number(getSurahNumberForPage(currentPage)) || 0;
   }catch(e){}
-  return { page: Number(currentPage) || 1, surah: surahOnly, ayah: 0, t: Date.now() };
+  return { page:pageNum, surah:surahOnly, ayah:0, t:Date.now() };
 }
 
 function formatBookmarkLabel(bm){
