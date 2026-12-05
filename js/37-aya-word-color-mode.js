@@ -52,11 +52,10 @@
     wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
    }else{
-    const openingPageFactor=pageNumber()<=2?1.5:1;
-    const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
-    const value=userScale*openingPageFactor;
-    wordsSvg.style.transform=openingPageFactor>1?'translateY(-33.333%) scale('+value+')':'scale('+value+')';
-    wordsSvg.style.transformOrigin='center top';
+    /* المصحف العادي: صندوق طبقة الكلمات يطابق صندوق #quranPage بالفعل؛
+       لا تضف تكبير 1.5 للصفحتين الافتتاحيتين لأنه لم يعد مطبقاً على رسم الصفحة. */
+    wordsSvg.style.transform='none';
+    wordsSvg.style.transformOrigin='center center';
     wordsSvg.style.transformBox='';
    }
    wordsSvg.style.transition='none';
