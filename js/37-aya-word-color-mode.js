@@ -473,6 +473,9 @@
   if(!isQuranComReader(readerKey))return null;
   return getRecitation(Number(surah||currentAudioSurah||getSurahNumberForPage(currentPage)),readerKey);
  };
+ // هؤلاء القراء يستخدمون حصراً تسجيل Quran.com المتوافق مع توقيت الكلمات.
+ // لا يُسمح بملفات MP3Quran أو النسخ المحلية القديمة لهؤلاء القراء.
+ window.__ayaQuranComOnlyReader=isQuranComReader;
  // مصدر الصوت والتوقيت موحّد من Quran.com للقراء الذين ثبت توفر segments لهم.
  const baseGetAudioUrl=window.getAudioUrl;
  const baseUpdateAudioSource=window.updateAudioSource;
