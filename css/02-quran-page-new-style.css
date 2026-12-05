@@ -13,3 +13,10 @@
   transform-origin: center center !important;
 }
 
+
+
+/* مطابقة الرسم الأسود في الصفحتين 1 و2 مع تكبير مصحف المدينة (150%). */
+.page.opening-pages-madinah-match {
+  transform: translateY(-33.333%) scale(1.5) !important;
+  transform-origin: center top !important;
+}
