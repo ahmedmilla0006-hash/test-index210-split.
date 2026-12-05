@@ -500,6 +500,16 @@
     return false;
    }
   };
+  // صحّح مصدر الصوت الأول بعد تحميل هذا الملف؛ فالتهيئة الأساسية قد تكون
+  // حمّلت ملف MP3Quran قبل تثبيت ربط Quran.com في هذه الإضافة.
+  if(isQuranComReader(selectedReader)){
+   const startupReader=selectedReader;
+   const startupSurah=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+   setTimeout(()=>{
+    if(selectedReader!==startupReader||!isQuranComReader(startupReader))return;
+    window.updateAudioSource(true,{autoContinue:!audio.paused,surahNumber:startupSurah});
+   },0);
+  }
  }
 
 
