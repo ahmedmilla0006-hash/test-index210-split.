@@ -273,8 +273,9 @@
   syncWord();wordFrame=requestAnimationFrame(trackWordFrame);
  }
  function updateWordPage(){
-  if(!enabled)return;
   const p=pageNumber();
+  pageArea.classList.toggle('aya-opening-pages',p<=2);
+  if(!enabled)return;
   if(p!==activePage){loadWordsForPage(p);preloadWordData(p);}
   align();
  }
