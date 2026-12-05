@@ -1899,12 +1899,9 @@ function positionHighlightLayer(pageNumber){
   const offsetX = (imageRect.width - drawnW) / 2;
   const offsetY = (imageRect.height - drawnH) / 2;
 
-  /* الصفحتان 1 و2 في المصحف العادي: حرّك طبقة التلوين فوق الرسم نفسه، لا تحرّك صورة الصفحة. */
-  const openingRegularPage = effectivePage <= 2 && !(document.getElementById("ayaMadinahLayer") && document.getElementById("ayaMadinahLayer").classList.contains("active"));
-  const layerShiftX = openingRegularPage ? drawnW * 0.005 : 0;
-  const layerShiftY = openingRegularPage ? drawnH * 0.0025 : 0;
-  ayahHighlightLayer.style.left = (left + offsetX - layerShiftX) + "px";
-  ayahHighlightLayer.style.top = (top + offsetY + layerShiftY) + "px";
+  /* اترك طبقة تظليل الآيات على إحداثيات رسم الصفحة الأصلية دون إزاحات تقديرية. */
+  ayahHighlightLayer.style.left = (left + offsetX) + "px";
+  ayahHighlightLayer.style.top = (top + offsetY) + "px";
   ayahHighlightLayer.style.width = drawnW + "px";
   ayahHighlightLayer.style.height = drawnH + "px";
 
