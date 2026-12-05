@@ -794,6 +794,7 @@ function findAyahAtClientPoint(clientX, clientY, options = {}){
 
   let directHit = null;
   let directHitDist = Infinity;
+  let directHitArea = Infinity;
   let bboxHit = null;
   let bboxHitDist = Infinity;
   let nearest = null;
@@ -808,10 +809,20 @@ function findAyahAtClientPoint(clientX, clientY, options = {}){
     const c = polygonCentroid(pts);
     const d = Math.hypot(coords.x - c[0], coords.y - c[1]);
 
-    /* عند تقارب/تداخل حدود الآيات نختار المضلع الأقرب لموضع الضغط،
-       بدلاً من اختيار أول عنصر وفق ترتيب المصفوفة. */
-    if(pointInPolygon(coords.x, coords.y, pts) && d < directHitDist){
+    /* قد تتداخل مضلعات آيتين متجاورتين؛ عندها نختار المضلع
+       الأكثر تحديداً (الأصغر مساحة)، ثم الأقرب إلى موضع الضغط.
+       هذا يمنع امتداد مضلع آية سابقة من حجب الآيات التالية. */
+    let area2 = 0;
+    for(let j = 0; j < pts.length; j++){
+      const k = (j + 1) % pts.length;
+      area2 += pts[j][0] * pts[k][1] - pts[k][0] * pts[j][1];
+    }
+    const area = Math.abs(area2) / 2;
+    if(pointInPolygon(coords.x, coords.y, pts) &&
+       (area < directHitArea - 0.5 ||
+        (Math.abs(area - directHitArea) <= 0.5 && d < directHitDist))){
       directHit = item;
+      directHitArea = area;
       directHitDist = d;
     }
 
