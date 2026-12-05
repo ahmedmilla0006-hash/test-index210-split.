@@ -776,7 +776,7 @@ async function loadPageHitTiming(pageNumber){
   2) داخل المستطيل المحيط بهامش
   3) أقرب مركز مضلع ضمن HIT_NEAREST_MAX
 */
-function findAyahAtClientPoint(clientX, clientY){
+function findAyahAtClientPoint(clientX, clientY, options = {}){
   const coords = clientToPageSvgCoords(clientX, clientY);
   if(!coords) return null;
 
@@ -826,6 +826,9 @@ function findAyahAtClientPoint(clientX, clientY){
     }
   }
 
+  /* في نافذة التفسير لا نخمن أقرب آية عند عدم إصابة مضلعها؛
+     التخمين قد يفتح آية أخرى (مثل 6 بدلاً من 11). */
+  if(options.strict) return directHit;
   if(directHit) return directHit;
   if(bboxHit) return bboxHit;
   if(nearest && nearestDist <= HIT_NEAREST_MAX) return nearest;
@@ -1026,7 +1029,7 @@ async function resolveAyahAtPoint(clientX, clientY){
     }
     if(typeof positionHighlightLayer === "function") positionHighlightLayer();
     try{ await loadPageHitTiming(currentPage); }catch(e){}
-    const item = findAyahAtClientPoint(clientX, clientY);
+    const item = findAyahAtClientPoint(clientX, clientY, {strict:true});
     if(!item) return null;
     const s = Number(item._surah || item.surah || (typeof timingSurahLoaded !== "undefined" ? timingSurahLoaded : 0) || (typeof currentAudioSurah !== "undefined" ? currentAudioSurah : 0) || (typeof getSurahNumberForPage === "function" ? getSurahNumberForPage(currentPage) : 1));
     return { item: item, surah: s || 1, ayah: Number(item.ayah) || 1 };
