@@ -150,8 +150,8 @@
       btn.type = "button";
       btn.className = "popup-item" + (key === current ? " glass-selected" : "");
       const wordHighlightReaders = new Set([
-        "shatri", "minshawi", "afasy", "sudais", "hani",
-        "husary", "abdulbasitMujawwad", "shuraim", "yasser"
+        "shatri", "minshawi", "afasy",
+        "husary", "shuraim"
       ]);
       btn.textContent = (r.name || key) +
         (wordHighlightReaders.has(key) ? " (يدعم تظليل الكلمة)" : "");
