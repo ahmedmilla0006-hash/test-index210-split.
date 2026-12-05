@@ -40,9 +40,25 @@
   const pageElement=getVisiblePageElement();if(!pageElement)return;
   const r=pageElement.getBoundingClientRect(),a=pageArea.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  layer.style.left=(r.left-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
-  layer.style.top=(r.top-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
-  layer.style.width=r.width+'px';layer.style.height=r.height+'px';
+
+  // في أول صفحتين من المصحف العادي قد يختلف صندوق عنصر الصورة عن مساحة
+  // الرسم الفعلية بسبب object-fit:contain. احسب حدود الرسم من أبعاد SVG
+  // المحمّل بدلاً من تمديد طبقة الكلمات على صندوق الصورة كاملاً.
+  let drawLeft=r.left,drawTop=r.top,drawWidth=r.width,drawHeight=r.height;
+  if(!isMadinahActive()&&pageNumber()<=2){
+   const naturalWidth=Number(pageElement.naturalWidth)||0;
+   const naturalHeight=Number(pageElement.naturalHeight)||0;
+   if(naturalWidth>0&&naturalHeight>0){
+    const fitScale=Math.min(r.width/naturalWidth,r.height/naturalHeight);
+    drawWidth=naturalWidth*fitScale;
+    drawHeight=naturalHeight*fitScale;
+    drawLeft=r.left+(r.width-drawWidth)/2;
+    drawTop=r.top+(r.height-drawHeight)/2;
+   }
+  }
+  layer.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
+  layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
+  layer.style.width=drawWidth+'px';layer.style.height=drawHeight+'px';
   // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها، خصوصاً تكبير الصفحتين 1 و2.
   const pageSvg=isMadinahActive()?madinahLayer.querySelector('svg'):null;
   const wordsSvg=layer.querySelector('svg');
@@ -52,8 +68,8 @@
     wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
    }else{
-    /* المصحف العادي: صندوق طبقة الكلمات يطابق صندوق #quranPage بالفعل؛
-       لا تضف تكبير 1.5 للصفحتين الافتتاحيتين لأنه لم يعد مطبقاً على رسم الصفحة. */
+    // بعد ضبط حدود الطبقة على مساحة الرسم الفعلية للصفحتين 1 و2،
+    // لا نضيف أي تكبير أو إزاحة مستقلة إلى SVG الكلمات.
     wordsSvg.style.transform='none';
     wordsSvg.style.transformOrigin='center center';
     wordsSvg.style.transformBox='';
