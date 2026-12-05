@@ -108,7 +108,31 @@
         var rKey = "";
         try{ rLeaf = (u.split("/").pop() || "").split("?")[0]; }catch(e){}
         try{ rKey = partialPathKey(u); }catch(e){}
-        if(leaf && rLeaf && leaf === rLeaf && pathKey && rKey && pathKey === rKey) return r;
+        /* لا نسمح بمطابقة مسار متشابه بين قارئين مختلفين.
+           المطابقة المرنة لا تعمل إلا إذا أمكن إثبات أن الخادمين يعودان للقارئ نفسه. */
+        var expectedReader = "";
+        var storedReader = "";
+        try{
+          if(typeof RECITERS !== "undefined"){
+            for(var readerId in RECITERS){
+              if(!Object.prototype.hasOwnProperty.call(RECITERS, readerId)) continue;
+              var reader = RECITERS[readerId];
+              if(!reader) continue;
+              var server = String(reader.server || "").replace(/\\/+$/, "");
+              var timingServer = String(reader.timingAudioServer || "").replace(/\\/+$/, "");
+              if((server && String(url).indexOf(server) === 0) ||
+                 (timingServer && String(url).indexOf(timingServer) === 0)){
+                expectedReader = readerId;
+              }
+              if((server && u.indexOf(server) === 0) ||
+                 (timingServer && u.indexOf(timingServer) === 0)){
+                storedReader = readerId;
+              }
+            }
+          }
+        }catch(e){}
+        if(expectedReader && storedReader && expectedReader === storedReader &&
+           leaf && rLeaf && leaf === rLeaf && pathKey && rKey && pathKey === rKey) return r;
       }
       return null;
     });
