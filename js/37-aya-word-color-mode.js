@@ -60,14 +60,13 @@
   layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
   layer.style.width=drawWidth+'px';layer.style.height=drawHeight+'px';
 
-  // الصفحتان 1 و2 من المصحف العادي: كبّر طبقة الكلمات 1.5×
-  // وارفعها بمقدار خمسة أسطر (5 من أصل 15 سطراً = ثلث ارتفاع الصفحة).
-  // لا يطبق هذا التحويل على مصحف المدينة أو بقية صفحات المصحف العادي.
+  // استخدم نفس تحويل SVG المعتمد لتمييز الكلمات في أول صفحتين من مصحف المدينة:
+  // رفع بمقدار ثلث الارتفاع ثم تكبير 1.5×، على عنصر SVG نفسه لا على الحاوية.
   const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
-  layer.style.transform=openingStandardPage?'translateY(-33.333333%) scale(1.5)':'none';
-  layer.style.transformOrigin='center top';
+  layer.style.transform='none';
 
-  // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها في مصحف المدينة.
+  // في مصحف المدينة ننسخ تحويل صفحة SVG حرفياً؛ وفي المصحف العادي
+  // نطبق التحويل نفسه على SVG الكلمات للصفحتين 1 و2 فقط.
   const pageSvg=isMadinahActive()?madinahLayer.querySelector('svg'):null;
   const wordsSvg=layer.querySelector('svg');
   if(wordsSvg){
@@ -75,9 +74,12 @@
     wordsSvg.style.transform=pageSvg.style.transform||'';
     wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
+   }else if(openingStandardPage){
+    const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
+    wordsSvg.style.transform='translateY(-33.333%) scale('+(userScale*1.5)+')';
+    wordsSvg.style.transformOrigin='center top';
+    wordsSvg.style.transformBox='';
    }else{
-    // بعد ضبط حدود الطبقة على مساحة الرسم الفعلية للصفحتين 1 و2،
-    // لا نضيف أي تكبير أو إزاحة مستقلة إلى SVG الكلمات.
     wordsSvg.style.transform='none';
     wordsSvg.style.transformOrigin='center center';
     wordsSvg.style.transformBox='';
