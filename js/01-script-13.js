@@ -1806,8 +1806,6 @@ async function loadQuranPageFromInternet(pageNumber){
   const url = quranPageSvgUrl(pageNumber);
   const n = Number(pageNumber);
 
-  /* مطابقة تكبير وموضع أول صفحتين مع مصحف المدينة فقط. */
-  page.classList.toggle("opening-pages-madinah-match", n <= 2);
 
   clearAyahHighlight();
 
