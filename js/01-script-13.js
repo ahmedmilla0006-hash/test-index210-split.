@@ -2535,6 +2535,8 @@ function getActiveTiming(){
 
 function syncHighlight(){
   if(!audio) return;
+  /* تجاهل توقيت الملف القديم أثناء تبديل مصدر الصوت عند التنقل؛ وإلا قد يعيد الصفحة السابقة مؤقتاً. */
+  if(window.__ayaAudioSourceSwitching) return;
   const wordOnlyMode = highlightMode === "word-only";
   if(wordOnlyMode && typeof clearAyahHighlight === "function") clearAyahHighlight();
 
