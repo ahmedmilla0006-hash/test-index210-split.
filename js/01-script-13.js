@@ -2872,6 +2872,16 @@ function updateAudioSource(keepPosition = false, options = {}){
       try{ offlineNow = (typeof navigator !== "undefined" && navigator.onLine === false); }catch(e){}
       var wantPlay = !!(wasPlaying || autoContinue || __continueAfterSource);
 
+      if(offlineNow && typeof window.__ayaQuranComOnlyReader === "function" && window.__ayaQuranComOnlyReader(selectedReader)){
+        /* القراء المدعومون للكلمات: لا تستخدم ملفاً محلياً من مصدر مختلف أو توقيت غير متوافق. */
+        try{ audio.pause(); audio.removeAttribute("src"); audio.load(); }catch(e){}
+        try{ playButton.textContent = "▶"; }catch(e){}
+        try{
+          if(typeof setStatus === "function") setStatus("هذا القارئ يحتاج اتصالاً بالإنترنت لتشغيل الصوت المتوافق مع تلوين الكلمات");
+        }catch(e){}
+        return;
+      }
+
       if(offlineNow){
         /* أوفلاين:
            1) ابحث أولاً عن النسخة الكاملة عبر resolveLocal (الكاش الدائم أولاً).
