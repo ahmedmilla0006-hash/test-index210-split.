@@ -12,4 +12,8 @@
   transform: scale(var(--quran-page-scale, 1)) !important;
   transform-origin: center center !important;
 }
-
+/* إزاحة طفيفة للصفحتين 1 و2 لمطابقة طبقة تمييز الكلمات دون تغيير الحجم. */
+#pageArea.aya-opening-pages #quranPage.page {
+  transform: translateX(-0.5%) translateY(0.55%) scale(var(--quran-page-scale, 1)) !important;
+  transform-origin: center center !important;
+}
