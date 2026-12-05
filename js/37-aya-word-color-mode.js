@@ -8,6 +8,9 @@
 
  const QURAN_COM_RECITER_IDS=Object.freeze({shatri:4,minshawi:9,afasy:7,sudais:3,hani:5,husary:6,abdulbasitMujawwad:1,shuraim:10,yasser:174});
  function isQuranComReader(readerKey){return Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey);}
+ // هؤلاء القراء يبقون متاحين للصوت وتوقيت الآيات، لكن دون تمييز كلمة بكلمة.
+ const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
+ function isWordColorReader(readerKey){return isQuranComReader(readerKey)&&!WORD_COLOR_EXCLUDED_READERS.has(readerKey);}
  function recitationCacheKey(readerKey,surah){return String(readerKey)+':'+String(Number(surah));}
  const AUTO_ENABLE_WORD_COLOR=true;
  let wordHighlightEnabled=localStorage.getItem('ayaWordHighlightEnabled')!=='0';
@@ -122,6 +125,7 @@
  }
  // تحميل ملفات الكلمات وتوقيتاتها مسبقاً للصفحة الحالية والصفحتين التاليتين.
  function preloadWordData(n,readerKey=selectedReader){
+  if(!isWordColorReader(readerKey))return;
   const pages=[n,n+1,n+2].filter(p=>p>=1&&p<=604);
   pages.forEach(async p=>{
    try{
@@ -134,7 +138,8 @@
   });
  }
  async function loadWordsForPage(n){
-  const token=++pageToken,readerKey=selectedReader;activePage=n;wordRanges.clear();clearWord();
+  const token=++pageToken,readerKey=selectedReader;
+  if(!isWordColorReader(readerKey)){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}activePage=n;wordRanges.clear();clearWord();
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
   layer.style.visibility='hidden';
   try{
@@ -182,7 +187,7 @@
  let ayaWordAudio=null, standaloneWordElement=null;
  window.__ayaHasWordAudioTargetAtPoint=function(clientX,clientY){
   /* كشف موضع الكلمة مستقل عن حالة تفعيل التوقيت؛ نحتاجه لمنع تشغيل الآية عند 700ms حتى لو كانت تهيئة التلوين ما زالت جارية. */
-  if(!getVisiblePageElement()||!layer.querySelector('svg'))return false;
+  if(!isWordColorReader(selectedReader)||!getVisiblePageElement()||!layer.querySelector('svg'))return false;
   for(const el of layer.querySelectorAll('g.word[data-word-key]')){
    const r=el.getBoundingClientRect();
    if(clientX>=r.left&&clientX<=r.right&&clientY>=r.top&&clientY<=r.bottom){
@@ -199,7 +204,7 @@
   standaloneWordElement=null;
  }
  window.__ayaPlayWordAudioAtPoint=async function(clientX,clientY){
-  if(!enabled||!getVisiblePageElement())return false;
+  if(!enabled||!isWordColorReader(selectedReader)||!getVisiblePageElement())return false;
   const words=layer.querySelectorAll('g.word[data-word-key]');
   let target=null;
   for(const el of words){
@@ -231,7 +236,7 @@
   }
  };
  function syncWord(){
-  if(!enabled)return;
+  if(!enabled||!isWordColorReader(selectedReader))return;
   const mode=typeof highlightMode!=='undefined'?highlightMode:'word-color';
   // تمييز الكلمة يعمل مع التلوين والتظليل ووضع الكلمة فقط.
   // يتوقف فقط عند اختيار «بدون تمييز».
@@ -377,9 +382,13 @@
   };
   timingHooksInstalled=true;
   }
-  layer.classList.add('active');
-  loadWordsForPage(pageNumber());
-  preloadWordData(pageNumber());
+  if(isWordColorReader(selectedReader)){
+   layer.classList.add('active');
+   loadWordsForPage(pageNumber());
+   preloadWordData(pageNumber());
+  }else{
+   layer.classList.remove('active');layer.replaceChildren();wordRanges.clear();clearWord();
+  }
   // تبديل نمط المصحف لا يغيّر ملف الصوت؛ مصدر Quran.com موحّد أصلاً
   // للقراء المدعومين، وإعادة تحميله هنا كانت تعيد التشغيل من البداية.
  }
@@ -397,8 +406,9 @@
  function refreshWordToggleButton(){
   const button=document.querySelector('#highlightSettingsOverlay [data-word-color-toggle]');
   if(button){
-   button.hidden=!isMadinahActive();
-   button.style.display=isMadinahActive()?'':'none';
+   const available=isMadinahActive()&&isWordColorReader(selectedReader);
+   button.hidden=!available;
+   button.style.display=available?'':'none';
    button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
    button.classList.toggle('active',wordHighlightEnabled);
   }
@@ -416,7 +426,7 @@
  mushafModeObserver.observe(madinahLayer,{attributes:true,attributeFilter:['class']});
  document.addEventListener('click',function(e){
   const toggle=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-word-color-toggle]');
-  if(toggle&&isMadinahActive()){
+  if(toggle&&isMadinahActive()&&isWordColorReader(selectedReader)){
    wordHighlightEnabled=!wordHighlightEnabled;
    localStorage.setItem('ayaWordHighlightEnabled',wordHighlightEnabled?'1':'0');
    refreshWordToggleButton();
@@ -457,11 +467,11 @@
     enable();
     return;
    }
-   if(enabled){
+   if(enabled&&isWordColorReader(selectedReader)){
     layer.classList.add('active');
     loadWordsForPage(pageNumber());
     preloadWordData(pageNumber());
-   }
+   }else if(enabled){layer.classList.remove('active');layer.replaceChildren();wordRanges.clear();clearWord();}
   });
  };
  // واجهة للمشغل الأساسي: تجهّز تسجيل القارئ قبل طلب الرابط بشكل متزامن.
