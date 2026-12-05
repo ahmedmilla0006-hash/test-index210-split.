@@ -287,6 +287,41 @@
   if(!enabled||audio.paused){wordFrame=0;return;}
   syncWord();wordFrame=requestAnimationFrame(trackWordFrame);
  }
+ // أداة تشخيص مؤقتة لمقارنة موضع آية 2:1 مع كلمة 2:1:1 دون تغيير الرسم أو التلوين.
+ window.__ayaDiagnoseOpeningWordAlignment=function(){
+  const wordSvg=layer.querySelector('svg');
+  const word=wordSvg&&wordSvg.querySelector('g.word[data-word-key="2:1:1"]');
+  const ayahLayer=document.getElementById('ayahHighlightLayer');
+  const ayahPoly=ayahLayer&&ayahLayer.querySelector('polygon');
+  const pageEl=getVisiblePageElement();
+  function rect(el){
+   if(!el)return null;
+   const r=el.getBoundingClientRect();
+   return {left:+r.left.toFixed(2),top:+r.top.toFixed(2),width:+r.width.toFixed(2),height:+r.height.toFixed(2),right:+r.right.toFixed(2),bottom:+r.bottom.toFixed(2)};
+  }
+  function box(el){
+   if(!el||typeof el.getBBox!=='function')return null;
+   try{const b=el.getBBox();return {x:+b.x.toFixed(2),y:+b.y.toFixed(2),width:+b.width.toFixed(2),height:+b.height.toFixed(2)};}catch(e){return null;}
+  }
+  const result={
+   page:Number(currentPage)||null,
+   visiblePageRect:rect(pageEl),
+   pageNaturalSize:pageEl?{width:pageEl.naturalWidth||null,height:pageEl.naturalHeight||null}:null,
+   wordLayerRect:rect(layer),
+   wordSvgViewBox:wordSvg&&wordSvg.getAttribute('viewBox'),
+   wordSvgRect:rect(wordSvg),
+   wordKey:'2:1:1',
+   wordLocalBBox:box(word),
+   wordClientRect:rect(word),
+   ayahLayerRect:rect(ayahLayer),
+   ayahSvgViewBox:ayahLayer&&ayahLayer.getAttribute('viewBox'),
+   ayahPolygonLocalBBox:box(ayahPoly),
+   ayahPolygonClientRect:rect(ayahPoly),
+   note:'للحصول على حدود آية 2:1، شغّل الآية الأولى حتى يظهر مضلع التظليل ثم نفّذ هذا الفحص.'
+  };
+  console.table(result);
+  return result;
+ };
  function updateWordPage(){
   const p=pageNumber();
   pageArea.classList.toggle('aya-opening-pages',p<=2&&!isMadinahActive());
