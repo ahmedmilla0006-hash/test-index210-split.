@@ -59,7 +59,15 @@
   layer.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
   layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
   layer.style.width=drawWidth+'px';layer.style.height=drawHeight+'px';
-  // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها، خصوصاً تكبير الصفحتين 1 و2.
+
+  // الصفحتان 1 و2 من المصحف العادي: كبّر طبقة الكلمات 1.5×
+  // وارفعها بمقدار خمسة أسطر (5 من أصل 15 سطراً = ثلث ارتفاع الصفحة).
+  // لا يطبق هذا التحويل على مصحف المدينة أو بقية صفحات المصحف العادي.
+  const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
+  layer.style.transform=openingStandardPage?'translateY(-33.333333%) scale(1.5)':'none';
+  layer.style.transformOrigin='center top';
+
+  // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها في مصحف المدينة.
   const pageSvg=isMadinahActive()?madinahLayer.querySelector('svg'):null;
   const wordsSvg=layer.querySelector('svg');
   if(wordsSvg){
