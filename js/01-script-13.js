@@ -792,32 +792,41 @@ function findAyahAtClientPoint(clientX, clientY){
 
   if(!items.length) return null;
 
+  let directHit = null;
+  let directHitDist = Infinity;
   let bboxHit = null;
+  let bboxHitDist = Infinity;
   let nearest = null;
   let nearestDist = Infinity;
 
-  for(let i = items.length - 1; i >= 0; i--){
+  for(let i = 0; i < items.length; i++){
     const item = items[i];
     if(!item || !item.polygon) continue;
     const pts = parsePolygonPoints(item.polygon);
     if(pts.length < 3) continue;
 
-    if(pointInPolygon(coords.x, coords.y, pts)){
-      return item;
-    }
-
-    if(!bboxHit && pointInExpandedBBox(coords.x, coords.y, pts, 12)){
-      bboxHit = item;
-    }
-
     const c = polygonCentroid(pts);
     const d = Math.hypot(coords.x - c[0], coords.y - c[1]);
+
+    /* عند تقارب/تداخل حدود الآيات نختار المضلع الأقرب لموضع الضغط،
+       بدلاً من اختيار أول عنصر وفق ترتيب المصفوفة. */
+    if(pointInPolygon(coords.x, coords.y, pts) && d < directHitDist){
+      directHit = item;
+      directHitDist = d;
+    }
+
+    if(pointInExpandedBBox(coords.x, coords.y, pts, 12) && d < bboxHitDist){
+      bboxHit = item;
+      bboxHitDist = d;
+    }
+
     if(d < nearestDist){
       nearestDist = d;
       nearest = item;
     }
   }
 
+  if(directHit) return directHit;
   if(bboxHit) return bboxHit;
   if(nearest && nearestDist <= HIT_NEAREST_MAX) return nearest;
   return null;
