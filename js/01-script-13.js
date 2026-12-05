@@ -105,6 +105,22 @@ const aboutClose =
 ========================= */
 
 let currentAudioSurah = null;
+let pageHitTimingPrefetchTimer = null;
+
+function schedulePageHitTiming(pageNumber){
+  if(pageHitTimingPrefetchTimer){
+    clearTimeout(pageHitTimingPrefetchTimer);
+    pageHitTimingPrefetchTimer = null;
+  }
+  const targetPage = Number(pageNumber) || currentPage;
+  // أعطِ صورة الصفحة والصوت أولوية الظهور، ثم جهّز بيانات الضغط المطوّل.
+  pageHitTimingPrefetchTimer = setTimeout(function(){
+    pageHitTimingPrefetchTimer = null;
+    if(targetPage === currentPage && typeof loadPageHitTiming === "function"){
+      loadPageHitTiming(targetPage);
+    }
+  }, 180);
+}
 
 function loadPage(n, options = {}){
 
@@ -132,10 +148,8 @@ function loadPage(n, options = {}){
 
   clearAyahHighlight();
 
-  /* تجهيز مسبق لتوقيت كل سور الصفحة (يُسرّع الضغط المطوّل لاحقاً) */
-  if(typeof loadPageHitTiming === "function"){
-    loadPageHitTiming(currentPage);
-  }
+  /* جهّز توقيت الضغط المطوّل بعد بدء عرض الصفحة، ولا تزاحم تحميلها. */
+  schedulePageHitTiming(currentPage);
 
   // عندما تكون الصفحة التالية داخل نفس مسار التلاوة،
   // نغيّر الصورة فقط ولا نعيد تحميل ملف الصوت.
@@ -1782,10 +1796,7 @@ function prefetchQuranPage(pageNumber){
     img.decoding = "async";
     img.src = url;
   }catch(e){}
-  /* تسخين الكاش الشبكي */
-  try{
-    fetch(url, { mode: "no-cors", credentials: "omit", cache: "force-cache" }).catch(function(){});
-  }catch(e){}
+  // تحميل Image يكفي لتسخين كاش المتصفح؛ تجنّب طلب fetch مكرراً لنفس SVG.
 }
 
 async function loadQuranPageFromInternet(pageNumber){
