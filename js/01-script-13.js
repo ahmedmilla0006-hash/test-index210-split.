@@ -2920,7 +2920,15 @@ function updateAudioSource(keepPosition = false, options = {}){
                   failOffline();
                   return;
                 }
-                applyOfflineLocal(URL.createObjectURL(rec.blob), Number(rec.maxSec) || 0);
+                /* لا تستخدم المقطع الجزئي إذا كان ينتهي قبل موضع الصفحة المطلوب. */
+                var requiredSec = Math.max(0, Number(audio.__ayaRequiredLocalSec) || 0);
+                var partialMaxSec = Number(rec.maxSec) || 0;
+                if(requiredSec > 0.5 && partialMaxSec > 0 &&
+                   partialMaxSec < requiredSec + 1){
+                  failOffline();
+                  return;
+                }
+                applyOfflineLocal(URL.createObjectURL(rec.blob), partialMaxSec);
                 return;
               }
             }
