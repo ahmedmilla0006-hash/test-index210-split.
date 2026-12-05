@@ -275,8 +275,6 @@
  function updateWordPage(){
   const p=pageNumber();
   pageArea.classList.toggle('aya-opening-pages',p<=2&&!isMadinahActive());
-  /* أعد حساب موضع طبقة تظليل الآيات بعد إزاحة رسم الصفحة الأولى أو الثانية. */
-  if(typeof positionHighlightLayer==='function')requestAnimationFrame(()=>positionHighlightLayer(p));
   if(!enabled)return;
   if(p!==activePage){loadWordsForPage(p);preloadWordData(p);}
   align();
