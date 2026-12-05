@@ -40,8 +40,11 @@
   const pageElement=getVisiblePageElement();if(!pageElement)return;
   const r=pageElement.getBoundingClientRect(),a=pageArea.getBoundingClientRect();
   if(!r.width||!r.height)return;
-  layer.style.left=(r.left-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
-  layer.style.top=(r.top-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
+  const openingRegularPage=!isMadinahActive()&&pageNumber()<=2;
+  const wordLayerOffsetX=openingRegularPage?r.width*0.005:0;
+  const wordLayerOffsetY=openingRegularPage?r.height*0.0055:0;
+  layer.style.left=(r.left-a.left+pageArea.scrollLeft-pageArea.clientLeft-wordLayerOffsetX)+'px';
+  layer.style.top=(r.top-a.top+pageArea.scrollTop-pageArea.clientTop+wordLayerOffsetY)+'px';
   layer.style.width=r.width+'px';layer.style.height=r.height+'px';
   // طابق تحويل طبقة الكلمات مع تحويل SVG الصفحة نفسها، خصوصاً تكبير الصفحتين 1 و2.
   const pageSvg=isMadinahActive()?madinahLayer.querySelector('svg'):null;
