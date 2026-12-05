@@ -12,3 +12,9 @@
   transform: scale(var(--quran-page-scale, 1)) !important;
   transform-origin: center center !important;
 }
+
+/* مطابقة موضع وتكبير صفحتي الافتتاح في المصحف العادي مع مصحف المدينة. */
+#pageArea.aya-opening-pages #quranPage.page {
+  transform: translateY(-33.333%) scale(calc(var(--quran-page-scale, 1) * 1.5)) !important;
+  transform-origin: center top !important;
+}
