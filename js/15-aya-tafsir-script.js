@@ -1,10 +1,11 @@
 /* التفسير: الطبري · ابن كثير · البغوي — spa5k/tafsir_api */
 (function(){
   const EDITIONS = {
-    "ar-tafsir-al-tabari": { name: "جامع البيان — تفسير الطبري", id: 15 },
-    "ar-tafsir-ibn-kathir": { name: "تفسير ابن كثير", id: 14 },
-    "ar-tafsir-al-baghawi": { name: "تفسير البغوي", id: 94 }
+    "ar-tafsir-al-tabari": "جامع البيان — تفسير الطبري",
+    "ar-tafsir-ibn-kathir": "تفسير ابن كثير",
+    "ar-tafsir-al-baghawi": "تفسير البغوي"
   };
+  const BASE = "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/";
   const SURAH_AYAHS = [0,7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,16,17,13,12,11,11,10,8,9,5,8,8,5,6,5,6,5,5,6,3,5,4,5,6,3,5,3,5,4,5,6];
 
   const overlay = document.getElementById("tafsirOverlay");
@@ -73,29 +74,31 @@
   }
 
   async function fetchTafsirJson(edition, surah, ayah){
-    const source = EDITIONS[edition];
-    if(!source || !source.id) throw new Error("مصدر التفسير غير معروف");
-    const url = "https://api.quran.com/api/v4/tafsirs/" +
-      source.id + "/by_ayah/" + surah + ":" + ayah;
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = controller ? setTimeout(()=>controller.abort(), 15000) : null;
-    try{
-      const response = await fetch(url, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        signal: controller ? controller.signal : undefined
-      });
-      if(!response.ok) throw new Error("HTTP " + response.status);
-      const data = await response.json();
-      const tafsir = data && data.tafsir ? data.tafsir : data;
-      const text = tafsir && (tafsir.text || tafsir.tafsir || tafsir.content);
-      if(typeof text !== "string" || !text.trim()){
-        throw new Error("لم يُرجع المصدر نص تفسير لهذه الآية");
+    const path = "tafsir/" + edition + "/" + surah + "/" + ayah + ".json";
+    const urls = [
+      "https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/" + path,
+      "https://raw.githubusercontent.com/spa5k/tafsir_api/main/" + path
+    ];
+    let lastError = null;
+    for(const url of urls){
+      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const timer = controller ? setTimeout(()=>controller.abort(), 10000) : null;
+      try{
+        const response = await fetch(url, {
+          cache: "no-store",
+          signal: controller ? controller.signal : undefined
+        });
+        if(!response.ok) throw new Error("HTTP " + response.status);
+        const data = await response.json();
+        if(!data || !(data.text || data.tafsir || data.content)) throw new Error("بيانات التفسير غير صالحة");
+        return data;
+      }catch(error){
+        lastError = error;
+      }finally{
+        if(timer) clearTimeout(timer);
       }
-      return { text: text };
-    }finally{
-      if(timer) clearTimeout(timer);
     }
+    throw lastError || new Error("تعذر الوصول إلى مصادر التفسير");
   }
 
   async function loadTafsir(surah, ayah){
@@ -174,7 +177,7 @@
   function render(p){
     renderAyahWords(p);
     if(bodyEl) bodyEl.textContent = p.tafsir || "لا يتوفر نص لهذه الآية.";
-    setStatus((EDITIONS[p.edition] && EDITIONS[p.edition].name) || "");
+    setStatus(EDITIONS[p.edition] || "");
   }
 
   function openTafsir(ref){
