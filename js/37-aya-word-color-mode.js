@@ -55,7 +55,7 @@
     const openingPageFactor=pageNumber()<=2?1.5:1;
     const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
     const value=userScale*openingPageFactor;
-    wordsSvg.style.transform=openingPageFactor>1?'translateX(-0.5%) translateY(calc(-33.333% + 0.55%)) scale('+value+')':'scale('+value+')';
+    wordsSvg.style.transform=openingPageFactor>1?'translateY(-33.333%) scale('+value+')':'scale('+value+')';
     wordsSvg.style.transformOrigin='center top';
     wordsSvg.style.transformBox='';
    }
