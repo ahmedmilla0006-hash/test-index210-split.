@@ -302,7 +302,6 @@
  audio.addEventListener('loadedmetadata',()=>logAudioSourceCheck('loadedmetadata'));
  audio.addEventListener('canplay',()=>logAudioSourceCheck('canplay'));
  function enable(){
-  if(!isMadinahActive())return;
   const timingSupported=isQuranComReader(selectedReader);
   if(timingSupported&&(typeof window.getAudioUrl!=='function'||typeof window.updateAudioSource!=='function'||typeof window.fetchTimingForSurah!=='function'||typeof window.loadTimingForCurrentSurah!=='function')) {alert('تعذر ربط وضع الكلمات بالمشغل الأساسي.');return;}
   enabled=true;
@@ -406,27 +405,23 @@
  function refreshWordToggleButton(){
   const button=document.querySelector('#highlightSettingsOverlay [data-word-color-toggle]');
   if(button){
-   const available=isMadinahActive()&&isWordColorReader(selectedReader);
+   const available=isWordColorReader(selectedReader);
    button.hidden=!available;
    button.style.display=available?'':'none';
    button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
    button.classList.toggle('active',wordHighlightEnabled);
   }
  }
- // تلوين الكلمات متاح في مصحف المدينة فقط.
+ // تلوين الكلمات متاح في المصحف العادي ومصحف المدينة.
  const mushafModeObserver=new MutationObserver(()=>{
   refreshWordToggleButton();
-  if(isMadinahActive()){
-   if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
-   else if(enabled){align();loadWordsForPage(pageNumber());}
-  }else if(enabled){
-   disable(false);
-  }
+  if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
+  else if(enabled){align();loadWordsForPage(pageNumber());}
  });
  mushafModeObserver.observe(madinahLayer,{attributes:true,attributeFilter:['class']});
  document.addEventListener('click',function(e){
   const toggle=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-word-color-toggle]');
-  if(toggle&&isMadinahActive()&&isWordColorReader(selectedReader)){
+  if(toggle&&isWordColorReader(selectedReader)){
    wordHighlightEnabled=!wordHighlightEnabled;
    localStorage.setItem('ayaWordHighlightEnabled',wordHighlightEnabled?'1':'0');
    refreshWordToggleButton();
@@ -457,7 +452,6 @@
 
   // انتظر انتهاء معالج المشغل الأساسي كي يحدّث currentAudioSurah أولاً.
   requestAnimationFrame(()=>{
-   if(!isMadinahActive()){if(enabled)disable(false);return;}
    if(isQuranComReader(selectedReader)&&!timingHooksInstalled){
     if(enabled)disable(false);
     enable();
@@ -588,9 +582,9 @@
    return originalReaderChange.call(this,event);
   };
  }
- // يبدأ وضع الكلمات تلقائياً عند اختيار أي قارئ مدعوم مع مصحف المدينة.
+ // يبدأ وضع الكلمات تلقائياً عند اختيار أي قارئ مدعوم في المصحفين.
  setInterval(()=>{
-  if(AUTO_ENABLE_WORD_COLOR&&!enabled&&isMadinahActive())enable();
+  if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
  },500);
  window.addEventListener('resize',align);
 })();
