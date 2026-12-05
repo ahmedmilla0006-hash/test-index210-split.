@@ -523,8 +523,8 @@
       if(close) close.click();
     });
   }
-  // تشغيل مصحف المدينة افتراضياً طوال فترة إخفاء المصحف العادي.
-  setMode(true);
+  // ابدأ بالمصحف العادي، مع إبقاء إمكانية التبديل إلى مصحف المدينة من القائمة.
+  setMode(false);
   updateMushafMenuLabel();
   pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();if(n!==loadedPage)loadPage(n);}});
   const observer=new MutationObserver(()=>{
