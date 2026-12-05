@@ -123,15 +123,18 @@
      * الذين لديهم timingId بسبب اختلاف محتوى القائمة القديمة.
      */
     const activeRewaya = (localStorage.getItem("ayaQiraat") === "warsh") ? "warsh" : "hafs";
-    // اجعل القراء الذين يدعمون تظليل الكلمة في مقدمة القائمة المرئية وبالترتيب المحدد.
-    const wordHighlightOrder = [
-      "minshawi", "husary", "shatri", "afasy", "yasser",
-      "abdulbasitMujawwad", "shuraim", "sudais", "hani"
-    ];
+    // القراء الداعمون لتظليل الكلمة أولاً، ثم بقية القراء؛ والأبجدية حسب الاسم.
+    const wordHighlightReaders = new Set([
+      "shatri", "minshawi", "afasy", "husary", "shuraim"
+    ]);
     const allReaderKeys = Object.keys(RECITERS || {});
+    const sortReadersAlphabetically = (a, b) =>
+      String(RECITERS[a]?.name || a).localeCompare(
+        String(RECITERS[b]?.name || b), "ar"
+      );
     const orderedReaderKeys = [
-      ...wordHighlightOrder.filter(key => allReaderKeys.includes(key)),
-      ...allReaderKeys.filter(key => !wordHighlightOrder.includes(key))
+      ...allReaderKeys.filter(key => wordHighlightReaders.has(key)).sort(sortReadersAlphabetically),
+      ...allReaderKeys.filter(key => !wordHighlightReaders.has(key)).sort(sortReadersAlphabetically)
     ];
     orderedReaderKeys.forEach(function(key){
       const r = RECITERS[key];
