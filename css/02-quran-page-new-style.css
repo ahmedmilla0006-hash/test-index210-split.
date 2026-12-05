@@ -13,8 +13,3 @@
   transform-origin: center center !important;
 }
 
-/* تحريك كلمات المصحف العادي في الصفحتين 1 و2 لمطابقة طبقة التلوين؛ لا تحرك طبقة التلوين. */
-#pageArea.aya-opening-pages #quranPage.page {
-  transform: translateX(-0.5%) translateY(0.55%) scale(var(--quran-page-scale, 1)) !important;
-  transform-origin: center center !important;
-}
