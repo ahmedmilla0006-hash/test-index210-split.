@@ -1390,15 +1390,26 @@
     try{
       var rec = await idbFindPartial(url);
       if(rec && rec.blob){
+        var partialMaxSec = Number(rec.maxSec) || 0;
+        var requiredSec = 0;
+        try{
+          var requiredAudioEl = document.getElementById("audio");
+          requiredSec = Math.max(0, Number(requiredAudioEl && requiredAudioEl.__ayaRequiredLocalSec) || 0);
+        }catch(e){}
+        /* لا تُرجع مقطعاً جزئياً لا يصل إلى موضع الصفحة/الآية المطلوبة. */
+        if(requiredSec > 0.5 && partialMaxSec > 0 &&
+           partialMaxSec < requiredSec + 1){
+          return null;
+        }
         try{
           var aEl = document.getElementById("audio");
           if(aEl){
-            aEl.__ayaPartialMaxSec = Number(rec.maxSec) || 0;
+            aEl.__ayaPartialMaxSec = partialMaxSec;
             aEl.__ayaPartialUrl = rec.url || url;
           }
         }catch(e){}
-        try{ savedMaxSec[url] = Number(rec.maxSec) || savedMaxSec[url] || 0; }catch(e){}
-        try{ if(rec.url) savedMaxSec[rec.url] = Number(rec.maxSec) || 0; }catch(e){}
+        try{ savedMaxSec[url] = partialMaxSec || savedMaxSec[url] || 0; }catch(e){}
+        try{ if(rec.url) savedMaxSec[rec.url] = partialMaxSec; }catch(e){}
         return URL.createObjectURL(rec.blob);
       }
     }catch(e){}
