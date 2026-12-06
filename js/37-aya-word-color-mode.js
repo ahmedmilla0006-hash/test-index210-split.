@@ -56,34 +56,39 @@
     drawTop=r.top+(r.height-drawHeight)/2;
    }
   }
+  // صفحتا المصحف العادي الأولى والثانية: كبّر إطار طبقة الكلمات
+  // نفسه بدل الاعتماد على transform داخل SVG، حتى لا تمنع قيود SVG
+  // أو اختلاف transform-box ظهور التكبير فعلياً.
+  const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
+  if(openingStandardPage){
+   const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
+   const factor=1.5*userScale;
+   drawLeft-=drawWidth*(factor-1)/2;
+   drawTop-=drawHeight/3;
+   drawWidth*=factor;
+   drawHeight*=factor;
+  }
   layer.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
   layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
   layer.style.width=drawWidth+'px';layer.style.height=drawHeight+'px';
-
-  // انسخ تحويل SVG الكلمات نفسه المستخدم حالياً في مصحف المدينة
-  // إلى الصفحتين الأولى والثانية من المصحف العادي دون تغيير بقية الصفحات.
-  const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
   layer.style.transform='none';
 
   const madinahSvg=madinahLayer.querySelector('svg');
   const wordsSvg=layer.querySelector('svg');
   if(wordsSvg){
    if(isMadinahActive()&&madinahSvg){
+    wordsSvg.style.width='100%';wordsSvg.style.height='100%';
     wordsSvg.style.transform=madinahSvg.style.transform||'';
     wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
-   }else if(openingStandardPage){
-    // طابق تحويل صفحتي الافتتاح في مصحف المدينة: تكبير 1.5 ورفع خمس
-    // سطور، مع احترام تكبير الصفحة الذي اختاره المستخدم.
-    const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
-    wordsSvg.style.transform='translateY(-33.333%) scale('+(userScale*1.5)+')';
-    wordsSvg.style.transformOrigin='center top';
-    wordsSvg.style.transformBox=madinahSvg?madinahSvg.style.transformBox:'';
    }else{
+    // التكبير والرفع مطبّقان على إطار الطبقة أعلاه للصفحتين 1 و2.
+    wordsSvg.style.width='100%';wordsSvg.style.height='100%';
     wordsSvg.style.transform='none';
-    wordsSvg.style.transformOrigin='center center';
-    wordsSvg.style.transformBox='';
+    wordsSvg.style.transformOrigin='center top';
+    wordsSvg.style.transformBox='view-box';
    }
+   wordsSvg.style.maxWidth='none';wordsSvg.style.maxHeight='none';
    wordsSvg.style.transition='none';
   }
  }
