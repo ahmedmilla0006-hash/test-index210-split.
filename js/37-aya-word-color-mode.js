@@ -60,31 +60,29 @@
   layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
   layer.style.width=drawWidth+'px';layer.style.height=drawHeight+'px';
 
-  // استخدم نفس تحويل SVG المعتمد لتمييز الكلمات في أول صفحتين من مصحف المدينة:
-  // رفع بمقدار ثلث الارتفاع ثم تكبير 1.5×، على عنصر SVG نفسه لا على الحاوية.
+  // انسخ تحويل SVG الكلمات نفسه المستخدم حالياً في مصحف المدينة
+  // إلى الصفحة الأولى من المصحف العادي دون تغيير بقية الصفحات.
   const openingStandardPage=!isMadinahActive()&&pageNumber()===1;
   layer.style.transform='none';
 
-  // في مصحف المدينة ننسخ تحويل صفحة SVG حرفياً؛ وفي المصحف العادي
-  // نطبق التحويل نفسه على SVG الكلمات للصفحتين 1 و2 فقط.
-  const pageSvg=isMadinahActive()?madinahLayer.querySelector('svg'):null;
+  const madinahSvg=madinahLayer.querySelector('svg');
   const wordsSvg=layer.querySelector('svg');
   if(wordsSvg){
-   if(pageSvg){
-    wordsSvg.style.transform=pageSvg.style.transform||'';
-    wordsSvg.style.transformOrigin=pageSvg.style.transformOrigin||'center top';
-    wordsSvg.style.transformBox=pageSvg.style.transformBox||'';
-   }else if(openingStandardPage){
-    const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
-    wordsSvg.style.transform='translateY(-33.333%) scale('+(userScale*1.5)+')';
-    wordsSvg.style.transformOrigin='center top';
-    wordsSvg.style.transformBox='';
+   if(isMadinahActive()&&madinahSvg){
+    wordsSvg.style.transform=madinahSvg.style.transform||'';
+    wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
+    wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
+   }else if(openingStandardPage&&madinahSvg){
+    wordsSvg.style.transform=madinahSvg.style.transform||'';
+    wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
+    wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
    }else{
     wordsSvg.style.transform='none';
     wordsSvg.style.transformOrigin='center center';
     wordsSvg.style.transformBox='';
    }
    wordsSvg.style.transition='none';
+  }
   }
  }
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
