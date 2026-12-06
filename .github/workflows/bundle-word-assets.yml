@@ -1,0 +1,39 @@
+name: Bundle word layer and five-reader timings
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download-word-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+        with:
+          ref: word-layer-local-assets-test
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download word SVGs, indexes and five readers' timings
+        run: python scripts/download-word-assets.py
+        env:
+          DOWNLOAD_WORKERS: "6"
+      - name: Report bundled data size
+        run: |
+          du -sh assets/word-data
+          du -sh assets/word-data/pages assets/word-data/timings
+          find assets/word-data/pages -type f | wc -l
+          find assets/word-data/timings -type f | wc -l
+      - name: Commit local word data to test branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/word-data
+          git commit -m "Bundle Quran word layer and five-reader timings" || echo "No data changes"
+          git push origin HEAD:word-layer-local-assets-test
