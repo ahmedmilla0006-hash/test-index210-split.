@@ -83,7 +83,6 @@
    }
    wordsSvg.style.transition='none';
   }
-  }
  }
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
  async function getRecitation(surah,readerKey=selectedReader){
