@@ -2,6 +2,11 @@ name: Bundle word layer and five-reader timings
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - word-layer-local-assets-test
+    paths:
+      - .github/workflows/bundle-word-assets.yml
 
 permissions:
   contents: write
