@@ -170,6 +170,9 @@
  async function loadWordsForPage(n){
   const token=++pageToken,readerKey=selectedReader;
   activePage=n;
+  // إيقاف طبقة تلوين الكلمات حصراً في الصفحتين 1 و2 من المصحف العادي.
+  // تبقى الصفحتان متاحتين في مصحف المدينة، وتبقى بقية صفحات المصحف العادي كما هي.
+  if(!isMadinahActive()&&n<=2){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
   if(!isWordColorReader(readerKey)){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
   layer.classList.add('active');wordRanges.clear();clearWord();
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
