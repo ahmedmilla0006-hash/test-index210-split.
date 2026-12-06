@@ -61,8 +61,8 @@
   layer.style.width=drawWidth+'px';layer.style.height=drawHeight+'px';
 
   // انسخ تحويل SVG الكلمات نفسه المستخدم حالياً في مصحف المدينة
-  // إلى الصفحة الأولى من المصحف العادي دون تغيير بقية الصفحات.
-  const openingStandardPage=!isMadinahActive()&&pageNumber()===1;
+  // إلى الصفحتين الأولى والثانية من المصحف العادي دون تغيير بقية الصفحات.
+  const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
   layer.style.transform='none';
 
   const madinahSvg=madinahLayer.querySelector('svg');
@@ -165,8 +165,6 @@
  async function loadWordsForPage(n){
   const token=++pageToken,readerKey=selectedReader;
   activePage=n;
-  // لا تعرض تلوين الكلمات في الصفحة الأولى من المصحف العادي فقط.
-  if(!isMadinahActive()&&n===1){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
   if(!isWordColorReader(readerKey)){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
   layer.classList.add('active');wordRanges.clear();clearWord();
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
