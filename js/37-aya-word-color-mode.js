@@ -97,10 +97,14 @@
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
   const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
   if(recitationCache.has(key))return recitationCache.get(key);
-  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
-   .then(async res=>{
-    if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
-    const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
+  const localTimingUrl='assets/word-data/timings/'+encodeURIComponent(readerKey)+'/'+s+'.json';
+  const task=fetch(localTimingUrl,{cache:'force-cache'}).then(async localRes=>{
+   if(localRes.ok)return localRes.json();
+   const res=await fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'});
+   if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
+   return res.json();
+  }).then(async data=>{
+    const file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
     const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
     if(!file.audio_url||!hasWordSegments)throw new Error('لا توجد مقاطع توقيت كلمات صالحة لهذا التسجيل');
     return {url:file.audio_url,timestamps,readerKey,reciterId,audioFileId:file.id||null};
@@ -145,8 +149,11 @@
  async function getPageData(n){
   if(pageCache.has(n))return pageCache.get(n);
   const p=String(n).padStart(3,'0');
-  const task=Promise.all([fetch(ELEMENTS_BASE+'pages/'+p+'.svg',{cache:'no-store'}),fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',{cache:'no-store'})])
-   .then(async ([svgRes,indexRes])=>{
+  const localBase='assets/word-data/pages/';
+  const task=Promise.all([
+   fetch(localBase+p+'.svg',{cache:'force-cache'}).then(r=>r.ok?r:fetch(ELEMENTS_BASE+'pages/'+p+'.svg',{cache:'no-store'})),
+   fetch(localBase+p+'.json',{cache:'force-cache'}).then(r=>r.ok?r:fetch(ELEMENTS_BASE+'index/by-page/'+p+'.json',{cache:'no-store'}))
+  ]).then(async ([svgRes,indexRes])=>{
     if(!svgRes.ok||!indexRes.ok)throw new Error('تعذر تحميل بيانات كلمات الصفحة');
     return {svg:await svgRes.text(),index:await indexRes.json()};
    }).catch(err=>{pageCache.delete(n);throw err;});
