@@ -62,7 +62,7 @@
 
   // استخدم نفس تحويل SVG المعتمد لتمييز الكلمات في أول صفحتين من مصحف المدينة:
   // رفع بمقدار ثلث الارتفاع ثم تكبير 1.5×، على عنصر SVG نفسه لا على الحاوية.
-  const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
+  const openingStandardPage=!isMadinahActive()&&pageNumber()===1;
   layer.style.transform='none';
 
   // في مصحف المدينة ننسخ تحويل صفحة SVG حرفياً؛ وفي المصحف العادي
