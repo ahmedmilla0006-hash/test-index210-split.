@@ -13,3 +13,8 @@
   transform-origin: center center !important;
 }
 
+/* معايرة الرسم في الصفحة الأولى من المصحف العادي فقط؛ لا تمس طبقة المدينة */
+#pageArea:not(.aya-madinah-mode) #quranPage.page[src$="/001.svg"]{
+  transform: translateY(22px) scale(var(--quran-page-scale, 1)) !important;
+  transform-origin: center top !important;
+}
