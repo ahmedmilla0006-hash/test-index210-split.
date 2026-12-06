@@ -161,7 +161,11 @@
  }
  async function loadWordsForPage(n){
   const token=++pageToken,readerKey=selectedReader;
-  if(!isWordColorReader(readerKey)){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}activePage=n;wordRanges.clear();clearWord();
+  activePage=n;
+  // لا تعرض تلوين الكلمات في الصفحة الأولى من المصحف العادي فقط.
+  if(!isMadinahActive()&&n===1){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
+  if(!isWordColorReader(readerKey)){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
+  layer.classList.add('active');wordRanges.clear();clearWord();
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
   layer.style.visibility='hidden';
   try{
