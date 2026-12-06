@@ -72,10 +72,13 @@
     wordsSvg.style.transform=madinahSvg.style.transform||'';
     wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
-   }else if(openingStandardPage&&madinahSvg){
-    wordsSvg.style.transform=madinahSvg.style.transform||'';
-    wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
-    wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
+   }else if(openingStandardPage){
+    // طابق تحويل صفحتي الافتتاح في مصحف المدينة: تكبير 1.5 ورفع خمس
+    // سطور، مع احترام تكبير الصفحة الذي اختاره المستخدم.
+    const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
+    wordsSvg.style.transform='translateY(-33.333%) scale('+(userScale*1.5)+')';
+    wordsSvg.style.transformOrigin='center top';
+    wordsSvg.style.transformBox=madinahSvg?madinahSvg.style.transformBox:'';
    }else{
     wordsSvg.style.transform='none';
     wordsSvg.style.transformOrigin='center center';
