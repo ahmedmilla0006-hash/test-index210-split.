@@ -117,8 +117,13 @@
     wordsSvg.style.transform='translate(0.6%, -0.25%) scale(1.47, 2.35)';
     wordsSvg.style.transformOrigin='center 46.6667%';
     wordsSvg.style.transformBox='view-box';
+   }else if(openingStandardPage&&pageNumber()===2){
+    // الصفحة الثانية من المصحف العادي: نفس إعدادات الصفحة الأولى الأخيرة.
+    wordsSvg.style.transform='translate(0.6%, -0.25%) scale(1.47, 2.35)';
+    wordsSvg.style.transformOrigin='center 46.6667%';
+    wordsSvg.style.transformBox='view-box';
    }else if(openingStandardPage){
-    // الصفحة الثانية تبقى على إعداد التكبير السابق.
+    // بقية صفحات المصحف العادي تبقى على إعدادها السابق.
     wordsSvg.style.transform='scale(1.5)';
     wordsSvg.style.transformOrigin='center top';
     wordsSvg.style.transformBox='view-box';
