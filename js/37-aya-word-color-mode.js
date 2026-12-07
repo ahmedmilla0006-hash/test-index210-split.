@@ -154,19 +154,33 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(recitationCache.has(key))return recitationCache.get(key);
   const trial=QURAN_TIMINGS_TRIALS[readerKey];
   const task=(trial
-   ? fetch('https://baklarrrr.github.io/quran-timings/timings/'+trial.id+'/'+s+'.json',{headers:{Accept:'application/json'},cache:'force-cache'})
-      .then(async res=>{
+   ? (async()=>{
+      const timingCacheKey='ayaQuranTimings:'+trial.id+':'+s;
+      const fallbackUrl=trial.audio+String(s).padStart(3,'0')+'.mp3';
+      // احتفظ بتوقيتات السور التي سبق تحميلها على الجهاز لاستخدامها لاحقاً دون اتصال.
+      try{
+       const saved=localStorage.getItem(timingCacheKey);
+       if(saved){
+        const cached=JSON.parse(saved);
+        if(cached&&Array.isArray(cached.timestamps)){
+         return {url:cached.audioUrl||fallbackUrl,timestamps:cached.timestamps,readerKey,reciterId:trial.id,audioFileId:null};
+        }
+       }
+      }catch(e){}
+      try{
+       const res=await fetch('https://baklarrrr.github.io/quran-timings/timings/'+trial.id+'/'+s+'.json',{headers:{Accept:'application/json'},cache:'force-cache'});
        if(!res.ok)throw new Error('Quran Timings غير متاح لهذه السورة');
        const data=await res.json(),file=data.audio_file||{};
        const timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
-       const audioUrl=file.audio_url||trial.audio+String(s).padStart(3,'0')+'.mp3';
+       const audioUrl=file.audio_url||fallbackUrl;
+       try{localStorage.setItem(timingCacheKey,JSON.stringify({timestamps,audioUrl}));}catch(e){}
        return {url:audioUrl,timestamps,readerKey,reciterId:trial.id,audioFileId:null};
-      })
-      .catch(error=>{
+      }catch(error){
        // غياب ملف التوقيت لا يمنع الاستماع؛ نشغّل الصوت المطابق دون تظليل كلمات.
        console.warn('[Aya Quran Timings unavailable]',readerKey,s,error);
-       return {url:trial.audio+String(s).padStart(3,'0')+'.mp3',timestamps:[],readerKey,reciterId:trial.id,audioFileId:null};
-      })
+       return {url:fallbackUrl,timestamps:[],readerKey,reciterId:trial.id,audioFileId:null};
+      }
+     })()
    : fetch('https://api.quran.com/api/v4/chapter_recitations/'+QURAN_COM_RECITER_IDS[readerKey]+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
       .then(async res=>{
        if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
