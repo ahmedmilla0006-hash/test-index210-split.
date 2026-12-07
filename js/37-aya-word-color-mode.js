@@ -26,7 +26,7 @@
  lineGuide.setAttribute('aria-hidden','true');
  pageArea.appendChild(lineGuide);
  const lineGuideStyle=document.createElement('style');
- lineGuideStyle.textContent='#ayaWordLineGuide{position:fixed;z-index:2147483647;display:none;pointer-events:none;width:20px;overflow:visible}#ayaWordLineGuide span{position:absolute;left:0;transform:translateY(-50%);width:18px;height:18px;line-height:18px;text-align:center;border-radius:3px;background:rgba(255,255,255,.94);color:#c00000;border:1px solid #c00000;font:bold 11px/18px Arial,sans-serif;box-sizing:border-box}';
+ lineGuideStyle.textContent='#ayaWordLineGuide{position:fixed;z-index:2147483647;display:none;pointer-events:none;width:20px;overflow:visible}#ayaWordLineGuide span{position:absolute;left:0;transform:translateY(-50%);width:18px;height:18px;line-height:18px;text-align:center;border-radius:3px;background:rgba(255,255,255,.94);color:#c00000;border:1px solid #c00000;font:bold 11px/18px Arial,sans-serif;box-sizing:border-box}#ayaWordLineGuide span i{position:absolute;left:18px;top:50%;width:var(--guide-line-width);border-top:1px dashed rgba(192,0,0,.65);pointer-events:none}';
  document.head.appendChild(lineGuideStyle);
 
  const layer=document.createElement('div');
@@ -83,10 +83,13 @@
    lineGuide.style.left=(drawLeft>=26?drawLeft-22:drawLeft+4)+'px';
    lineGuide.style.top=drawTop+'px';
    lineGuide.style.height=drawHeight+'px';
+   lineGuide.style.setProperty('--guide-line-width',drawWidth+'px');
    for(let i=0;i<15;i++){
     const label=document.createElement('span');
     label.textContent=String(i+1);
     label.style.top=((i+0.5)*100/15)+'%';
+    const guideLine=document.createElement('i');
+    label.appendChild(guideLine);
     lineGuide.appendChild(label);
    }
   }else{
