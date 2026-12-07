@@ -114,7 +114,7 @@
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
    }else if(openingStandardPage&&pageNumber()===1){
     // تكبير طبقة الكلمات رأسيًا حول السطر السابع مع تثبيته في مكانه.
-    wordsSvg.style.transform='scale(1.5, 2.5)';
+    wordsSvg.style.transform='scale(1.5, 2.3)';
     wordsSvg.style.transformOrigin='center 46.6667%';
     wordsSvg.style.transformBox='view-box';
    }else if(openingStandardPage){
