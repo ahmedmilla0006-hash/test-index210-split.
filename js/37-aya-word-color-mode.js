@@ -12,7 +12,8 @@
   trialYasser:{id:'yasser-dosari',audio:'https://cdn.mp3quran.net/audio/yasser-dosari/r1/'},
   trialMaher:{id:'maher-muaiqly',audio:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'},
   trialQatami:{id:'nasser-qatami',audio:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
-  trialIslamSobhi:{id:'islam-sobhi',audio:'https://cdn.mp3quran.net/audio/islam-sobhi/r1/'}
+  trialIslamSobhi:{id:'islam-sobhi',audio:'https://cdn.mp3quran.net/audio/islam-sobhi/r1/'},
+  trialIdrisAbkar:{id:'idris-abkar-murattal',cdn:'https://cdn.mualim.app/'}
  });
  // القراء الأصليون المستثنون يظلون على مساراتهم وتوقيتاتهم السابقة دون تغيير.
  const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
@@ -156,6 +157,42 @@ const madinahSvg=madinahLayer.querySelector('svg');
   const task=(trial
    ? (async()=>{
       const timingCacheKey='ayaQuranTimings:'+trial.id+':'+s;
+      if(trial.cdn){
+       const padded=String(s).padStart(3,'0');
+       const audioUrl=trial.cdn+trial.id+'/'+padded+'.opus';
+       try{
+        const saved=localStorage.getItem(timingCacheKey);
+        if(saved){
+         const cached=JSON.parse(saved);
+         if(cached&&Array.isArray(cached.timestamps)&&cached.timestamps.length){
+          return {url:audioUrl,timestamps:cached.timestamps,readerKey,reciterId:trial.id,audioFileId:null};
+         }
+        }
+       }catch(e){}
+       try{
+        const res=await fetch(trial.cdn+trial.id+'/'+padded+'.json',{headers:{Accept:'application/json'},cache:'force-cache'});
+        if(!res.ok)throw new Error('ملف توقيتات إدريس أبكر غير متاح');
+        const data=await res.json();
+        if(!data.metadata||data.metadata.valid!==true||!Array.isArray(data.verses))throw new Error('بنية توقيتات إدريس أبكر غير صالحة');
+        const timestamps=data.verses.map(verse=>{
+         const verseKey=String(verse.key||((s)+':'+Number(verse.verseId)));
+         const offset=Number(verse.surahStartMs);
+         const words=Array.isArray(verse.words)?verse.words:(Array.isArray(verse.segments)?verse.segments:[]);
+         const segments=words.map(word=>{
+          const index=Number(word.wordIndex),start=Number(word.startTime),end=Number(word.endTime);
+          return Number.isInteger(index)&&index>0&&Number.isFinite(start)&&Number.isFinite(end)&&end>start
+           ?[index,start+(Number.isFinite(offset)?offset:0),end+(Number.isFinite(offset)?offset:0)]:null;
+         }).filter(Boolean);
+         return {verse_key:verseKey,segments};
+        }).filter(verse=>/^\\d+:\\d+$/.test(verse.verse_key)&&verse.segments.length);
+        if(!timestamps.length||timestamps.length<Math.ceil(Number(data.metadata.totalAyahs||timestamps.length)*0.5))throw new Error('تغطية توقيتات الكلمات غير كافية');
+        try{localStorage.setItem(timingCacheKey,JSON.stringify({timestamps}));}catch(e){}
+        return {url:audioUrl,timestamps,readerKey,reciterId:trial.id,audioFileId:null};
+       }catch(error){
+        console.warn('[Aya Idris Abkar trial timing unavailable]',s,error);
+        return {url:audioUrl,timestamps:[],readerKey,reciterId:trial.id,audioFileId:null};
+       }
+      }
       const fallbackUrl=trial.audio+String(s).padStart(3,'0')+'.mp3';
       // احتفظ بتوقيتات السور التي سبق تحميلها على الجهاز لاستخدامها لاحقاً دون اتصال.
       try{
