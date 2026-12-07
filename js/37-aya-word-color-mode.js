@@ -26,7 +26,7 @@
  lineGuide.setAttribute('aria-hidden','true');
  pageArea.appendChild(lineGuide);
  const lineGuideStyle=document.createElement('style');
- lineGuideStyle.textContent='#ayaWordLineGuide{position:absolute;z-index:20;display:none;pointer-events:none;width:20px}#ayaWordLineGuide span{position:absolute;left:0;transform:translateY(-50%);width:18px;height:18px;line-height:18px;text-align:center;border-radius:3px;background:rgba(255,255,255,.94);color:#c00000;border:1px solid #c00000;font:bold 11px/18px Arial,sans-serif;box-sizing:border-box}';
+ lineGuideStyle.textContent='#ayaWordLineGuide{position:fixed;z-index:2147483647;display:none;pointer-events:none;width:20px;overflow:visible}#ayaWordLineGuide span{position:absolute;left:0;transform:translateY(-50%);width:18px;height:18px;line-height:18px;text-align:center;border-radius:3px;background:rgba(255,255,255,.94);color:#c00000;border:1px solid #c00000;font:bold 11px/18px Arial,sans-serif;box-sizing:border-box}';
  document.head.appendChild(lineGuideStyle);
 
  const layer=document.createElement('div');
@@ -79,8 +79,9 @@
   if(openingStandardPage&&pageNumber()===1){
    lineGuide.innerHTML='';
    lineGuide.style.display='block';
-   lineGuide.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft-22)+'px';
-   lineGuide.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
+   // موضع ثابت على الشاشة حتى لا يُقصّ داخل حاوية المصحف.
+   lineGuide.style.left=(drawLeft>=26?drawLeft-22:drawLeft+4)+'px';
+   lineGuide.style.top=drawTop+'px';
    lineGuide.style.height=drawHeight+'px';
    for(let i=0;i<15;i++){
     const label=document.createElement('span');
