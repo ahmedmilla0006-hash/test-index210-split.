@@ -21,6 +21,23 @@
   toggle.hidden=true;
 
   let enabled=false, requestId=0, activeAyah=null, loadedPage=0, displayedPage=0, lastRenderedAyahKey='';
+  // لوحة تشخيص مؤقتة لتتبّع مصدر طلب الصفحة وتسلسل التحميل.
+  let diagnosticSource='بدء التشغيل', diagnosticLastEvent='—';
+  const diagnosticPanel=document.createElement('div');
+  diagnosticPanel.id='ayaMadinahDiagnostic';
+  diagnosticPanel.style.cssText='position:fixed;top:8px;left:8px;z-index:2147483647;max-width:94vw;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.88);color:#fff;font:12px/1.55 monospace;direction:rtl;white-space:pre-wrap;pointer-events:none;display:none';
+  document.body.appendChild(diagnosticPanel);
+  function updateMadinahDiagnostic(eventText){
+    diagnosticLastEvent=eventText||diagnosticLastEvent;
+    let current='؟';
+    try{current=typeof currentPage!=='undefined'?String(currentPage):'غير متاح';}catch(e){}
+    const src=pageImage.getAttribute('src')||'';
+    const match=src.match(/(?:^|[^0-9])(\\d{1,3})(?=\\.(?:svg|png|jpe?g|webp)(?:[?#]|$))/i)||src.match(/(?:page|pages)[/_-](\\d{1,3})/i);
+    const srcPage=match?match[1]:'؟';
+    diagnosticPanel.textContent='تشخيص مصحف المدينة (مؤقت)\\nالمصدر: '+diagnosticSource+'\\nالحدث: '+diagnosticLastEvent+'\\ncurrentPage: '+current+' | رقم src: '+srcPage+'\\nloadedPage: '+loadedPage+' | displayedPage: '+displayedPage+'\\nrequestId: '+requestId;
+    diagnosticPanel.style.display=enabled?'block':'none';
+  }
+  window.__ayaMadinahDiagnosticUpdate=updateMadinahDiagnostic;
   // احتفظ بآخر الصفحات في الذاكرة، وجهّز الصفحات المجاورة مسبقاً لتسريع التقليب.
   const pageSourceCache=new Map();
   const pageSourceRequests=new Map();
@@ -522,7 +539,7 @@
   // اجعل مصحف المدينة هو الوضع الدائم عند فتح التطبيق.
   setMode(true);
   updateMushafMenuLabel();
-  pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();if(n!==loadedPage)loadPage(n);}});
+  pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();diagnosticSource='حدث load للصورة';updateMadinahDiagnostic('load: الصفحة المقروءة '+n);if(n!==loadedPage)loadPage(n);}});
   const observer=new MutationObserver(()=>{
     if(enabled){
       const next=getPageNumber();
