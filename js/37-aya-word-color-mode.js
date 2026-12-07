@@ -471,38 +471,13 @@ const madinahSvg=madinahLayer.querySelector('svg');
    }
    return originalGetAudioUrl.apply(this,arguments);
   };
-  window.fetchTimingForSurah=async function(surah){
-   if(!enabled||!isQuranComReader(selectedReader))return originalFetchTiming.apply(this,arguments);
-   try{
-    const rec=await getRecitation(surah,selectedReader);
-    return await getQuranComTimingItems(surah,rec);
-   }catch(e){console.warn('[Aya Quran.com verse timing]',e);return [];}
-  };
-  let quranTimingLoadToken=0;
-  window.loadTimingForCurrentSurah=async function(){
-   if(!enabled||!isQuranComReader(selectedReader))return originalLoadTiming.apply(this,arguments);
-   const token=++quranTimingLoadToken;
-   const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
-   timingLoading=true;
-   timingSurahLoaded=s;
-   currentTiming=[];
-   try{
-    // الصوت وتوقيت الآيات والكلمات وصفحاتها تُجلب كلها من Quran.com.
-    const readerKey=selectedReader;
-    const rec=await getRecitation(s,readerKey);
-    const quranItems=await getQuranComTimingItems(s,rec);
-    if(!enabled||selectedReader!==readerKey||!isQuranComReader(readerKey)||token!==quranTimingLoadToken)return;
-    currentTiming=quranItems;
-    if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
-    if(typeof positionHighlightLayer==='function')positionHighlightLayer();
-    if(typeof syncHighlight==='function')syncHighlight();
-   }catch(e){
-    if(token===quranTimingLoadToken){currentTiming=[];console.warn('[Aya Quran.com current timing]',e);}
-   }finally{
-    if(token===quranTimingLoadToken)timingLoading=false;
-   }
-  };
-  window.syncHighlight=function(){
+  window.fetchTimingForSurah=function(){
+    return originalFetchTiming.apply(this,arguments);
+   };
+   window.loadTimingForCurrentSurah=function(){
+    return originalLoadTiming.apply(this,arguments);
+   };
+   window.syncHighlight=function(){
    syncWordOnlyLayerMode();
    originalSyncHighlight.apply(this,arguments);
    if(enabled){try{syncWord();}catch(e){}}
@@ -655,59 +630,9 @@ const madinahSvg=madinahLayer.querySelector('svg');
  }
 
 
- // مزامنة توقيت الآيات من نفس تسجيل Quran.com لجميع القراء المدعومين،
- // سواء كان وضع تمييز الكلمات مفعّلاً أم لا.
- const baseAyahTimingFetch=window.fetchTimingForSurah;
- const baseAyahTimingLoad=window.loadTimingForCurrentSurah;
- let quranComAyahTimingToken=0;
- function mapQuranComAyahTiming(items,surah,recitation){
-  const bounds=verseBounds(recitation);
-  return (Array.isArray(items)?items:[]).map(item=>{
-   const ayah=quranAyahNumber(item,surah);
-   const timing=ayah?bounds.get(Number(surah)+':'+ayah):null;
-   return timing?Object.assign({},item,timing,{_surah:Number(surah)}):null;
-  }).filter(Boolean);
- }
- if(typeof baseAyahTimingFetch==='function'&&typeof baseAyahTimingLoad==='function'){
-  window.fetchTimingForSurah=async function(surah){
-   const readerKey=selectedReader;
-   if(!isQuranComReader(readerKey))return baseAyahTimingFetch.call(this,surah);
-   try{
-    const rec=await getRecitation(Number(surah),readerKey);
-    if(selectedReader!==readerKey)return [];
-    return await getQuranComTimingItems(Number(surah),rec);
-   }catch(error){
-    console.error('[Aya Quran.com ayah timing unavailable]',readerKey,surah,error);
-    return [];
-   }
-  };
-  window.loadTimingForCurrentSurah=async function(){
-   const readerKey=selectedReader;
-   if(!isQuranComReader(readerKey))return baseAyahTimingLoad.apply(this,arguments);
-   const token=++quranComAyahTimingToken;
-   const surah=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
-   timingLoading=true;
-   timingSurahLoaded=surah;
-   currentTiming=[];
-   try{
-    const rec=await getRecitation(surah,readerKey);
-    const quranItems=await getQuranComTimingItems(surah,rec);
-    if(token!==quranComAyahTimingToken||selectedReader!==readerKey)return;
-    currentTiming=quranItems;
-    if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
-    if(typeof positionHighlightLayer==='function')positionHighlightLayer();
-    if(typeof syncHighlight==='function')syncHighlight();
-   }catch(error){
-    if(token===quranComAyahTimingToken){
-     currentTiming=[];
-     console.error('[Aya Quran.com current ayah timing]',readerKey,surah,error);
-    }
-   }finally{
-    if(token===quranComAyahTimingToken)timingLoading=false;
-   }
-  };
- }
-
+ // توقيت الآيات يُترك للمشغل الأساسي (MP3Quran).
+  // توقيت الكلمات وحده يُجلب من Quran.com داخل طبقة الكلمات.
+  
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
