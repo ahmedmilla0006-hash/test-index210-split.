@@ -20,6 +20,15 @@
  let pageToken=0, prepareToken=0, originalGetAudioUrl=null, originalUpdateAudioSource=null;
  let originalFetchTiming=null, originalLoadTiming=null, originalSyncHighlight=null;
 
+ // دليل مؤقت لترقيم الأسطر على الصفحة الأولى من المصحف العادي.
+ const lineGuide=document.createElement('div');
+ lineGuide.id='ayaWordLineGuide';
+ lineGuide.setAttribute('aria-hidden','true');
+ pageArea.appendChild(lineGuide);
+ const lineGuideStyle=document.createElement('style');
+ lineGuideStyle.textContent='#ayaWordLineGuide{position:absolute;z-index:20;display:none;pointer-events:none;width:20px}#ayaWordLineGuide span{position:absolute;left:0;transform:translateY(-50%);width:18px;height:18px;line-height:18px;text-align:center;border-radius:3px;background:rgba(255,255,255,.94);color:#c00000;border:1px solid #c00000;font:bold 11px/18px Arial,sans-serif;box-sizing:border-box}';
+ document.head.appendChild(lineGuideStyle);
+
  const layer=document.createElement('div');
  layer.id='ayaWordColorLayer';
  layer.setAttribute('aria-hidden','true');
@@ -65,6 +74,24 @@
   layer.style.width=drawWidth+'px';
   layer.style.height=drawHeight+'px';
   layer.style.transform='none';
+
+  // أرقام 1–15 بجانب الصفحة الأولى فقط لتحديد مواضع الأسطر أثناء التجربة.
+  if(openingStandardPage&&pageNumber()===1){
+   lineGuide.innerHTML='';
+   lineGuide.style.display='block';
+   lineGuide.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft-22)+'px';
+   lineGuide.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
+   lineGuide.style.height=drawHeight+'px';
+   for(let i=0;i<15;i++){
+    const label=document.createElement('span');
+    label.textContent=String(i+1);
+    label.style.top=((i+0.5)*100/15)+'%';
+    lineGuide.appendChild(label);
+   }
+  }else{
+   lineGuide.style.display='none';
+   lineGuide.innerHTML='';
+  }
 
   const madinahSvg=madinahLayer.querySelector('svg');
   const wordsSvg=layer.querySelector('svg');
