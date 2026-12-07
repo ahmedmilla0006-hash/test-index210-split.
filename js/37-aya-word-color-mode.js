@@ -41,11 +41,10 @@
   const r=pageElement.getBoundingClientRect(),a=pageArea.getBoundingClientRect();
   if(!r.width||!r.height)return;
 
-  // في أول صفحتين من المصحف العادي قد يختلف صندوق عنصر الصورة عن مساحة
-  // الرسم الفعلية بسبب object-fit:contain. احسب حدود الرسم من أبعاد SVG
-  // المحمّل بدلاً من تمديد طبقة الكلمات على صندوق الصورة كاملاً.
+  // احسب منطقة الرسم الفعلية داخل صندوق الصورة (object-fit:contain).
   let drawLeft=r.left,drawTop=r.top,drawWidth=r.width,drawHeight=r.height;
-  if(!isMadinahActive()&&pageNumber()<=2){
+  const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
+  if(!isMadinahActive()){
    const naturalWidth=Number(pageElement.naturalWidth)||0;
    const naturalHeight=Number(pageElement.naturalHeight)||0;
    if(naturalWidth>0&&naturalHeight>0){
@@ -56,40 +55,42 @@
     drawTop=r.top+(r.height-drawHeight)/2;
    }
   }
-  // صفحتا المصحف العادي الأولى والثانية: كبّر إطار طبقة الكلمات
-  // نفسه بدل الاعتماد على transform داخل SVG، حتى لا تمنع قيود SVG
-  // أو اختلاف transform-box ظهور التكبير فعلياً.
-  const openingStandardPage=!isMadinahActive()&&pageNumber()<=2;
-  if(openingStandardPage){
-   const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
-   const factor=1.5*userScale;
-   drawLeft-=drawWidth*(factor-1)/2;
-   drawTop-=drawHeight/3;
-   drawWidth*=factor;
-   drawHeight*=factor;
-  }
+
+  // طبقة الكلمات تغطي منطقة الرسم الفعلية فقط؛ بدون تكبير الإطار.
+  // تكبير الصفحتين 1 و2 يُطبَّق على SVG الكلمات نفسه (مثل مصحف المدينة).
   layer.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
   layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop)+'px';
-  layer.style.width=drawWidth+'px';layer.style.height=drawHeight+'px';
+  layer.style.width=drawWidth+'px';
+  layer.style.height=drawHeight+'px';
   layer.style.transform='none';
 
   const madinahSvg=madinahLayer.querySelector('svg');
   const wordsSvg=layer.querySelector('svg');
   if(wordsSvg){
+   wordsSvg.style.width='100%';
+   wordsSvg.style.height='100%';
+   wordsSvg.style.maxWidth='none';
+   wordsSvg.style.maxHeight='none';
+   wordsSvg.style.transition='none';
    if(isMadinahActive()&&madinahSvg){
-    wordsSvg.style.width='100%';wordsSvg.style.height='100%';
+    // في مصحف المدينة: انسخ تحويل صفحة المدينة كما هو.
     wordsSvg.style.transform=madinahSvg.style.transform||'';
     wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
+   }else if(openingStandardPage){
+    // الصفحتان 1 و2 من المصحف العادي:
+    // إطار الطبقة يطابق حجم الصورة المعروض (يشمل quranPageScale من CSS).
+    // نطبّق فقط عامل 1.5 من أعلى الوسط ليطابق أسلوب المدينة ومواضع الأسطر المتقاربة،
+    // دون ضرب مقياس المستخدم مرة ثانية حتى لا يتضاعف التكبير.
+    wordsSvg.style.transform='translateY(-33.333%) scale(1.5)';
+    wordsSvg.style.transformOrigin='center top';
+    wordsSvg.style.transformBox='view-box';
    }else{
-    // التكبير والرفع مطبّقان على إطار الطبقة أعلاه للصفحتين 1 و2.
-    wordsSvg.style.width='100%';wordsSvg.style.height='100%';
+    // بقية صفحات المصحف العادي: بدون تحويل إضافي.
     wordsSvg.style.transform='none';
     wordsSvg.style.transformOrigin='center top';
     wordsSvg.style.transformBox='view-box';
    }
-   wordsSvg.style.maxWidth='none';wordsSvg.style.maxHeight='none';
-   wordsSvg.style.transition='none';
   }
  }
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
@@ -170,9 +171,8 @@
  async function loadWordsForPage(n){
   const token=++pageToken,readerKey=selectedReader;
   activePage=n;
-  // إيقاف طبقة تلوين الكلمات حصراً في الصفحتين 1 و2 من المصحف العادي.
-  // تبقى الصفحتان متاحتين في مصحف المدينة، وتبقى بقية صفحات المصحف العادي كما هي.
-  if(!isMadinahActive()&&n<=2){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
+  // الصفحتان 1 و2 من المصحف العادي: نُفعّل طبقة الكلمات مع محاذاة خاصة في align().
+  // لا نوقف التحميل؛ محاذاة الإطار تُعالَج في align() مع مراعاة object-fit وإزاحة CSS.
   if(!isWordColorReader(readerKey)){layer.classList.remove('active');layer.replaceChildren();layer.style.visibility='';wordRanges.clear();clearWord();return;}
   layer.classList.add('active');wordRanges.clear();clearWord();
   // إخفاء طبقة الكلمات القديمة فور بدء تقليب الصفحة.
