@@ -70,7 +70,9 @@
   layer.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
   // الصفحة الأولى: 5.25 أسطر للأعلى. الصفحة الثانية: 4.5 أسطر للأعلى.
   const openingStandardOffset=openingStandardPage?drawHeight*((pageNumber()===1?5.25:4.5)/15):0;
-  layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop-openingStandardOffset)+'px';
+  // الصفحة الأولى: إنزال طبقة الكلمات سطرًا واحدًا ليقع منتصف السطر المحدد على الدليل رقم 8.
+  const openingStandardLineAdjustment=openingStandardPage&&pageNumber()===1?drawHeight/15:0;
+  layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop-openingStandardOffset+openingStandardLineAdjustment)+'px';
   layer.style.width=drawWidth+'px';
   layer.style.height=drawHeight+'px';
   layer.style.transform='none';
