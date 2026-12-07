@@ -71,7 +71,7 @@
   // الصفحة الأولى: 5.25 أسطر للأعلى. الصفحة الثانية: 4.5 أسطر للأعلى.
   const openingStandardOffset=openingStandardPage?drawHeight*((pageNumber()===1?5.25:4.5)/15):0;
   // الصفحة الأولى: إنزال طبقة الكلمات سطرين.
-  const openingStandardLineAdjustment=openingStandardPage?(pageNumber()===1?drawHeight*(2/15):(pageNumber()===2?drawHeight*(1.15/15):0)):0;
+  const openingStandardLineAdjustment=openingStandardPage?(pageNumber()===1?drawHeight*(2/15):(pageNumber()===2?drawHeight*(1.2/15):0)):0;
   layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop-openingStandardOffset+openingStandardLineAdjustment)+'px';
   layer.style.width=drawWidth+'px';
   layer.style.height=drawHeight+'px';
