@@ -77,10 +77,14 @@
     wordsSvg.style.transform=madinahSvg.style.transform||'';
     wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
-   }else{
-    // تكبير طبقة تظليل الكلمات في المصحف العادي بمقدار 1.5،
-    // مع إبقاء طبقة المدينة وتحويلاتها كما هي.
+   }else if(openingStandardPage){
+    // تكبير طبقة تظليل الكلمات بمقدار 1.5 في الصفحتين 1 و2 من المصحف العادي فقط.
     wordsSvg.style.transform='scale(1.5)';
+    wordsSvg.style.transformOrigin='center top';
+    wordsSvg.style.transformBox='view-box';
+   }else{
+    // بقية صفحات المصحف العادي تبقى بالحجم الأصلي.
+    wordsSvg.style.transform='none';
     wordsSvg.style.transformOrigin='center top';
     wordsSvg.style.transformBox='view-box';
    }
