@@ -79,8 +79,13 @@
     wordsSvg.style.transform=madinahSvg.style.transform||'';
     wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
+   }else if(openingStandardPage&&pageNumber()===1){
+    // تكبير طبقة الكلمات رأسيًا حول السطر السابع مع تثبيته في مكانه.
+    wordsSvg.style.transform='scale(1.5)';
+    wordsSvg.style.transformOrigin='center 46.6667%';
+    wordsSvg.style.transformBox='view-box';
    }else if(openingStandardPage){
-    // تكبير طبقة تظليل الكلمات بمقدار 1.5 في الصفحتين 1 و2 من المصحف العادي فقط.
+    // الصفحة الثانية تبقى على إعداد التكبير السابق.
     wordsSvg.style.transform='scale(1.5)';
     wordsSvg.style.transformOrigin='center top';
     wordsSvg.style.transformBox='view-box';
