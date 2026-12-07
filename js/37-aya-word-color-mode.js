@@ -671,12 +671,11 @@ const madinahSvg=madinahLayer.querySelector('svg');
  if(typeof baseAyahTimingFetch==='function'&&typeof baseAyahTimingLoad==='function'){
   window.fetchTimingForSurah=async function(surah){
    const readerKey=selectedReader;
-   const base=await baseAyahTimingFetch.call(this,surah);
-   if(!isQuranComReader(readerKey))return base;
+   if(!isQuranComReader(readerKey))return baseAyahTimingFetch.call(this,surah);
    try{
     const rec=await getRecitation(Number(surah),readerKey);
     if(selectedReader!==readerKey)return [];
-    return mapQuranComAyahTiming(base,surah,rec);
+    return await getQuranComTimingItems(Number(surah),rec);
    }catch(error){
     console.error('[Aya Quran.com ayah timing unavailable]',readerKey,surah,error);
     return [];
@@ -691,12 +690,10 @@ const madinahSvg=madinahLayer.querySelector('svg');
    timingSurahLoaded=surah;
    currentTiming=[];
    try{
-    const [base,rec]=await Promise.all([
-     baseAyahTimingFetch.call(this,surah),
-     getRecitation(surah,readerKey)
-    ]);
+    const rec=await getRecitation(surah,readerKey);
+    const quranItems=await getQuranComTimingItems(surah,rec);
     if(token!==quranComAyahTimingToken||selectedReader!==readerKey)return;
-    currentTiming=mapQuranComAyahTiming(base,surah,rec);
+    currentTiming=quranItems;
     if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
     if(typeof positionHighlightLayer==='function')positionHighlightLayer();
     if(typeof syncHighlight==='function')syncHighlight();
