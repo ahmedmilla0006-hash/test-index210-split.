@@ -59,7 +59,9 @@
   // طبقة الكلمات تغطي منطقة الرسم الفعلية فقط؛ بدون تكبير الإطار.
   // تكبير الصفحتين 1 و2 يُطبَّق على SVG الكلمات نفسه (مثل مصحف المدينة).
   layer.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
-  // ارفع طبقة الكلمات 4.5 أسطر في الصفحتين 1 و2 من المصحف العادي فقط (15 سطرًا في الصفحة).\n  const openingStandardOffset=openingStandardPage?drawHeight*(4.5/15):0;\n  layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop-openingStandardOffset)+'px';
+  // ارفع طبقة الكلمات 4.5 أسطر في الصفحتين 1 و2 من المصحف العادي فقط (15 سطرًا في الصفحة).
+  const openingStandardOffset=openingStandardPage?drawHeight*(4.5/15):0;
+  layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop-openingStandardOffset)+'px';
   layer.style.width=drawWidth+'px';
   layer.style.height=drawHeight+'px';
   layer.style.transform='none';
