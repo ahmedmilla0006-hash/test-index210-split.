@@ -64,3 +64,19 @@ body.is-offline .player .progress,
 body.is-offline .lop-progress {
   accent-color: #2f80ed !important;
 }
+
+/* إخفاء مؤشر شريط التمرير الأخضر في صفحتي المصحف الأولى والثانية فقط */
+body:has(#quranPage[src$="/001.svg"]),
+body:has(#quranPage[src$="/002.svg"]),
+body:has(#quranPage[src$="/001.svg"]) *,
+body:has(#quranPage[src$="/002.svg"]) * {
+  scrollbar-width: none !important;
+}
+body:has(#quranPage[src$="/001.svg"])::-webkit-scrollbar,
+body:has(#quranPage[src$="/002.svg"])::-webkit-scrollbar,
+body:has(#quranPage[src$="/001.svg"]) *::-webkit-scrollbar,
+body:has(#quranPage[src$="/002.svg"]) *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
