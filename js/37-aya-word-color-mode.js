@@ -79,10 +79,10 @@
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
    }else if(openingStandardPage){
     // الصفحتان 1 و2 من المصحف العادي:
-    // إطار الطبقة يطابق حجم الصورة المعروض (يشمل quranPageScale من CSS).
-    // نطبّق فقط عامل 1.5 من أعلى الوسط ليطابق أسلوب المدينة ومواضع الأسطر المتقاربة،
-    // دون ضرب مقياس المستخدم مرة ثانية حتى لا يتضاعف التكبير.
-    wordsSvg.style.transform='translateY(-33.333%) scale(1.5)';
+    // مواضع الأسطر متقاربة من المدينة؛ لا نطبّق تكبير المدينة (1.5)
+    // لأنه مخصص لرأس الصفحة المزخرف في المدينة وليس لتخطيط المصحف العادي.
+    // الطبقة تُطابق منطقة الرسم؛ التمديد (none) يُضبط عند تحميل SVG للصفحتين 1 و2.
+    wordsSvg.style.transform='none';
     wordsSvg.style.transformOrigin='center top';
     wordsSvg.style.transformBox='view-box';
    }else{
@@ -212,7 +212,11 @@
    const parsed=new DOMParser().parseFromString(cached.svg,'image/svg+xml');
    if(parsed.querySelector('parsererror'))throw new Error('ملف الكلمات غير صالح');
    const svg=document.importNode(parsed.documentElement,true);
-   svg.setAttribute('preserveAspectRatio','xMidYMid meet');
+   // الصفحتان 1 و2 من المصحف العادي: viewBox الصفحة 235×235 بينما طبقة الكلمات 345×550.
+   // نمدّد الطبقة لتملأ إطار الصفحة (none) حتى تتطابق نسب مواضع الأسطر المتقاربة.
+   // بقية الصفحات تشترك في 345×550 فنبقي meet.
+   const openingStandard=!isMadinahActive()&&n<=2;
+   svg.setAttribute('preserveAspectRatio', openingStandard ? 'none' : 'xMidYMid meet');
    layer.replaceChildren(svg);align();
    layer.style.visibility='';
   }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
