@@ -601,6 +601,7 @@
     ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','pointercancel','click'].forEach(name=>{
       window.addEventListener(name,e=>{
         if(!enabled) return;
+        if(e.target&&e.target.closest&&e.target.closest('#ayaSwipeDiagButton,#ayaSwipeDiagPanel,#ayaMadinahDiagnostic')) return;
         if(name==='touchmove'||name==='pointermove'){
           const stamp=performance.now();if(stamp-lastMoveAt<60)return;lastMoveAt=stamp;
         }
