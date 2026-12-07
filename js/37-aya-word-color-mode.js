@@ -77,17 +77,10 @@
     wordsSvg.style.transform=madinahSvg.style.transform||'';
     wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
-   }else if(openingStandardPage){
-    // الصفحتان 1 و2 من المصحف العادي:
-    // مواضع الأسطر متقاربة من المدينة؛ لا نطبّق تكبير المدينة (1.5)
-    // لأنه مخصص لرأس الصفحة المزخرف في المدينة وليس لتخطيط المصحف العادي.
-    // الطبقة تُطابق منطقة الرسم؛ التمديد (none) يُضبط عند تحميل SVG للصفحتين 1 و2.
-    wordsSvg.style.transform='none';
-    wordsSvg.style.transformOrigin='center top';
-    wordsSvg.style.transformBox='view-box';
    }else{
-    // بقية صفحات المصحف العادي: بدون تحويل إضافي.
-    wordsSvg.style.transform='none';
+    // تكبير طبقة تظليل الكلمات في المصحف العادي بمقدار 1.5،
+    // مع إبقاء طبقة المدينة وتحويلاتها كما هي.
+    wordsSvg.style.transform='scale(1.5)';
     wordsSvg.style.transformOrigin='center top';
     wordsSvg.style.transformBox='view-box';
    }
