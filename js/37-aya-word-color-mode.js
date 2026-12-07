@@ -119,7 +119,7 @@
     wordsSvg.style.transformBox='view-box';
    }else if(openingStandardPage&&pageNumber()===2){
     // الصفحة الثانية من المصحف العادي: نفس إعدادات الصفحة الأولى الأخيرة.
-    wordsSvg.style.transform='translate(0.6%, -0.25%) scale(1.47, 2.37)';
+    wordsSvg.style.transform='translate(0.6%, -0.25%) scale(1.47, 2.35)';
     wordsSvg.style.transformOrigin='center 46.6667%';
     wordsSvg.style.transformBox='view-box';
    }else if(openingStandardPage){
