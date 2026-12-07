@@ -7,9 +7,19 @@
  if(!pageArea||!madinahLayer||!audio)return;
 
  const QURAN_COM_RECITER_IDS=Object.freeze({shatri:4,minshawi:9,afasy:7,sudais:3,hani:5,husary:6,abdulbasitMujawwad:1,shuraim:10,yasser:174});
- // هؤلاء القراء يعودون بالكامل إلى مصادر الصوت وتوقيت الآيات والتلوين الأصلية في التطبيق.
+ // نسخ تجريبية مستقلة تستخدم توقيتات Quran Timings وصوت MP3Quran المطابق لها.
+ const QURAN_TIMINGS_TRIALS=Object.freeze({
+  trialYasser:{id:'yasser-dosari',audio:'https://cdn.mp3quran.net/audio/yasser-dosari/r1/'},
+  trialMaher:{id:'maher-muaiqly',audio:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'},
+  trialQatami:{id:'nasser-qatami',audio:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
+  trialIslamSobhi:{id:'islam-sobhi',audio:'https://cdn.mp3quran.net/audio/islam-sobhi/r1/'}
+ });
+ // القراء الأصليون المستثنون يظلون على مساراتهم وتوقيتاتهم السابقة دون تغيير.
  const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
- function isQuranComReader(readerKey){return Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey)&&!WORD_COLOR_EXCLUDED_READERS.has(readerKey);}
+ function isQuranComReader(readerKey){
+  return (Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey)&&!WORD_COLOR_EXCLUDED_READERS.has(readerKey))||
+   Object.prototype.hasOwnProperty.call(QURAN_TIMINGS_TRIALS,readerKey);
+ }
  function isWordColorReader(readerKey){return isQuranComReader(readerKey);}
  function recitationCacheKey(readerKey,surah){return String(readerKey)+':'+String(Number(surah));}
  const AUTO_ENABLE_WORD_COLOR=true;
@@ -140,17 +150,36 @@ const madinahSvg=madinahLayer.querySelector('svg');
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
  async function getRecitation(surah,readerKey=selectedReader){
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
-  const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
+  const key=recitationCacheKey(readerKey,s);
   if(recitationCache.has(key))return recitationCache.get(key);
-  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
-   .then(async res=>{
-    if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
-    const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
-    const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
-    if(!file.audio_url||!hasWordSegments)throw new Error('لا توجد مقاطع توقيت كلمات صالحة لهذا التسجيل');
-    return {url:file.audio_url,timestamps,readerKey,reciterId,audioFileId:file.id||null};
+  const trial=QURAN_TIMINGS_TRIALS[readerKey];
+  const task=(trial
+   ? fetch('https://baklarrrr.github.io/quran-timings/timings/'+trial.id+'/'+s+'.json',{headers:{Accept:'application/json'},cache:'force-cache'})
+      .then(async res=>{
+       if(!res.ok)throw new Error('Quran Timings غير متاح لهذه السورة');
+       const data=await res.json(),file=data.audio_file||{};
+       const timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
+       const audioUrl=file.audio_url||trial.audio+String(s).padStart(3,'0')+'.mp3';
+       return {url:audioUrl,timestamps,readerKey,reciterId:trial.id,audioFileId:null};
+      })
+      .catch(error=>{
+       // غياب ملف التوقيت لا يمنع الاستماع؛ نشغّل الصوت المطابق دون تظليل كلمات.
+       console.warn('[Aya Quran Timings unavailable]',readerKey,s,error);
+       return {url:trial.audio+String(s).padStart(3,'0')+'.mp3',timestamps:[],readerKey,reciterId:trial.id,audioFileId:null};
+      })
+   : fetch('https://api.quran.com/api/v4/chapter_recitations/'+QURAN_COM_RECITER_IDS[readerKey]+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
+      .then(async res=>{
+       if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
+       const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
+       const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
+       if(!file.audio_url||!hasWordSegments)throw new Error('لا توجد مقاطع توقيت كلمات صالحة لهذا التسجيل');
+       return {url:file.audio_url,timestamps,readerKey,reciterId:QURAN_COM_RECITER_IDS[readerKey],audioFileId:file.id||null};
+      }))
+   .then(data=>{
+    recitationCache.set(key,data);
+    try{const urls=window.__ayaQuranComAudioUrls||(window.__ayaQuranComAudioUrls=Object.create(null));urls[key]=data.url;}catch(e){}
+    return data;
    })
-   .then(data=>{recitationCache.set(key,data);try{const urls=window.__ayaQuranComAudioUrls||(window.__ayaQuranComAudioUrls=Object.create(null));urls[recitationCacheKey(readerKey,s)]=data.url;}catch(e){}return data;})
    .catch(err=>{recitationCache.delete(key);throw err;});
   recitationCache.set(key,task);return task;
  }
