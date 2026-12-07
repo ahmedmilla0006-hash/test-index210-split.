@@ -122,7 +122,12 @@
     // لا نمسح الصفحة الحالية ولا نظهر رسالة تحميل؛ نستبدلها فور جهوز الصفحة الجديدة.
     try{
       const source=await getPageSource(n);
-      if(token!==requestId||!enabled) return;
+      // لا تعرض نتيجة طلب صفحة قديمة إذا تغيّر رقم التنقل الأساسي أثناء انتظار الشبكة.
+      // requestId يحمي من الطلبات الأحدث داخل هذه الطبقة، وهذا الفحص يحمي أيضاً
+      // من أي طلب قديم لم يصل إشعار تحديثه إلى طبقة المدينة بعد.
+      let navigationPage=n;
+      try{if(typeof currentPage!=='undefined'&&Number.isFinite(Number(currentPage))) navigationPage=Number(currentPage);}catch(e){}
+      if(token!==requestId||!enabled||navigationPage!==n) return;
       const doc=new DOMParser().parseFromString(source,'image/svg+xml');
       const svg=doc.documentElement;
       if(svg.localName!=='svg'||doc.querySelector('parsererror')) throw new Error('SVG غير صالح');
@@ -156,7 +161,9 @@
         [n-1,n+1,n-2,n+2,n-3,n+3].forEach(prefetchPage);
       }},0);
     }catch(error){
-      if(token===requestId) {
+      let navigationPage=n;
+      try{if(typeof currentPage!=='undefined'&&Number.isFinite(Number(currentPage))) navigationPage=Number(currentPage);}catch(e){}
+      if(token===requestId&&enabled&&navigationPage===n) {
         layer.replaceChildren();
         const message=document.createElement('div');
         message.textContent='تعذّر تحميل صفحة مصحف المدينة. تحقق من اتصال الإنترنت.';
