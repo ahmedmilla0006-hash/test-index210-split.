@@ -156,7 +156,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
   const trial=QURAN_TIMINGS_TRIALS[readerKey];
   const task=(trial
    ? (async()=>{
-      const timingCacheKey='ayaQuranTimings:'+trial.id+':'+s;
+      const timingCacheKey='ayaQuranTimings:'+trial.id+':full-surah-asr-v15:'+s;
       if(trial.timingBase){
        const padded=String(s).padStart(3,'0');
        const audioUrl=trial.audio+padded+'/'+padded+'.opus';
