@@ -13,8 +13,9 @@
   transform-origin: center center !important;
 }
 
-/* معايرة الرسم في الصفحة الأولى من المصحف العادي فقط؛ لا تمس طبقة المدينة */
-#pageArea:not(.aya-madinah-mode) #quranPage.page[src$="/001.svg"]{
-  transform: translateY(22px) scale(var(--quran-page-scale, 1)) !important;
+/* طابق موضع الصفحتين الافتتاحيتين في المصحف العادي مع تحويل مصحف المدينة */
+#pageArea:not(.aya-madinah-mode) #quranPage.page[src$="/001.svg"],
+#pageArea:not(.aya-madinah-mode) #quranPage.page[src$="/002.svg"] {
+  transform: translateY(-33.333%) scale(calc(var(--quran-page-scale, 1) * 1.5)) !important;
   transform-origin: center top !important;
 }
