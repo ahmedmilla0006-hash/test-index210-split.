@@ -60,7 +60,7 @@
   // تكبير الصفحتين 1 و2 يُطبَّق على SVG الكلمات نفسه (مثل مصحف المدينة).
   layer.style.left=(drawLeft-a.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
   // الصفحة الأولى: 5 أسطر للأعلى. الصفحة الثانية: 4.5 أسطر للأعلى.
-  const openingStandardOffset=openingStandardPage?drawHeight*((pageNumber()===1?5:4.5)/15):0;
+  const openingStandardOffset=openingStandardPage?drawHeight*(5/15):0;
   layer.style.top=(drawTop-a.top+pageArea.scrollTop-pageArea.clientTop-openingStandardOffset)+'px';
   layer.style.width=drawWidth+'px';
   layer.style.height=drawHeight+'px';
