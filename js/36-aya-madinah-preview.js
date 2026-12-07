@@ -288,7 +288,7 @@
 
   // Android WebView: نعالج اللمس الأصلي مباشرة لأن pointerup قد لا يصل
   // بصورة مستقرة فوق مسارات SVG الشفافة.
-  let touchStart=null, touchLong=false, touchTafsir=false, touchSwipe=false, touchLongTimer=null, touchTafsirTimer=null;
+  let touchStart=null, touchLong=false, touchTafsir=false, touchSwipe=false, touchSwipeDirection=0, touchLongTimer=null, touchTafsirTimer=null;
   function clearMadinahTouchTimers(){
     if(touchLongTimer){clearTimeout(touchLongTimer);touchLongTimer=null;}
     if(touchTafsirTimer){clearTimeout(touchTafsirTimer);touchTafsirTimer=null;}
@@ -303,7 +303,7 @@
     // التفسير والتلاوة المطوّلة يظلان مرتبطين بآية محددة فقط.
     madinahTouchHandled=true;
     touchStart={x:t.clientX,y:t.clientY,time:Date.now(),poly};
-    touchLong=false;touchTafsir=false;clearMadinahTouchTimers();
+    touchLong=false;touchTafsir=false;touchSwipe=false;touchSwipeDirection=0;clearMadinahTouchTimers();
     if(poly){
       touchTafsirTimer=setTimeout(()=>{touchTafsir=true;try{if(navigator.vibrate)navigator.vibrate(8);}catch(err){}},TAFSIR_PRESS_MS);
       touchLongTimer=setTimeout(()=>{touchLong=true;touchTafsir=false;playSelectedAyah(poly);},LONG_PRESS_MS);
@@ -317,7 +317,9 @@
     const dx=t.clientX-touchStart.x, dy=t.clientY-touchStart.y;
     // السحب الأفقي يقلب صفحات المصحف، ولا يُعامل كاختيار آية.
     if(Math.abs(dx)>=60 && Math.abs(dx)>Math.abs(dy)*1.2){
-      touchSwipe=true;clearMadinahTouchTimers();touchLong=false;touchTafsir=false;
+      // ثبّت اتجاه التقليب عند أول تجاوز للحد؛ لا تسمح لتراجع الإصبع بعكس الأمر.
+      if(!touchSwipe){touchSwipe=true;touchSwipeDirection=dx<0?-1:1;}
+      clearMadinahTouchTimers();touchLong=false;touchTafsir=false;
       return;
     }
     if(Math.abs(dy)>TAP_MOVE_MAX && Math.abs(dy)>Math.abs(dx)){
@@ -331,9 +333,9 @@
     clearMadinahTouchTimers();touchStart=null;
     const dx=t?t.clientX-press.x:0, dy=t?t.clientY-press.y:0;
     if(touchSwipe || (Math.abs(dx)>=60 && Math.abs(dx)>Math.abs(dy)*1.2)){
-      if(dx<0 && typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(-1);
-      else if(dx>0 && typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(1);
-      touchSwipe=false;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
+      const direction=touchSwipe?touchSwipeDirection:(dx<0?-1:1);
+      if(direction && typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(direction);
+      touchSwipe=false;touchSwipeDirection=0;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
       return;
     }
     const moved=t&&(Math.abs(dx)>=TAP_MOVE_MAX||Math.abs(dy)>=TAP_MOVE_MAX);
@@ -349,7 +351,7 @@
     if(!touchTafsir && typeof toggleReadingUI==='function') toggleReadingUI();
   },{passive:true});
   layer.addEventListener('touchcancel',e=>{
-    e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;
+    e.stopPropagation();clearMadinahTouchTimers();touchStart=null;touchLong=false;touchTafsir=false;touchSwipe=false;touchSwipeDirection=0;
   },{passive:true});
   // النقرة السريعة تعتمد على click الطبيعي في WebView، مثل المصحف العادي.
   // نترك معالج click الأساسي أعلاه يتولى إظهار/إخفاء المشغّل مرة واحدة.
