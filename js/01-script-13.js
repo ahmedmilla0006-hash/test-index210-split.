@@ -1563,6 +1563,32 @@ const RECITERS = {
     filePattern: "{n}_uP_bY_mUSLEm.mp3",
     complete: true,
     listenOnly: true
+  },
+
+  /* نسخ Quran Timings التجريبية: مفاتيح مستقلة تماماً عن القراء الأصليين. */
+  trialYasser: {
+    name: "الشيخ ياسر الدوسري (تجريبي – توقيت Quran Timings)",
+    server: "https://cdn.mp3quran.net/audio/yasser-dosari/r1/",
+    complete: true,
+    trialQuranTimings: "yasser-dosari"
+  },
+  trialMaher: {
+    name: "الشيخ ماهر المعيقلي (تجريبي – توقيت Quran Timings)",
+    server: "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/",
+    complete: true,
+    trialQuranTimings: "maher-muaiqly"
+  },
+  trialQatami: {
+    name: "الشيخ ناصر القطامي (تجريبي – توقيت Quran Timings)",
+    server: "https://cdn.mp3quran.net/audio/nasser-qatami/r1/",
+    complete: true,
+    trialQuranTimings: "nasser-qatami"
+  },
+  trialIslamSobhi: {
+    name: "الشيخ إسلام صبحي (تجريبي – توقيت Quran Timings)",
+    server: "https://cdn.mp3quran.net/audio/islam-sobhi/r1/",
+    complete: true,
+    trialQuranTimings: "islam-sobhi"
   }
 };
 
