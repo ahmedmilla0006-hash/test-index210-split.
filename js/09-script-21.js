@@ -182,6 +182,51 @@
       if(key === current) selectedBtn = btn;
     });
 
+    /*
+     * خيارات Quran Timings التجريبية: تظهر كقسم مستقل حتى لو كان
+     * القارئ موجوداً مسبقاً في RECITERS أو كان مصنفاً للاستماع فقط.
+     * لا نغيّر مصادر الصوت أو التوقيتات هنا.
+     */
+    const trialReaders = [
+      ["yasser", "الشيخ ياسر الدوسري"],
+      ["maher", "الشيخ ماهر المعيقلي"],
+      ["qatami", "الشيخ ناصر القطامي"],
+      ["islamSobhi", "الشيخ إسلام صبحي"]
+    ];
+    trialReaders.forEach(function(entry){
+      const key = entry[0];
+      const r = RECITERS && RECITERS[key];
+      if(!r) return;
+      let opt = Array.from(sel.options).find(function(o){ return o.value === key; });
+      if(!opt){
+        opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = entry[1];
+        sel.appendChild(opt);
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "popup-item" + (key === current ? " glass-selected" : "");
+      btn.textContent = entry[1] + " (تجريبي)";
+      btn.onclick = function(){
+        selectedReader = key;
+        try{ localStorage.setItem("quranReader", key); }catch(e){}
+        sel.value = key;
+        try{
+          sel.dispatchEvent(new Event("change", { bubbles: true }));
+        }catch(e){
+          try{
+            var ev = document.createEvent("HTMLEvents");
+            ev.initEvent("change", true, false);
+            sel.dispatchEvent(ev);
+          }catch(e2){}
+        }
+        try{ syncReaderLabel(); }catch(e){}
+        closeOverlay($("readerPickerOverlay"));
+      };
+      list.appendChild(btn);
+    });
+
     requestAnimationFrame(function(){
       list.scrollTop = 0;
       if(selectedBtn){
