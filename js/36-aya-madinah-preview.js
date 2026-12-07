@@ -28,13 +28,13 @@
   diagnosticPanel.style.cssText='position:fixed;top:8px;left:8px;z-index:2147483647;max-width:94vw;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.92);color:#fff;font:12px/1.55 monospace;direction:rtl;white-space:pre-wrap;pointer-events:auto;display:none;box-sizing:border-box';
   const diagnosticText=document.createElement('div');
   const diagnosticCopyButton=document.createElement('button');
-  diagnosticCopyButton.type='button';diagnosticCopyButton.textContent='نسخ آخر 10 أحداث';
+  diagnosticCopyButton.type='button';diagnosticCopyButton.textContent='نسخ التشخيص';
   diagnosticCopyButton.style.cssText='display:block;margin-top:7px;padding:7px 10px;border:0;border-radius:6px;background:#d7f4df;color:#102b19;font:bold 13px sans-serif;pointer-events:auto';
   diagnosticPanel.appendChild(diagnosticText);
   diagnosticPanel.appendChild(diagnosticCopyButton);
   diagnosticCopyButton.addEventListener('click',async()=>{
     const records=window.__ayaMadinahSwipeDiagRecords||[];
-    const value=JSON.stringify({mushaf:'madinah',diagnostic:{source:diagnosticSource,lastEvent:diagnosticLastEvent,currentPage:(()=>{try{return typeof currentPage!=='undefined'?currentPage:null;}catch(e){return null;}})(),loadedPage,displayedPage,requestId},last10:(window.__ayaMadinahSwipeDiagRecords||[]).slice(-10)},null,2);
+    const all=window.__ayaMadinahSwipeDiagRecords||[];const pageChanges=all.filter(r=>['page-image-change','page-state-change','page-number-change'].includes(r.type)).slice(-8);const value=JSON.stringify({mushaf:'madinah',diagnostic:{source:diagnosticSource,lastEvent:diagnosticLastEvent,currentPage:(()=>{try{return typeof currentPage!=='undefined'?currentPage:null;}catch(e){return null;}})(),loadedPage,displayedPage,requestId},last10:all.slice(-10),pageChanges},null,2);
     try{await navigator.clipboard.writeText(value);diagnosticCopyButton.textContent='تم النسخ ✓';}
     catch(e){const area=document.createElement('textarea');area.value=value;area.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(area);area.focus();area.select();let ok=false;try{ok=document.execCommand('copy');}catch(err){}area.remove();diagnosticCopyButton.textContent=ok?'تم النسخ ✓':'تعذر النسخ؛ افتح لوحة السجل وانسخ النص';}
     setTimeout(()=>{diagnosticCopyButton.textContent='نسخ آخر 10 أحداث';},1800);
@@ -573,7 +573,7 @@
     window.__ayaMadinahSwipeDiagInstalled=true;
     const records=[];
     const MAX_RECORDS=500;
-    let lastMoveAt=0,lastPage='';
+    let sequence=0,lastMoveAt=Object.create(null),lastPage='';
     const now=()=>new Date().toISOString();
     function pageState(){
       let page=null;
@@ -582,7 +582,7 @@
     }
     function add(type,detail={}){
       const state=pageState();
-      records.push({n:records.length+1,t:now(),ms:Math.round(performance.now()),type,page:state.page,src:state.src,...detail});
+      records.push({n:++sequence,t:now(),ms:Math.round(performance.now()),type,page:state.page,src:state.src,...detail});
       if(records.length>MAX_RECORDS) records.splice(0,records.length-MAX_RECORDS);
       window.__ayaMadinahSwipeDiagRecords=records;
       renderCount();
@@ -603,14 +603,14 @@
         if(!enabled) return;
         if(e.target&&e.target.closest&&e.target.closest('#ayaSwipeDiagButton,#ayaSwipeDiagPanel,#ayaMadinahDiagnostic')) return;
         if(name==='touchmove'||name==='pointermove'){
-          const stamp=performance.now();if(stamp-lastMoveAt<60)return;lastMoveAt=stamp;
+          const stamp=performance.now(),moveKey=name+'|window';if(stamp-(lastMoveAt[moveKey]||0)<60)return;lastMoveAt[moveKey]=stamp;
         }
         add('event:'+name,eventInfo(e,'window-capture'));
       },{capture:true,passive:true});
       layer.addEventListener(name,e=>{
         if(!enabled) return;
         if(name==='touchmove'||name==='pointermove'){
-          const stamp=performance.now();if(stamp-lastMoveAt<60)return;lastMoveAt=stamp;
+          const stamp=performance.now(),moveKey=name+'|layer';if(stamp-(lastMoveAt[moveKey]||0)<60)return;lastMoveAt[moveKey]=stamp;
         }
         add('event:'+name,eventInfo(e,'layer-bubble'));
       },{passive:true});
@@ -635,7 +635,7 @@
     const button=document.createElement('button');
     button.id='ayaSwipeDiagButton';button.type='button';button.textContent='تشخيص السحب';
     const panel=document.createElement('div');panel.id='ayaSwipeDiagPanel';
-    panel.innerHTML='<strong>سجل تقليب صفحات مصحف المدينة — آخر 10 أحداث</strong><div class="diag-actions"><button type="button" id="ayaSwipeDiagCopy">نسخ آخر 10 أحداث</button><button type="button" id="ayaSwipeDiagClear">مسح السجل</button><button type="button" id="ayaSwipeDiagClose">إغلاق</button></div><textarea id="ayaSwipeDiagText" readonly></textarea>';
+    panel.innerHTML='<strong>سجل تقليب صفحات مصحف المدينة — آخر 10 أحداث وتغيّرات الصفحات</strong><div class="diag-actions"><button type="button" id="ayaSwipeDiagCopy">نسخ آخر 10 أحداث</button><button type="button" id="ayaSwipeDiagClear">مسح السجل</button><button type="button" id="ayaSwipeDiagClose">إغلاق</button></div><textarea id="ayaSwipeDiagText" readonly></textarea>';
     document.body.appendChild(button);document.body.appendChild(panel);
     const output=panel.querySelector('#ayaSwipeDiagText');
     function renderCount(){button.textContent='تشخيص السحب ('+records.length+')';if(panel.classList.contains('open'))output.value=JSON.stringify(records.slice(-10),null,2);}
@@ -643,7 +643,8 @@
     panel.querySelector('#ayaSwipeDiagClose').addEventListener('click',()=>panel.classList.remove('open'));
     panel.querySelector('#ayaSwipeDiagClear').addEventListener('click',()=>{records.length=0;lastPage='';add('log-cleared');renderCount();});
     panel.querySelector('#ayaSwipeDiagCopy').addEventListener('click',async()=>{
-      const value=JSON.stringify({mushaf:'madinah',last10:records.slice(-10)},null,2);
+      const pageChanges=records.filter(r=>['page-image-change','page-state-change','page-number-change'].includes(r.type)).slice(-8);
+      const value=JSON.stringify({mushaf:'madinah',last10:records.slice(-10),pageChanges},null,2);
       try{await navigator.clipboard.writeText(value);panel.querySelector('#ayaSwipeDiagCopy').textContent='تم النسخ ✓';}
       catch(e){output.value=value;output.focus();output.select();try{document.execCommand('copy');panel.querySelector('#ayaSwipeDiagCopy').textContent='تم النسخ ✓';}catch(err){panel.querySelector('#ayaSwipeDiagCopy').textContent='حدد النص وانسخه';}}
     });
