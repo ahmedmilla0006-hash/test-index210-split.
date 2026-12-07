@@ -13,7 +13,7 @@
   trialMaher:{id:'maher-muaiqly',audio:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'},
   trialQatami:{id:'nasser-qatami',audio:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
   trialIslamSobhi:{id:'islam-sobhi',audio:'https://cdn.mp3quran.net/audio/islam-sobhi/r1/'},
-  trialIdrisAbkar:{id:'idris-abkar-murattal',cdn:'https://cdn.mualim.app/'}
+  trialIdrisAbkar:{id:'idris-abkar-murattal',cdn:'https://cdn.mualim.app/',audio:'https://server6.mp3quran.net/abkr/'}
  });
  // القراء الأصليون المستثنون يظلون على مساراتهم وتوقيتاتهم السابقة دون تغيير.
  const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
@@ -159,7 +159,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
       const timingCacheKey='ayaQuranTimings:'+trial.id+':'+s;
       if(trial.cdn){
        const padded=String(s).padStart(3,'0');
-       const audioUrl=trial.cdn+trial.id+'/'+padded+'.opus';
+       const audioUrl=trial.audio+String(s).padStart(3,'0')+'.mp3';
        try{
         const saved=localStorage.getItem(timingCacheKey);
         if(saved){
