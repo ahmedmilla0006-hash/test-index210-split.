@@ -188,10 +188,10 @@
      * لا نغيّر مصادر الصوت أو التوقيتات هنا.
      */
     const trialReaders = [
-      ["yasser", "الشيخ ياسر الدوسري"],
-      ["maher", "الشيخ ماهر المعيقلي"],
-      ["qatami", "الشيخ ناصر القطامي"],
-      ["islamSobhi", "الشيخ إسلام صبحي"]
+      ["trialYasser", "الشيخ ياسر الدوسري (تجريبي – توقيت Quran Timings)"],
+      ["trialMaher", "الشيخ ماهر المعيقلي (تجريبي – توقيت Quran Timings)"],
+      ["trialQatami", "الشيخ ناصر القطامي (تجريبي – توقيت Quran Timings)"],
+      ["trialIslamSobhi", "الشيخ إسلام صبحي (تجريبي – توقيت Quran Timings)"]
     ];
     trialReaders.forEach(function(entry){
       const key = entry[0];
@@ -207,7 +207,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "popup-item" + (key === current ? " glass-selected" : "");
-      btn.textContent = entry[1] + " (تجريبي)";
+      btn.textContent = entry[1];
       btn.onclick = function(){
         selectedReader = key;
         try{ localStorage.setItem("quranReader", key); }catch(e){}
