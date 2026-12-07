@@ -673,14 +673,9 @@ const madinahSvg=madinahLayer.querySelector('svg');
    const readerKey=selectedReader;
    if(!isQuranComReader(readerKey))return baseAyahTimingFetch.call(this,surah);
    try{
-    // نحتفظ بمضلعات الآيات وإحداثياتها من بيانات المصحف الأصلية،
-    // ونستبدل أوقات البداية والنهاية فقط بتوقيت التسجيل نفسه من Quran.com.
-    const [layoutItems,rec]=await Promise.all([
-     baseAyahTimingFetch.call(this,surah),
-     getRecitation(Number(surah),readerKey)
-    ]);
+    const rec=await getRecitation(Number(surah),readerKey);
     if(selectedReader!==readerKey)return [];
-    return mapQuranComAyahTiming(layoutItems,surah,rec);
+    return await getQuranComTimingItems(Number(surah),rec);
    }catch(error){
     console.error('[Aya Quran.com ayah timing unavailable]',readerKey,surah,error);
     return [];
@@ -695,14 +690,10 @@ const madinahSvg=madinahLayer.querySelector('svg');
    timingSurahLoaded=surah;
    currentTiming=[];
    try{
-    // بيانات المصحف الأصلية توفر مضلعات الآيات اللازمة للرسم،
-    // وQuran.com يوفّر التوقيت المطابق للصوت والكلمات.
-    const [layoutItems,rec]=await Promise.all([
-     baseAyahTimingFetch.call(this,surah),
-     getRecitation(surah,readerKey)
-    ]);
+    const rec=await getRecitation(surah,readerKey);
+    const quranItems=await getQuranComTimingItems(surah,rec);
     if(token!==quranComAyahTimingToken||selectedReader!==readerKey)return;
-    currentTiming=mapQuranComAyahTiming(layoutItems,surah,rec);
+    currentTiming=quranItems;
     if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
     if(typeof positionHighlightLayer==='function')positionHighlightLayer();
     if(typeof syncHighlight==='function')syncHighlight();
