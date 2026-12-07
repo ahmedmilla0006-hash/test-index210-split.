@@ -1569,18 +1569,21 @@ const RECITERS = {
   trialYasser: {
     name: "الشيخ ياسر الدوسري (تجريبي – توقيت Quran Timings)",
     server: "https://cdn.mp3quran.net/audio/yasser-dosari/r1/",
+    timingId: 92,
     complete: true,
     trialQuranTimings: "yasser-dosari"
   },
   trialMaher: {
     name: "الشيخ ماهر المعيقلي (تجريبي – توقيت Quran Timings)",
     server: "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/",
+    timingId: 133,
     complete: true,
     trialQuranTimings: "maher-muaiqly"
   },
   trialQatami: {
     name: "الشيخ ناصر القطامي (تجريبي – توقيت Quran Timings)",
     server: "https://cdn.mp3quran.net/audio/nasser-qatami/r1/",
+    timingId: 86,
     complete: true,
     trialQuranTimings: "nasser-qatami"
   },
