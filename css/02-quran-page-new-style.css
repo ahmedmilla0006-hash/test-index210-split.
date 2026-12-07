@@ -18,3 +18,9 @@
   transform: translateY(22px) scale(var(--quran-page-scale, 1)) !important;
   transform-origin: center top !important;
 }
+
+/* محاذاة محتوى الصفحة الثانية من المصحف العادي مع موضع آيات صفحة المدينة */
+#pageArea:not(.aya-madinah-mode) #quranPage.page[src$="/002.svg"]{
+  transform: translateY(25px) scale(var(--quran-page-scale, 1)) !important;
+  transform-origin: center top !important;
+}
