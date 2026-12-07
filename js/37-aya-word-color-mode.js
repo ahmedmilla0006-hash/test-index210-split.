@@ -104,6 +104,39 @@ const madinahSvg=madinahLayer.querySelector('svg');
    }
   }
  }
+ // انتظر اكتمال رسم صفحة المصحف قبل إظهار طبقة الكلمات؛
+ // أبعاد الصفحة قد تتغير بعد أول تحميل، بينما لا يتغير ملف إحداثيات الكلمات.
+ function waitForPageLayout(){
+  return new Promise(resolve=>{
+   const page=getVisiblePageElement();
+   const finish=()=>{
+    let previous='',stable=0,frames=0;
+    const sample=()=>{
+     if(!pageArea.isConnected){resolve();return;}
+     const r=page&&page.getBoundingClientRect();
+     const current=r?[r.left,r.top,r.width,r.height].map(v=>Math.round(v*10)/10).join('|'):'';
+     stable=current&&current===previous?stable+1:0;
+     previous=current;
+     frames++;
+     if(stable>=2||frames>=24){align();resolve();return;}
+     requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(()=>requestAnimationFrame(sample));
+   };
+   if(page&&page.tagName==='IMG'&&!page.complete){
+    page.addEventListener('load',finish,{once:true});
+    page.addEventListener('error',finish,{once:true});
+    setTimeout(finish,1200);
+   }else if(page&&page.tagName==='IMG'&&typeof page.decode==='function'){
+    page.decode().catch(()=>{}).finally(finish);
+   }else finish();
+  });
+ }
+ function scheduleOpeningAlignment(token){
+  [80,200,450,800].forEach(delay=>setTimeout(()=>{
+   if(token===pageToken&&enabled&&layer.classList.contains('active'))align();
+  },delay));
+ }
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
  async function getRecitation(surah,readerKey=selectedReader){
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
@@ -228,8 +261,12 @@ const madinahSvg=madinahLayer.querySelector('svg');
    // بقية الصفحات تشترك في 345×550 فنبقي meet.
    const openingStandard=!isMadinahActive()&&n<=2;
    svg.setAttribute('preserveAspectRatio', openingStandard ? 'none' : 'xMidYMid meet');
-   layer.replaceChildren(svg);align();
+   layer.replaceChildren(svg);
+   await waitForPageLayout();
+   if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
+   align();
    layer.style.visibility='';
+   scheduleOpeningAlignment(token);
   }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
  }
 
