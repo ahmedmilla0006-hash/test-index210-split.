@@ -1579,16 +1579,31 @@ if(
 
 function getSurahNumberForPage(pageNumber){
   /*
-    نُرجع أول سورة لها محتوى في الصفحة (وليس آخر سورة تبدأ فيها).
-    مثال: صفحة 587 → الانفطار قبل المطففين.
+    للشاطري: عند صفحة بداية سورة جديدة نختار السورة التي بدأت
+    في الصفحة نفسها، ولا نرجع للسورة السابقة التي قد تظهر في
+    getSurahsOnPage بسبب امتداد آخر آياتها إلى الصفحة التالية.
+    بقية القراء يحتفظون بالسلوك السابق دون تغيير.
   */
+  if(selectedReader === "shatri"){
+    const p = Number(pageNumber) || 1;
+    let matchedSurah = 1;
+    for(let i = 0; i < surahs.length; i++){
+      const startPage = Number(surahs[i][1]);
+      if(Number.isFinite(startPage) && startPage <= p){
+        matchedSurah = i + 1;
+      }else if(startPage > p){
+        break;
+      }
+    }
+    return matchedSurah;
+  }
+
   if(typeof getSurahsOnPage === "function"){
     const list = getSurahsOnPage(pageNumber);
     if(list && list.length) return list[0];
   }
 
   for(let i = 0; i < surahs.length; i++){
-
     const startPage = Number(surahs[i][1]);
     const nextStart =
       i < surahs.length - 1
@@ -1598,7 +1613,6 @@ function getSurahNumberForPage(pageNumber){
     if(pageNumber >= startPage && pageNumber < nextStart){
       return i + 1;
     }
-
   }
 
   return 1;
