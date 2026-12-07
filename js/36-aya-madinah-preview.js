@@ -60,15 +60,17 @@
     layer.style.height=pageRect.height+'px';
   }
   function getPageNumber(){
-    // اعتمد رقم الصفحة من مصدر الصفحة المعروض أولاً؛ currentPage قد يتأخر
-    // عن تحديث الصورة أثناء التنقل السريع بين الصفحات.
+    // currentPage هو المرجع الفوري بعد التقليب؛ لا نعتمد على src للصورة
+    // المخفية في وضع المدينة، فقد يتأخر تحديثها أو يصل طلب صورة قديم.
+    try{
+      if(typeof currentPage!=='undefined' && Number.isFinite(Number(currentPage))){
+        return Math.max(1,Math.min(604,Number(currentPage)));
+      }
+    }catch(e){}
     const src=pageImage.getAttribute('src')||'';
     const match=src.match(/(?:^|[^0-9])(\d{1,3})(?=\.(?:svg|png|jpe?g|webp)(?:[?#]|$))/i)
       ||src.match(/(?:page|pages)[/_-](\d{1,3})/i);
     if(match) return Math.max(1,Math.min(604,Number(match[1])));
-    try{
-      if(typeof currentPage!=='undefined' && Number.isFinite(Number(currentPage))) return Math.max(1,Math.min(604,Number(currentPage)));
-    }catch(e){}
     return 1;
   }
   function setMode(on){
