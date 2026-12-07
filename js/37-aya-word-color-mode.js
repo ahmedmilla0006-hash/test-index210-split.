@@ -184,7 +184,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
            ?[index,start+(Number.isFinite(offset)?offset:0),end+(Number.isFinite(offset)?offset:0)]:null;
          }).filter(Boolean);
          return {verse_key:verseKey,segments};
-        }).filter(verse=>/^\\d+:\\d+$/.test(verse.verse_key)&&verse.segments.length);
+        }).filter(verse=>/^\d+:\d+$/.test(verse.verse_key)&&verse.segments.length);
         if(!timestamps.length||timestamps.length<Math.ceil(Number(data.metadata.totalAyahs||timestamps.length)*0.5))throw new Error('تغطية توقيتات الكلمات غير كافية');
         try{localStorage.setItem(timingCacheKey,JSON.stringify({timestamps}));}catch(e){}
         return {url:audioUrl,timestamps,readerKey,reciterId:trial.id,audioFileId:null};
