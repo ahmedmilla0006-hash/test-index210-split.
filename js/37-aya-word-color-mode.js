@@ -178,14 +178,43 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(match&&Number(match[1])===Number(surah))return Number(match[2]);
   return 0;
  }
+ const quranVerseMetaCache=new Map();
  function verseBounds(recitation){
   const out=new Map();
   for(const verse of recitation.timestamps||[]){
-   let start=Infinity,end=0;
-   for(const seg of verse.segments||[]){if(!Array.isArray(seg)||seg.length<3)continue;const a=Number(seg[1]),b=Number(seg[2]);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a){start=Math.min(start,a);end=Math.max(end,b);}}
-   if(Number.isFinite(start)&&end>start)out.set(verse.verse_key,{start_time:start,end_time:end});
+   const key=String(verse.verse_key||'');
+   if(!/^\\d+:\\d+$/.test(key))continue;
+   let start=Number(verse.timestamp_from),end=Number(verse.timestamp_to);
+   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start){
+    start=Infinity;end=0;
+    for(const seg of verse.segments||[]){if(!Array.isArray(seg)||seg.length<3)continue;const a=Number(seg[1]),b=Number(seg[2]);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a){start=Math.min(start,a);end=Math.max(end,b);}}
+   }
+   if(Number.isFinite(start)&&end>start){
+    const previous=out.get(key);
+    out.set(key,previous?{start_time:Math.min(previous.start_time,start),end_time:Math.max(previous.end_time,end)}:{start_time:start,end_time:end});
+   }
   }
   return out;
+ }
+ async function getQuranComTimingItems(surah,recitation){
+  const s=Number(surah),cacheKey=String(s);
+  let metaTask=quranVerseMetaCache.get(cacheKey);
+  if(!metaTask){
+   metaTask=fetch('https://api.quran.com/api/v4/verses/by_chapter/'+s+'?fields=verse_key,page_number,verse_number&per_page=300',{headers:{Accept:'application/json'},cache:'force-cache'})
+    .then(async res=>{if(!res.ok)throw new Error('تعذر جلب أرقام صفحات الآيات من Quran.com');const data=await res.json();const verses=Array.isArray(data.verses)?data.verses:[];if(!verses.length)throw new Error('لم تصل بيانات صفحات الآيات من Quran.com');return verses;})
+    .catch(err=>{quranVerseMetaCache.delete(cacheKey);throw err;});
+   quranVerseMetaCache.set(cacheKey,metaTask);
+  }
+  const [verses,bounds]=await Promise.all([metaTask,Promise.resolve(verseBounds(recitation))]);
+  return verses.map(v=>{
+   const key=String(v.verse_key||'');
+   const b=bounds.get(key);
+   const ayah=Number(v.verse_number||key.split(':')[1]);
+   const page=Number(v.page_number);
+   return b&&Number.isInteger(ayah)&&ayah>0&&Number.isInteger(page)&&page>0
+    ?{ayah,page,start_time:b.start_time,end_time:b.end_time,_surah:s}
+    :null;
+  }).filter(Boolean);
  }
  async function getPageData(n){
   if(pageCache.has(n))return pageCache.get(n);
@@ -443,18 +472,10 @@ const madinahSvg=madinahLayer.querySelector('svg');
    return originalGetAudioUrl.apply(this,arguments);
   };
   window.fetchTimingForSurah=async function(surah){
-   const base=await originalFetchTiming.apply(this,arguments);
-   if(!enabled||!isQuranComReader(selectedReader))return base;
-   if(!Array.isArray(base)||!base.length)return [];
+   if(!enabled||!isQuranComReader(selectedReader))return originalFetchTiming.apply(this,arguments);
    try{
-    const rec=await getRecitation(surah,selectedReader),bounds=verseBounds(rec);
-    // نستخدم بيانات MP3Quran كفهرس بنيوي للآيات والصفحات فقط؛
-    // أوقات البداية والنهاية تأتي حصراً من Quran.com، ولا نعيد أي آية بلا توقيت منه.
-    return base.map(item=>{
-     const ayah=quranAyahNumber(item,surah);
-     const b=ayah?bounds.get(Number(surah)+':'+ayah):null;
-     return b?Object.assign({},item,b,{_surah:Number(surah)}):null;
-    }).filter(Boolean);
+    const rec=await getRecitation(surah,selectedReader);
+    return await getQuranComTimingItems(surah,rec);
    }catch(e){console.warn('[Aya Quran.com verse timing]',e);return [];}
   };
   let quranTimingLoadToken=0;
@@ -466,17 +487,12 @@ const madinahSvg=madinahLayer.querySelector('svg');
    timingSurahLoaded=s;
    currentTiming=[];
    try{
-    // نأخذ بنية الآيات والصفحات فقط، ولا نشغّل محمّل التوقيت الأصلي
-    // لأنه يطلب توقيت MP3Quran مباشرة من داخل الدالة الأصلية.
+    // الصوت وتوقيت الآيات والكلمات وصفحاتها تُجلب كلها من Quran.com.
     const readerKey=selectedReader;
-    const [base,rec]=await Promise.all([originalFetchTiming.call(this,s),getRecitation(s,readerKey)]);
+    const rec=await getRecitation(s,readerKey);
+    const quranItems=await getQuranComTimingItems(s,rec);
     if(!enabled||selectedReader!==readerKey||!isQuranComReader(readerKey)||token!==quranTimingLoadToken)return;
-    const bounds=verseBounds(rec);
-    currentTiming=(Array.isArray(base)?base:[]).map(item=>{
-     const ayah=quranAyahNumber(item,s);
-     const b=ayah?bounds.get(s+':'+ayah):null;
-     return b?Object.assign({},item,b,{_surah:s}):null;
-    }).filter(Boolean);
+    currentTiming=quranItems;
     if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
     if(typeof positionHighlightLayer==='function')positionHighlightLayer();
     if(typeof syncHighlight==='function')syncHighlight();
