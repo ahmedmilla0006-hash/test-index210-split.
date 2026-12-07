@@ -608,6 +608,9 @@ const madinahSvg=madinahLayer.querySelector('svg');
  refreshWordToggleButton();
  syncWordOnlyLayerMode();
  window.__ayaWordColorReaderChanged=function(){
+  // حدّث زر تمييز الكلمة فور تبديل القارئ؛ وإلا قد يبقى مخفياً
+  // إذا كان القارئ السابق لا يدعم التمييز.
+  refreshWordToggleButton();
   // لا تسمح ببقاء نطاقات أو كلمة القارئ السابق بعد تبديل القارئ.
   prepareToken++;
   pageToken++;
@@ -618,6 +621,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
 
   // انتظر انتهاء معالج المشغل الأساسي كي يحدّث currentAudioSurah أولاً.
   requestAnimationFrame(()=>{
+   refreshWordToggleButton();
    if(isQuranComReader(selectedReader)&&!timingHooksInstalled){
     if(enabled)disable(false);
     enable();
