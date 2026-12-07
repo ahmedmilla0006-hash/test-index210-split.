@@ -20,16 +20,7 @@
  let pageToken=0, prepareToken=0, originalGetAudioUrl=null, originalUpdateAudioSource=null;
  let originalFetchTiming=null, originalLoadTiming=null, originalSyncHighlight=null;
 
- // دليل مؤقت لترقيم الأسطر على الصفحة الأولى من المصحف العادي.
- const lineGuide=document.createElement('div');
- lineGuide.id='ayaWordLineGuide';
- lineGuide.setAttribute('aria-hidden','true');
- pageArea.appendChild(lineGuide);
- const lineGuideStyle=document.createElement('style');
- lineGuideStyle.textContent='#ayaWordLineGuide{position:fixed;z-index:2147483647;display:none;pointer-events:none;width:20px;overflow:visible}#ayaWordLineGuide span{position:absolute;left:0;transform:translateY(-50%);width:18px;height:18px;line-height:18px;text-align:center;border-radius:3px;background:rgba(255,255,255,.94);color:#c00000;border:1px solid #c00000;font:bold 11px/18px Arial,sans-serif;box-sizing:border-box}#ayaWordLineGuide span i{position:absolute;left:18px;top:50%;width:var(--guide-line-width);border-top:1px dashed rgba(192,0,0,.65);pointer-events:none}';
- document.head.appendChild(lineGuideStyle);
-
- const layer=document.createElement('div');
+const layer=document.createElement('div');
  layer.id='ayaWordColorLayer';
  layer.setAttribute('aria-hidden','true');
  pageArea.appendChild(layer);
@@ -77,29 +68,7 @@
   layer.style.height=drawHeight+'px';
   layer.style.transform='none';
 
-  // أرقام 1–15 بجانب الصفحة الأولى فقط لتحديد مواضع الأسطر أثناء التجربة.
-  if(openingStandardPage&&pageNumber()===1){
-   lineGuide.innerHTML='';
-   lineGuide.style.display='block';
-   // موضع ثابت على الشاشة حتى لا يُقصّ داخل حاوية المصحف.
-   lineGuide.style.left=(drawLeft>=26?drawLeft-22:drawLeft+4)+'px';
-   lineGuide.style.top=drawTop+'px';
-   lineGuide.style.height=drawHeight+'px';
-   lineGuide.style.setProperty('--guide-line-width',drawWidth+'px');
-   for(let i=0;i<15;i++){
-    const label=document.createElement('span');
-    label.textContent=String(i+1);
-    label.style.top=((i+0.5)*100/15)+'%';
-    const guideLine=document.createElement('i');
-    label.appendChild(guideLine);
-    lineGuide.appendChild(label);
-   }
-  }else{
-   lineGuide.style.display='none';
-   lineGuide.innerHTML='';
-  }
-
-  const madinahSvg=madinahLayer.querySelector('svg');
+const madinahSvg=madinahLayer.querySelector('svg');
   const wordsSvg=layer.querySelector('svg');
   if(wordsSvg){
    wordsSvg.style.width='100%';
