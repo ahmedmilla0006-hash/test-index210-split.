@@ -21,36 +21,6 @@
   toggle.hidden=true;
 
   let enabled=false, requestId=0, activeAyah=null, loadedPage=0, displayedPage=0, lastRenderedAyahKey='';
-  // لوحة تشخيص مؤقتة لتتبّع مصدر طلب الصفحة وتسلسل التحميل.
-  let diagnosticSource='بدء التشغيل', diagnosticLastEvent='—';
-  const diagnosticPanel=document.createElement('div');
-  diagnosticPanel.id='ayaMadinahDiagnostic';
-  diagnosticPanel.style.cssText='position:fixed;top:8px;left:8px;z-index:2147483647;max-width:94vw;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.92);color:#fff;font:12px/1.55 monospace;direction:rtl;white-space:pre-wrap;pointer-events:auto;display:none;box-sizing:border-box';
-  const diagnosticText=document.createElement('div');
-  const diagnosticCopyButton=document.createElement('button');
-  diagnosticCopyButton.type='button';diagnosticCopyButton.textContent='نسخ التشخيص';
-  diagnosticCopyButton.style.cssText='display:block;margin-top:7px;padding:7px 10px;border:0;border-radius:6px;background:#d7f4df;color:#102b19;font:bold 13px sans-serif;pointer-events:auto';
-  diagnosticPanel.appendChild(diagnosticText);
-  diagnosticPanel.appendChild(diagnosticCopyButton);
-  diagnosticCopyButton.addEventListener('click',async()=>{
-    const records=window.__ayaMadinahSwipeDiagRecords||[];
-    const all=window.__ayaMadinahSwipeDiagRecords||[];const pageChanges=all.filter(r=>['page-image-change','page-state-change','page-number-change'].includes(r.type)).slice(-8);const value=JSON.stringify({mushaf:'madinah',diagnostic:{source:diagnosticSource,lastEvent:diagnosticLastEvent,currentPage:(()=>{try{return typeof currentPage!=='undefined'?currentPage:null;}catch(e){return null;}})(),loadedPage,displayedPage,requestId},last10:all.slice(-10),pageChanges},null,2);
-    try{await navigator.clipboard.writeText(value);diagnosticCopyButton.textContent='تم النسخ ✓';}
-    catch(e){const area=document.createElement('textarea');area.value=value;area.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(area);area.focus();area.select();let ok=false;try{ok=document.execCommand('copy');}catch(err){}area.remove();diagnosticCopyButton.textContent=ok?'تم النسخ ✓':'تعذر النسخ؛ افتح لوحة السجل وانسخ النص';}
-    setTimeout(()=>{diagnosticCopyButton.textContent='نسخ آخر 10 أحداث';},1800);
-  });
-  document.body.appendChild(diagnosticPanel);
-  function updateMadinahDiagnostic(eventText){
-    diagnosticLastEvent=eventText||diagnosticLastEvent;
-    let current='؟';
-    try{current=typeof currentPage!=='undefined'?String(currentPage):'غير متاح';}catch(e){}
-    const src=pageImage.getAttribute('src')||'';
-    const match=src.match(/(?:^|[^0-9])(\\d{1,3})(?=\\.(?:svg|png|jpe?g|webp)(?:[?#]|$))/i)||src.match(/(?:page|pages)[/_-](\\d{1,3})/i);
-    const srcPage=match?match[1]:'؟';
-    diagnosticText.textContent='تشخيص مصحف المدينة (مؤقت)\\nالمصدر: '+diagnosticSource+'\\nالحدث: '+diagnosticLastEvent+'\\ncurrentPage: '+current+' | رقم src: '+srcPage+'\\nloadedPage: '+loadedPage+' | displayedPage: '+displayedPage+'\\nrequestId: '+requestId;
-    diagnosticPanel.style.display=enabled?'block':'none';
-  }
-  window.__ayaMadinahDiagnosticUpdate=updateMadinahDiagnostic;
   // احتفظ بآخر الصفحات في الذاكرة، وجهّز الصفحات المجاورة مسبقاً لتسريع التقليب.
   const pageSourceCache=new Map();
   const pageSourceRequests=new Map();
@@ -561,7 +531,7 @@
   // اجعل مصحف المدينة هو الوضع الدائم عند فتح التطبيق.
   setMode(true);
   updateMushafMenuLabel();
-  pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();diagnosticSource='حدث load للصورة';updateMadinahDiagnostic('load: الصفحة المقروءة '+n);if(n!==loadedPage)loadPage(n);}});
+  pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();if(n!==loadedPage)loadPage(n);}});
   const observer=new MutationObserver(()=>{
     if(enabled){
       const next=getPageNumber();
@@ -576,88 +546,5 @@
       if(next!==loadedPage) loadPage(next);
     }
   },350);
-  // لوحة تشخيص السحب وتقليب الصفحات - تسجيل فقط دون التدخل في أحداث اللمس.
-  (function installMadinahSwipeDiagnostics(){
-    if(window.__ayaMadinahSwipeDiagInstalled) return;
-    window.__ayaMadinahSwipeDiagInstalled=true;
-    const records=[];
-    const MAX_RECORDS=500;
-    let sequence=0,lastMoveAt=Object.create(null),lastPage='';
-    const now=()=>new Date().toISOString();
-    function pageState(){
-      let page=null;
-      try{page=typeof getPageNumber==='function'?getPageNumber():null;}catch(e){}
-      return {page,src:pageImage?String(pageImage.getAttribute('src')||'').slice(-100):''};
-    }
-    function add(type,detail={}){
-      const state=pageState();
-      records.push({n:++sequence,t:now(),ms:Math.round(performance.now()),type,page:state.page,src:state.src,...detail});
-      if(records.length>MAX_RECORDS) records.splice(0,records.length-MAX_RECORDS);
-      window.__ayaMadinahSwipeDiagRecords=records;
-      renderCount();
-    }
-    function point(t){return t?{x:Math.round(t.clientX),y:Math.round(t.clientY),id:t.identifier}:null;}
-    function eventInfo(e,where){
-      const t=e.changedTouches&&e.changedTouches[0] || e.touches&&e.touches[0];
-      const info={where,target:(e.target&&((e.target.id||e.target.className&&String(e.target.className).baseVal||e.target.tagName)))||'unknown',
-        trusted:!!e.isTrusted,defaultPrevented:!!e.defaultPrevented};
-      if(t) info.point=point(t);
-      if(e.touches) info.touches=e.touches.length;
-      if(e.changedTouches) info.changed=e.changedTouches.length;
-      if(typeof e.clientX==='number') info.point={x:Math.round(e.clientX),y:Math.round(e.clientY)};
-      return info;
-    }
-    ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','pointercancel','click'].forEach(name=>{
-      window.addEventListener(name,e=>{
-        if(!enabled) return;
-        if(e.target&&e.target.closest&&e.target.closest('#ayaSwipeDiagButton,#ayaSwipeDiagPanel,#ayaMadinahDiagnostic')) return;
-        if(name==='touchmove'||name==='pointermove'){
-          const stamp=performance.now(),moveKey=name+'|window';if(stamp-(lastMoveAt[moveKey]||0)<60)return;lastMoveAt[moveKey]=stamp;
-        }
-        add('event:'+name,eventInfo(e,'window-capture'));
-      },{capture:true,passive:true});
-      layer.addEventListener(name,e=>{
-        if(!enabled) return;
-        if(name==='touchmove'||name==='pointermove'){
-          const stamp=performance.now(),moveKey=name+'|layer';if(stamp-(lastMoveAt[moveKey]||0)<60)return;lastMoveAt[moveKey]=stamp;
-        }
-        add('event:'+name,eventInfo(e,'layer-bubble'));
-      },{passive:true});
-    });
-    const pageObserver=new MutationObserver(()=>{
-      if(!enabled)return;
-      const state=pageState(),key=String(state.page)+'|'+state.src;
-      if(key!==lastPage){lastPage=key;add('page-image-change',{observedPage:state.page,observedSrc:state.src});}
-    });
-    if(pageImage) pageObserver.observe(pageImage,{attributes:true,attributeFilter:['src']});
-    let previousPage=null;
-    window.setInterval(()=>{
-      if(!enabled)return;
-      const state=pageState(),key=String(state.page)+'|'+state.src;
-      if(key!==lastPage){lastPage=key;add('page-state-change',{observedPage:state.page,observedSrc:state.src});}
-      if(previousPage!==null&&state.page!==previousPage)add('page-number-change',{from:previousPage,to:state.page});
-      previousPage=state.page;
-    },80);
-    const style=document.createElement('style');
-    style.textContent='#ayaSwipeDiagButton{position:fixed;z-index:2147483000;left:8px;top:8px;padding:8px 11px;border:1px solid #777;border-radius:9px;background:#17212b;color:#fff;font:13px sans-serif}#ayaSwipeDiagPanel{position:fixed;z-index:2147483001;inset:8% 3% 8%;display:none;flex-direction:column;background:#101820;color:#fff;border:1px solid #789;border-radius:12px;padding:10px;direction:rtl;font:13px sans-serif}#ayaSwipeDiagPanel.open{display:flex}#ayaSwipeDiagPanel .diag-actions{display:flex;gap:8px;margin:8px 0}#ayaSwipeDiagPanel button{padding:8px;border:0;border-radius:7px}#ayaSwipeDiagText{flex:1;min-height:0;width:100%;resize:none;background:#071018;color:#d9f2df;border:1px solid #456;border-radius:8px;padding:8px;direction:ltr;text-align:left;font:11px monospace}';
-    document.head.appendChild(style);
-    const button=document.createElement('button');
-    button.id='ayaSwipeDiagButton';button.type='button';button.textContent='تشخيص السحب';
-    const panel=document.createElement('div');panel.id='ayaSwipeDiagPanel';
-    panel.innerHTML='<strong>سجل تقليب صفحات مصحف المدينة — آخر 10 أحداث وتغيّرات الصفحات</strong><div class="diag-actions"><button type="button" id="ayaSwipeDiagCopy">نسخ آخر 10 أحداث</button><button type="button" id="ayaSwipeDiagClear">مسح السجل</button><button type="button" id="ayaSwipeDiagClose">إغلاق</button></div><textarea id="ayaSwipeDiagText" readonly></textarea>';
-    document.body.appendChild(button);document.body.appendChild(panel);
-    const output=panel.querySelector('#ayaSwipeDiagText');
-    function renderCount(){button.textContent='تشخيص السحب ('+records.length+')';if(panel.classList.contains('open'))output.value=JSON.stringify(records.slice(-10),null,2);}
-    button.addEventListener('click',()=>{panel.classList.toggle('open');renderCount();});
-    panel.querySelector('#ayaSwipeDiagClose').addEventListener('click',()=>panel.classList.remove('open'));
-    panel.querySelector('#ayaSwipeDiagClear').addEventListener('click',()=>{records.length=0;lastPage='';add('log-cleared');renderCount();});
-    panel.querySelector('#ayaSwipeDiagCopy').addEventListener('click',async()=>{
-      const pageChanges=records.filter(r=>['page-image-change','page-state-change','page-number-change'].includes(r.type)).slice(-8);
-      const value=JSON.stringify({mushaf:'madinah',last10:records.slice(-10),pageChanges},null,2);
-      try{await navigator.clipboard.writeText(value);panel.querySelector('#ayaSwipeDiagCopy').textContent='تم النسخ ✓';}
-      catch(e){output.value=value;output.focus();output.select();try{document.execCommand('copy');panel.querySelector('#ayaSwipeDiagCopy').textContent='تم النسخ ✓';}catch(err){panel.querySelector('#ayaSwipeDiagCopy').textContent='حدد النص وانسخه';}}
-    });
-    add('diagnostics-ready',{maxRecords:MAX_RECORDS,mode:'observe-only'});
-  })();
 
 })();
