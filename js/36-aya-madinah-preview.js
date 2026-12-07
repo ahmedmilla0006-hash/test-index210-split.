@@ -25,7 +25,20 @@
   let diagnosticSource='بدء التشغيل', diagnosticLastEvent='—';
   const diagnosticPanel=document.createElement('div');
   diagnosticPanel.id='ayaMadinahDiagnostic';
-  diagnosticPanel.style.cssText='position:fixed;top:8px;left:8px;z-index:2147483647;max-width:94vw;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.88);color:#fff;font:12px/1.55 monospace;direction:rtl;white-space:pre-wrap;pointer-events:none;display:none';
+  diagnosticPanel.style.cssText='position:fixed;top:8px;left:8px;z-index:2147483647;max-width:94vw;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.92);color:#fff;font:12px/1.55 monospace;direction:rtl;white-space:pre-wrap;pointer-events:auto;display:none;box-sizing:border-box';
+  const diagnosticText=document.createElement('div');
+  const diagnosticCopyButton=document.createElement('button');
+  diagnosticCopyButton.type='button';diagnosticCopyButton.textContent='نسخ السجل كاملاً';
+  diagnosticCopyButton.style.cssText='display:block;margin-top:7px;padding:7px 10px;border:0;border-radius:6px;background:#d7f4df;color:#102b19;font:bold 13px sans-serif;pointer-events:auto';
+  diagnosticPanel.appendChild(diagnosticText);
+  diagnosticPanel.appendChild(diagnosticCopyButton);
+  diagnosticCopyButton.addEventListener('click',async()=>{
+    const records=window.__ayaMadinahSwipeDiagRecords||[];
+    const value=JSON.stringify({createdAt:new Date().toISOString(),mushaf:'madinah',userAgent:navigator.userAgent,diagnostic:{source:diagnosticSource,lastEvent:diagnosticLastEvent,currentPage:(()=>{try{return typeof currentPage!=='undefined'?currentPage:null;}catch(e){return null;}})(),loadedPage,displayedPage,requestId},records},null,2);
+    try{await navigator.clipboard.writeText(value);diagnosticCopyButton.textContent='تم النسخ ✓';}
+    catch(e){const area=document.createElement('textarea');area.value=value;area.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(area);area.focus();area.select();let ok=false;try{ok=document.execCommand('copy');}catch(err){}area.remove();diagnosticCopyButton.textContent=ok?'تم النسخ ✓':'تعذر النسخ؛ افتح لوحة السجل وانسخ النص';}
+    setTimeout(()=>{diagnosticCopyButton.textContent='نسخ السجل كاملاً';},1800);
+  });
   document.body.appendChild(diagnosticPanel);
   function updateMadinahDiagnostic(eventText){
     diagnosticLastEvent=eventText||diagnosticLastEvent;
@@ -34,7 +47,7 @@
     const src=pageImage.getAttribute('src')||'';
     const match=src.match(/(?:^|[^0-9])(\\d{1,3})(?=\\.(?:svg|png|jpe?g|webp)(?:[?#]|$))/i)||src.match(/(?:page|pages)[/_-](\\d{1,3})/i);
     const srcPage=match?match[1]:'؟';
-    diagnosticPanel.textContent='تشخيص مصحف المدينة (مؤقت)\\nالمصدر: '+diagnosticSource+'\\nالحدث: '+diagnosticLastEvent+'\\ncurrentPage: '+current+' | رقم src: '+srcPage+'\\nloadedPage: '+loadedPage+' | displayedPage: '+displayedPage+'\\nrequestId: '+requestId;
+    diagnosticText.textContent='تشخيص مصحف المدينة (مؤقت)\\nالمصدر: '+diagnosticSource+'\\nالحدث: '+diagnosticLastEvent+'\\ncurrentPage: '+current+' | رقم src: '+srcPage+'\\nloadedPage: '+loadedPage+' | displayedPage: '+displayedPage+'\\nrequestId: '+requestId;
     diagnosticPanel.style.display=enabled?'block':'none';
   }
   window.__ayaMadinahDiagnosticUpdate=updateMadinahDiagnostic;
