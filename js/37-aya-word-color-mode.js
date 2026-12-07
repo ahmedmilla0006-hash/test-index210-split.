@@ -13,7 +13,7 @@
   trialMaher:{id:'maher-muaiqly',audio:'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/'},
   trialQatami:{id:'nasser-qatami',audio:'https://cdn.mp3quran.net/audio/nasser-qatami/r1/'},
   trialIslamSobhi:{id:'islam-sobhi',audio:'https://cdn.mp3quran.net/audio/islam-sobhi/r1/'},
-  trialIdrisAbkar:{id:'idris-abkar-murattal',cdn:'https://cdn.mualim.app/',audio:'https://server6.mp3quran.net/abkr/'}
+  trialIdrisAbkar:{id:'idris-abkar-murattal',timingBase:'https://huggingface.co/datasets/zaibihassan/Quranic-Recitation-Data/resolve/main/Idris%20Abkar%20%28Murattal%29/Full%20Surah/',audio:'https://huggingface.co/datasets/zaibihassan/Quranic-Recitation-Data/resolve/main/Idris%20Abkar%20%28Murattal%29/Full%20Surah/'}
  });
  // القراء الأصليون المستثنون يظلون على مساراتهم وتوقيتاتهم السابقة دون تغيير.
  const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
@@ -157,9 +157,9 @@ const madinahSvg=madinahLayer.querySelector('svg');
   const task=(trial
    ? (async()=>{
       const timingCacheKey='ayaQuranTimings:'+trial.id+':'+s;
-      if(trial.cdn){
+      if(trial.timingBase){
        const padded=String(s).padStart(3,'0');
-       const audioUrl=trial.audio+String(s).padStart(3,'0')+'.mp3';
+       const audioUrl=trial.audio+padded+'/'+padded+'.opus';
        try{
         const saved=localStorage.getItem(timingCacheKey);
         if(saved){
@@ -170,7 +170,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
         }
        }catch(e){}
        try{
-        const res=await fetch(trial.cdn+trial.id+'/'+padded+'.json',{headers:{Accept:'application/json'},cache:'force-cache'});
+        const res=await fetch(trial.timingBase+padded+'/'+padded+'.json',{headers:{Accept:'application/json'},cache:'force-cache'});
         if(!res.ok)throw new Error('ملف توقيتات إدريس أبكر غير متاح');
         const data=await res.json();
         if(!data.metadata||data.metadata.valid!==true||!Array.isArray(data.verses))throw new Error('بنية توقيتات إدريس أبكر غير صالحة');
