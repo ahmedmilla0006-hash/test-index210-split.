@@ -496,7 +496,12 @@
   function enqueuePageWithViewBox(p, delay){
     p = Number(p) || 0;
     if(p < 1 || p > 604) return;
+    /* احفظ صفحة المصحف الحالي وصفحة مصحف المدينة معاً في التخزين التدريجي. */
     enqueue({ cache: PAGE_CACHE, url: pageUrl(p) });
+    enqueue({
+      cache: PAGE_CACHE,
+      url: "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/" + String(p).padStart(3,"0") + ".svg"
+    });
     setTimeout(function(){ cachePageViewBox(p); }, delay || 40);
   }
 
