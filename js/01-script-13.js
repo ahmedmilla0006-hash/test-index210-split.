@@ -639,6 +639,80 @@ function removeIncompleteTimingCache(cacheKey){
   try{ localStorage.removeItem("ayaTiming:" + cacheKey); }catch(e){}
 }
 
+/* توقيت خاص بالشاطري/مريم من Quran.com؛ مفتاح مستقل كي لا نخلط كاش MP3Quran. */
+function fetchShatriMaryamQuranComTiming(){
+  const cacheKey = "shatri:19:qurancom-v1";
+  if(timingCache[cacheKey] && hasCompleteSurahTiming(timingCache[cacheKey],19)){
+    return Promise.resolve(tagTimingItems(timingCache[cacheKey],19));
+  }
+  try{
+    const saved = localStorage.getItem("ayaTiming:"+cacheKey);
+    if(saved){
+      const parsed = JSON.parse(saved);
+      if(hasCompleteSurahTiming(parsed,19)){
+        timingCache[cacheKey] = parsed;
+        return Promise.resolve(tagTimingItems(parsed,19));
+      }
+    }
+  }catch(e){}
+
+  return (async function(){
+    try{
+      const base = "https://api.quran.com/api/v4/";
+      const audioResponse = await fetch(
+        base + "chapter_recitations/4/19?segments=true",
+        {cache:"no-cache"}
+      );
+      if(!audioResponse.ok) return [];
+      const audioData = await audioResponse.json();
+      const stamps = audioData && audioData.audio_file && audioData.audio_file.timestamps;
+      if(!Array.isArray(stamps)) return [];
+
+      const verseResponse = await fetch(
+        base + "verses/by_chapter/19?fields=page_number&per_page=300",
+        {cache:"force-cache"}
+      );
+      if(!verseResponse.ok) return [];
+      const verseData = await verseResponse.json();
+      const verses = Array.isArray(verseData && verseData.verses) ? verseData.verses : [];
+      const pageByAyah = new Map();
+      verses.forEach(v=>{
+        const match = String(v && v.verse_key || "").match(/^19:(\d+)$/);
+        const page = Number(v && v.page_number);
+        if(match && Number.isInteger(page) && page >= 1 && page <= TOTAL_PAGES){
+          pageByAyah.set(Number(match[1]),page);
+        }
+      });
+
+      const byAyah = new Map();
+      stamps.forEach(v=>{
+        const match = String(v && v.verse_key || "").match(/^19:(\d+)$/);
+        if(!match) return;
+        const ayah = Number(match[1]);
+        const start = Number(v.timestamp_from);
+        const end = Number(v.timestamp_to);
+        if(Number.isInteger(ayah) && ayah >= 1 && ayah <= 98 &&
+           Number.isFinite(start) && Number.isFinite(end) && end > start){
+          byAyah.set(ayah,{ayah,start_time:start,end_time:end,page:pageByAyah.get(ayah)});
+        }
+      });
+      if(byAyah.size !== 98 || pageByAyah.size !== 98) return [];
+      const list = [];
+      for(let ayah=1; ayah<=98; ayah++){
+        const item = byAyah.get(ayah);
+        if(!item || !Number.isFinite(item.page)) return [];
+        if(ayah > 1 && item.start_time < list[ayah-2].end_time - 100) return [];
+        list.push(item);
+      }
+      timingCache[cacheKey] = list;
+      try{ localStorage.setItem("ayaTiming:"+cacheKey,JSON.stringify(list)); }catch(e){}
+      return tagTimingItems(list,19);
+    }catch(e){
+      return [];
+    }
+  })();
+}
+
 /*
   جلب توقيت سورة واحدة من MP3Quran (مع تخزين مؤقت حسب القارئ+السورة).
   النتيجة موشومة بـ _surah لتسهيل التبديل بين السور عند الضغط المطوّل.
@@ -646,6 +720,10 @@ function removeIncompleteTimingCache(cacheKey){
 async function fetchTimingForSurah(surahNumber){
   const surah = Number(surahNumber);
   if(!Number.isFinite(surah) || surah < 1) return [];
+
+  if(selectedReader === "shatri" && surah === 19){
+    return fetchShatriMaryamQuranComTiming();
+  }
 
   const cacheKey = selectedReader + ":" + surah;
   if(timingCache[cacheKey]){
@@ -1535,6 +1613,11 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
   const surahNumber =
     Number(explicitSurah || getSurahNumberForPage(pageNumber)) || 1;
 
+  /* الشاطري في سورة مريم: الصوت والتوقيت من تسجيل Quran.com نفسه. */
+  if(readerKey === "shatri" && surahNumber === 19){
+    return "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/19.mp3";
+  }
+
   /* إذا جهّز وضع تمييز الكلمات تسجيل Quran.com لهذا القارئ والسورة،
      فاجعل المشغّل الأساسي يستخدم الملف نفسه قبل أي مسار MP3Quran بديل. */
   try{
@@ -2258,6 +2341,23 @@ async function loadTimingForCurrentSurah(){
       return;
     }
   }catch(e){}
+
+  if(selectedReader === "shatri" && surah === 19){
+    timingLoading = true;
+    try{
+      const quranComTiming = await fetchShatriMaryamQuranComTiming();
+      if(token !== timingToken) return;
+      currentTiming = tagTimingItems(quranComTiming,19);
+      requestAnimationFrame(function(){
+        if(typeof positionHighlightLayer === "function") positionHighlightLayer();
+        if(typeof syncHighlight === "function") syncHighlight();
+      });
+      loadPageHitTiming(currentPage);
+    }finally{
+      if(token === timingToken) timingLoading = false;
+    }
+    return;
+  }
 
   const cacheKey =
     selectedReader + ":" + surah;
