@@ -1662,6 +1662,11 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
   const surahNumber =
     Number(explicitSurah || getSurahNumberForPage(pageNumber)) || 1;
 
+  /* إدريس أبكر التجريبي: ملف OPUS مباشر حتى قبل اكتمال تحميل توقيت الكلمات. */
+  if(readerKey === "trialIdrisAbkar"){
+    return "https://cdn.mualim.app/idris-abkar-murattal/" + String(surahNumber).padStart(3, "0") + ".opus";
+  }
+
   /* الشاطري في سورة مريم: الصوت والتوقيت من تسجيل Quran.com نفسه. */
   if(readerKey === "shatri" && surahNumber === 19){
     return "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/19.mp3";
