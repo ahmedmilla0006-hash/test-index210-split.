@@ -1592,6 +1592,12 @@ const RECITERS = {
     server: "https://cdn.mp3quran.net/audio/islam-sobhi/r1/",
     complete: true,
     trialQuranTimings: "islam-sobhi"
+  },
+  trialIdrisAbkar: {
+    name: "الشيخ إدريس أبكر (تجريبي)",
+    server: "https://cdn.mualim.app/idris-abkar-murattal/",
+    complete: true,
+    trialQuranTimings: "idris-abkar-murattal"
   }
 };
 
