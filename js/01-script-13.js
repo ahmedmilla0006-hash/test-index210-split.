@@ -3064,9 +3064,19 @@ function updateAudioSource(keepPosition = false, options = {}){
   const pageToken = ++audioPageToken;
   const targetPage = currentPage;
 
+  /* حدّث اسم السورة في واجهة المشغّل فوراً حسب الصفحة الحالية،
+     ثم اجلب التوقيت وحدد موضع البداية قبل تحميل ملف الصوت الجديد. */
+  let initialPageSurah = getSurahNumberForPage(targetPage);
+  currentAudioSurah = Number(initialPageSurah) || currentAudioSurah;
+  try{
+    if(typeof syncPlayerSurahUI === "function" && currentAudioSurah){
+      syncPlayerSurahUI(currentAudioSurah);
+    }
+  }catch(e){}
+
   const startFromTop = async ()=>{
     let seekMs = null;
-    let surahNum = getSurahNumberForPage(targetPage);
+    let surahNum = initialPageSurah;
 
     try{
       let list = [];
