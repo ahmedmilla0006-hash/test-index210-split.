@@ -1662,9 +1662,10 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
   const surahNumber =
     Number(explicitSurah || getSurahNumberForPage(pageNumber)) || 1;
 
-  /* إدريس أبكر التجريبي: الصوت من MP3Quran، والتوقيتات تبقى من مصدر الكلمات التجريبي. */
+  /* إدريس أبكر التجريبي: تسجيل السورة الكامل المطابق لملف توقيت الكلمات من Hugging Face. */
   if(readerKey === "trialIdrisAbkar"){
-    return "https://server6.mp3quran.net/abkr/" + String(surahNumber).padStart(3, "0") + ".mp3";
+    const padded = String(surahNumber).padStart(3, "0");
+    return "https://huggingface.co/datasets/zaibihassan/Quranic-Recitation-Data/resolve/main/Idris%20Abkar%20%28Murattal%29/Full%20Surah/" + padded + "/" + padded + ".opus";
   }
 
   /* الشاطري في سورة مريم: الصوت والتوقيت من تسجيل Quran.com نفسه. */
