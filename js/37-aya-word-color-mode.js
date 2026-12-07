@@ -178,43 +178,14 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(match&&Number(match[1])===Number(surah))return Number(match[2]);
   return 0;
  }
- const quranVerseMetaCache=new Map();
  function verseBounds(recitation){
   const out=new Map();
   for(const verse of recitation.timestamps||[]){
-   const key=String(verse.verse_key||'');
-   if(!/^\\d+:\\d+$/.test(key))continue;
-   let start=Number(verse.timestamp_from),end=Number(verse.timestamp_to);
-   if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start){
-    start=Infinity;end=0;
-    for(const seg of verse.segments||[]){if(!Array.isArray(seg)||seg.length<3)continue;const a=Number(seg[1]),b=Number(seg[2]);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a){start=Math.min(start,a);end=Math.max(end,b);}}
-   }
-   if(Number.isFinite(start)&&end>start){
-    const previous=out.get(key);
-    out.set(key,previous?{start_time:Math.min(previous.start_time,start),end_time:Math.max(previous.end_time,end)}:{start_time:start,end_time:end});
-   }
+   let start=Infinity,end=0;
+   for(const seg of verse.segments||[]){if(!Array.isArray(seg)||seg.length<3)continue;const a=Number(seg[1]),b=Number(seg[2]);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a){start=Math.min(start,a);end=Math.max(end,b);}}
+   if(Number.isFinite(start)&&end>start)out.set(verse.verse_key,{start_time:start,end_time:end});
   }
   return out;
- }
- async function getQuranComTimingItems(surah,recitation){
-  const s=Number(surah),cacheKey=String(s);
-  let metaTask=quranVerseMetaCache.get(cacheKey);
-  if(!metaTask){
-   metaTask=fetch('https://api.quran.com/api/v4/verses/by_chapter/'+s+'?fields=verse_key,page_number,verse_number&per_page=300',{headers:{Accept:'application/json'},cache:'force-cache'})
-    .then(async res=>{if(!res.ok)throw new Error('تعذر جلب أرقام صفحات الآيات من Quran.com');const data=await res.json();const verses=Array.isArray(data.verses)?data.verses:[];if(!verses.length)throw new Error('لم تصل بيانات صفحات الآيات من Quran.com');return verses;})
-    .catch(err=>{quranVerseMetaCache.delete(cacheKey);throw err;});
-   quranVerseMetaCache.set(cacheKey,metaTask);
-  }
-  const [verses,bounds]=await Promise.all([metaTask,Promise.resolve(verseBounds(recitation))]);
-  return verses.map(v=>{
-   const key=String(v.verse_key||'');
-   const b=bounds.get(key);
-   const ayah=Number(v.verse_number||key.split(':')[1]);
-   const page=Number(v.page_number);
-   return b&&Number.isInteger(ayah)&&ayah>0&&Number.isInteger(page)&&page>0
-    ?{ayah,page,start_time:b.start_time,end_time:b.end_time,_surah:s}
-    :null;
-  }).filter(Boolean);
  }
  async function getPageData(n){
   if(pageCache.has(n))return pageCache.get(n);
@@ -471,13 +442,51 @@ const madinahSvg=madinahLayer.querySelector('svg');
    }
    return originalGetAudioUrl.apply(this,arguments);
   };
-  window.fetchTimingForSurah=function(){
-    return originalFetchTiming.apply(this,arguments);
-   };
-   window.loadTimingForCurrentSurah=function(){
-    return originalLoadTiming.apply(this,arguments);
-   };
-   window.syncHighlight=function(){
+  window.fetchTimingForSurah=async function(surah){
+   const base=await originalFetchTiming.apply(this,arguments);
+   if(!enabled||!isQuranComReader(selectedReader))return base;
+   if(!Array.isArray(base)||!base.length)return [];
+   try{
+    const rec=await getRecitation(surah,selectedReader),bounds=verseBounds(rec);
+    // نستخدم بيانات MP3Quran كفهرس بنيوي للآيات والصفحات فقط؛
+    // أوقات البداية والنهاية تأتي حصراً من Quran.com، ولا نعيد أي آية بلا توقيت منه.
+    return base.map(item=>{
+     const ayah=quranAyahNumber(item,surah);
+     const b=ayah?bounds.get(Number(surah)+':'+ayah):null;
+     return b?Object.assign({},item,b,{_surah:Number(surah)}):null;
+    }).filter(Boolean);
+   }catch(e){console.warn('[Aya Quran.com verse timing]',e);return [];}
+  };
+  let quranTimingLoadToken=0;
+  window.loadTimingForCurrentSurah=async function(){
+   if(!enabled||!isQuranComReader(selectedReader))return originalLoadTiming.apply(this,arguments);
+   const token=++quranTimingLoadToken;
+   const s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+   timingLoading=true;
+   timingSurahLoaded=s;
+   currentTiming=[];
+   try{
+    // نأخذ بنية الآيات والصفحات فقط، ولا نشغّل محمّل التوقيت الأصلي
+    // لأنه يطلب توقيت MP3Quran مباشرة من داخل الدالة الأصلية.
+    const readerKey=selectedReader;
+    const [base,rec]=await Promise.all([originalFetchTiming.call(this,s),getRecitation(s,readerKey)]);
+    if(!enabled||selectedReader!==readerKey||!isQuranComReader(readerKey)||token!==quranTimingLoadToken)return;
+    const bounds=verseBounds(rec);
+    currentTiming=(Array.isArray(base)?base:[]).map(item=>{
+     const ayah=quranAyahNumber(item,s);
+     const b=ayah?bounds.get(s+':'+ayah):null;
+     return b?Object.assign({},item,b,{_surah:s}):null;
+    }).filter(Boolean);
+    if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
+    if(typeof positionHighlightLayer==='function')positionHighlightLayer();
+    if(typeof syncHighlight==='function')syncHighlight();
+   }catch(e){
+    if(token===quranTimingLoadToken){currentTiming=[];console.warn('[Aya Quran.com current timing]',e);}
+   }finally{
+    if(token===quranTimingLoadToken)timingLoading=false;
+   }
+  };
+  window.syncHighlight=function(){
    syncWordOnlyLayerMode();
    originalSyncHighlight.apply(this,arguments);
    if(enabled){try{syncWord();}catch(e){}}
@@ -630,9 +639,62 @@ const madinahSvg=madinahLayer.querySelector('svg');
  }
 
 
- // توقيت الآيات يُترك للمشغل الأساسي (MP3Quran).
-  // توقيت الكلمات وحده يُجلب من Quran.com داخل طبقة الكلمات.
-  
+ // مزامنة توقيت الآيات من نفس تسجيل Quran.com لجميع القراء المدعومين،
+ // سواء كان وضع تمييز الكلمات مفعّلاً أم لا.
+ const baseAyahTimingFetch=window.fetchTimingForSurah;
+ const baseAyahTimingLoad=window.loadTimingForCurrentSurah;
+ let quranComAyahTimingToken=0;
+ function mapQuranComAyahTiming(items,surah,recitation){
+  const bounds=verseBounds(recitation);
+  return (Array.isArray(items)?items:[]).map(item=>{
+   const ayah=quranAyahNumber(item,surah);
+   const timing=ayah?bounds.get(Number(surah)+':'+ayah):null;
+   return timing?Object.assign({},item,timing,{_surah:Number(surah)}):null;
+  }).filter(Boolean);
+ }
+ if(typeof baseAyahTimingFetch==='function'&&typeof baseAyahTimingLoad==='function'){
+  window.fetchTimingForSurah=async function(surah){
+   const readerKey=selectedReader;
+   const base=await baseAyahTimingFetch.call(this,surah);
+   if(!isQuranComReader(readerKey))return base;
+   try{
+    const rec=await getRecitation(Number(surah),readerKey);
+    if(selectedReader!==readerKey)return [];
+    return mapQuranComAyahTiming(base,surah,rec);
+   }catch(error){
+    console.error('[Aya Quran.com ayah timing unavailable]',readerKey,surah,error);
+    return [];
+   }
+  };
+  window.loadTimingForCurrentSurah=async function(){
+   const readerKey=selectedReader;
+   if(!isQuranComReader(readerKey))return baseAyahTimingLoad.apply(this,arguments);
+   const token=++quranComAyahTimingToken;
+   const surah=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
+   timingLoading=true;
+   timingSurahLoaded=surah;
+   currentTiming=[];
+   try{
+    const [base,rec]=await Promise.all([
+     baseAyahTimingFetch.call(this,surah),
+     getRecitation(surah,readerKey)
+    ]);
+    if(token!==quranComAyahTimingToken||selectedReader!==readerKey)return;
+    currentTiming=mapQuranComAyahTiming(base,surah,rec);
+    if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
+    if(typeof positionHighlightLayer==='function')positionHighlightLayer();
+    if(typeof syncHighlight==='function')syncHighlight();
+   }catch(error){
+    if(token===quranComAyahTimingToken){
+     currentTiming=[];
+     console.error('[Aya Quran.com current ayah timing]',readerKey,surah,error);
+    }
+   }finally{
+    if(token===quranComAyahTimingToken)timingLoading=false;
+   }
+  };
+ }
+
  audio.addEventListener('timeupdate',syncWord);
  audio.addEventListener('seeked',syncWord);
  audio.addEventListener('play',()=>{if(!wordFrame)wordFrame=requestAnimationFrame(trackWordFrame);});
