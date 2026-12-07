@@ -521,12 +521,14 @@
   if(typeof loadQuranPageFromInternet === "function"){
     var _orig = loadQuranPageFromInternet;
     window.loadQuranPageFromInternet = async function(pageNumber){
+      // احجز رقم الطلب فوراً قبل أي انتظار للكاش؛ حتى لا يعرض طلب قديم صفحة متأخرة.
+      var token = ++pageSvgToken;
       try{
         var url = (typeof quranPageSvgUrl === "function") ? quranPageSvgUrl(pageNumber) : null;
         if(url && typeof page !== "undefined" && page){
           var local = await blobUrlFromCache(PAGE_CACHE, url);
+          if(token !== pageSvgToken) return;
           if(local){
-            var token = ++pageSvgToken;
             if(typeof clearAyahHighlight === "function") clearAyahHighlight();
             page.src = local;
             try{
@@ -535,12 +537,14 @@
                 if(token === pageSvgToken && vb) pageSvgViewBox = vb;
               }
             }catch(e){}
+            if(token !== pageSvgToken) return;
             if(typeof positionHighlightLayer === "function") positionHighlightLayer();
             if(page.complete && typeof syncHighlight === "function") syncHighlight();
             return;
           }
         }
       }catch(e){}
+      if(token !== pageSvgToken) return;
       return _orig.apply(this, arguments);
     };
   }
