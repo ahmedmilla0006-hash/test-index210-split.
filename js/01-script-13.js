@@ -1595,7 +1595,7 @@ const RECITERS = {
   },
   trialIdrisAbkar: {
     name: "الشيخ إدريس أبكر (تجريبي)",
-    server: "https://cdn.mualim.app/idris-abkar-murattal/",
+    server: "https://server6.mp3quran.net/abkr/",
     complete: true,
     trialQuranTimings: "idris-abkar-murattal"
   }
@@ -1662,9 +1662,9 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
   const surahNumber =
     Number(explicitSurah || getSurahNumberForPage(pageNumber)) || 1;
 
-  /* إدريس أبكر التجريبي: ملف OPUS مباشر حتى قبل اكتمال تحميل توقيت الكلمات. */
+  /* إدريس أبكر التجريبي: الصوت من MP3Quran، والتوقيتات تبقى من مصدر الكلمات التجريبي. */
   if(readerKey === "trialIdrisAbkar"){
-    return "https://cdn.mualim.app/idris-abkar-murattal/" + String(surahNumber).padStart(3, "0") + ".opus";
+    return "https://server6.mp3quran.net/abkr/" + String(surahNumber).padStart(3, "0") + ".mp3";
   }
 
   /* الشاطري في سورة مريم: الصوت والتوقيت من تسجيل Quran.com نفسه. */
