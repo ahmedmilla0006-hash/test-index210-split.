@@ -471,6 +471,19 @@
     await startAudioRange(readerKey, fromS, toS);
   }
 
+  async function startMadinahPages(){
+    var urls = [];
+    for(var p = 1; p <= 604; p++){
+      urls.push("https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/" + String(p).padStart(3,"0") + ".svg");
+    }
+    setStatus("بدء تنزيل صفحات مصحف المدينة…");
+    await downloadList(urls, PAGE_CACHE, "صفحات مصحف المدينة");
+  }
+  var madinahPagesBtn = document.getElementById("dlMadinahPages");
+  if(madinahPagesBtn){
+    madinahPagesBtn.addEventListener("click", function(){ startMadinahPages(); });
+  }
+
   document.querySelectorAll("[data-dl-pages]").forEach(function(el){
     el.addEventListener("click", function(){ startPages(el.getAttribute("data-dl-pages")); });
   });
