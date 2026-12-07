@@ -471,17 +471,28 @@
     await startAudioRange(readerKey, fromS, toS);
   }
 
-  async function startMadinahPages(){
-    var urls = [];
-    for(var p = 1; p <= 604; p++){
-      urls.push("https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/" + String(p).padStart(3,"0") + ".svg");
+  async function startMadinahPages(mode){
+    var pages = [];
+    if(mode === "juz"){
+      var range = juzPageRange(Number(typeof currentPage !== "undefined" ? currentPage : 1) || 1);
+      for(var p = range.from; p <= range.to; p++) pages.push(p);
+    }else{
+      pages = pagesForCurrentSurah();
     }
-    setStatus("بدء تنزيل صفحات مصحف المدينة…");
-    await downloadList(urls, PAGE_CACHE, "صفحات مصحف المدينة");
+    var urls = pages.map(function(p){
+      return "https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/" + String(p).padStart(3,"0") + ".svg";
+    });
+    var label = mode === "juz" ? "جزء مصحف المدينة" : "سورة مصحف المدينة";
+    setStatus("بدء تنزيل " + label + "…");
+    await downloadList(urls, PAGE_CACHE, label);
   }
-  var madinahPagesBtn = document.getElementById("dlMadinahPages");
-  if(madinahPagesBtn){
-    madinahPagesBtn.addEventListener("click", function(){ startMadinahPages(); });
+  var madinahJuzBtn = document.getElementById("dlMadinahJuz");
+  if(madinahJuzBtn){
+    madinahJuzBtn.addEventListener("click", function(){ startMadinahPages("juz"); });
+  }
+  var madinahSurahBtn = document.getElementById("dlMadinahSurah");
+  if(madinahSurahBtn){
+    madinahSurahBtn.addEventListener("click", function(){ startMadinahPages("surah"); });
   }
 
   document.querySelectorAll("[data-dl-pages]").forEach(function(el){
