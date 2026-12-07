@@ -496,4 +496,86 @@
       if(next!==loadedPage) loadPage(next);
     }
   },350);
+  // لوحة تشخيص السحب وتقليب الصفحات - تسجيل فقط دون التدخل في أحداث اللمس.
+  (function installMadinahSwipeDiagnostics(){
+    if(window.__ayaMadinahSwipeDiagInstalled) return;
+    window.__ayaMadinahSwipeDiagInstalled=true;
+    const records=[];
+    const MAX_RECORDS=500;
+    let lastMoveAt=0,lastPage='';
+    const now=()=>new Date().toISOString();
+    function pageState(){
+      let page=null;
+      try{page=typeof getPageNumber==='function'?getPageNumber():null;}catch(e){}
+      return {page,src:pageImage?String(pageImage.getAttribute('src')||'').slice(-100):''};
+    }
+    function add(type,detail={}){
+      const state=pageState();
+      records.push({n:records.length+1,t:now(),ms:Math.round(performance.now()),type,page:state.page,src:state.src,...detail});
+      if(records.length>MAX_RECORDS) records.splice(0,records.length-MAX_RECORDS);
+      window.__ayaMadinahSwipeDiagRecords=records;
+      renderCount();
+    }
+    function point(t){return t?{x:Math.round(t.clientX),y:Math.round(t.clientY),id:t.identifier}:null;}
+    function eventInfo(e,where){
+      const t=e.changedTouches&&e.changedTouches[0] || e.touches&&e.touches[0];
+      const info={where,target:(e.target&&((e.target.id||e.target.className&&String(e.target.className).baseVal||e.target.tagName)))||'unknown',
+        trusted:!!e.isTrusted,defaultPrevented:!!e.defaultPrevented};
+      if(t) info.point=point(t);
+      if(e.touches) info.touches=e.touches.length;
+      if(e.changedTouches) info.changed=e.changedTouches.length;
+      if(typeof e.clientX==='number') info.point={x:Math.round(e.clientX),y:Math.round(e.clientY)};
+      return info;
+    }
+    ['touchstart','touchmove','touchend','touchcancel','pointerdown','pointermove','pointerup','pointercancel','click'].forEach(name=>{
+      window.addEventListener(name,e=>{
+        if(!enabled) return;
+        if(name==='touchmove'||name==='pointermove'){
+          const stamp=performance.now();if(stamp-lastMoveAt<60)return;lastMoveAt=stamp;
+        }
+        add('event:'+name,eventInfo(e,'window-capture'));
+      },{capture:true,passive:true});
+      layer.addEventListener(name,e=>{
+        if(!enabled) return;
+        if(name==='touchmove'||name==='pointermove'){
+          const stamp=performance.now();if(stamp-lastMoveAt<60)return;lastMoveAt=stamp;
+        }
+        add('event:'+name,eventInfo(e,'layer-bubble'));
+      },{passive:true});
+    });
+    const pageObserver=new MutationObserver(()=>{
+      if(!enabled)return;
+      const state=pageState(),key=String(state.page)+'|'+state.src;
+      if(key!==lastPage){lastPage=key;add('page-image-change',{observedPage:state.page,observedSrc:state.src});}
+    });
+    if(pageImage) pageObserver.observe(pageImage,{attributes:true,attributeFilter:['src']});
+    let previousPage=null;
+    window.setInterval(()=>{
+      if(!enabled)return;
+      const state=pageState(),key=String(state.page)+'|'+state.src;
+      if(key!==lastPage){lastPage=key;add('page-state-change',{observedPage:state.page,observedSrc:state.src});}
+      if(previousPage!==null&&state.page!==previousPage)add('page-number-change',{from:previousPage,to:state.page});
+      previousPage=state.page;
+    },80);
+    const style=document.createElement('style');
+    style.textContent='#ayaSwipeDiagButton{position:fixed;z-index:2147483000;left:8px;top:8px;padding:8px 11px;border:1px solid #777;border-radius:9px;background:#17212b;color:#fff;font:13px sans-serif}#ayaSwipeDiagPanel{position:fixed;z-index:2147483001;inset:8% 3% 8%;display:none;flex-direction:column;background:#101820;color:#fff;border:1px solid #789;border-radius:12px;padding:10px;direction:rtl;font:13px sans-serif}#ayaSwipeDiagPanel.open{display:flex}#ayaSwipeDiagPanel .diag-actions{display:flex;gap:8px;margin:8px 0}#ayaSwipeDiagPanel button{padding:8px;border:0;border-radius:7px}#ayaSwipeDiagText{flex:1;min-height:0;width:100%;resize:none;background:#071018;color:#d9f2df;border:1px solid #456;border-radius:8px;padding:8px;direction:ltr;text-align:left;font:11px monospace}';
+    document.head.appendChild(style);
+    const button=document.createElement('button');
+    button.id='ayaSwipeDiagButton';button.type='button';button.textContent='تشخيص السحب';
+    const panel=document.createElement('div');panel.id='ayaSwipeDiagPanel';
+    panel.innerHTML='<strong>سجل تقليب صفحات مصحف المدينة</strong><div class="diag-actions"><button type="button" id="ayaSwipeDiagCopy">نسخ السجل كاملاً</button><button type="button" id="ayaSwipeDiagClear">مسح السجل</button><button type="button" id="ayaSwipeDiagClose">إغلاق</button></div><textarea id="ayaSwipeDiagText" readonly></textarea>';
+    document.body.appendChild(button);document.body.appendChild(panel);
+    const output=panel.querySelector('#ayaSwipeDiagText');
+    function renderCount(){button.textContent='تشخيص السحب ('+records.length+')';if(panel.classList.contains('open'))output.value=JSON.stringify(records,null,2);}
+    button.addEventListener('click',()=>{panel.classList.toggle('open');renderCount();});
+    panel.querySelector('#ayaSwipeDiagClose').addEventListener('click',()=>panel.classList.remove('open'));
+    panel.querySelector('#ayaSwipeDiagClear').addEventListener('click',()=>{records.length=0;lastPage='';add('log-cleared');renderCount();});
+    panel.querySelector('#ayaSwipeDiagCopy').addEventListener('click',async()=>{
+      const value=JSON.stringify({createdAt:now(),mushaf:'madinah',userAgent:navigator.userAgent,records},null,2);
+      try{await navigator.clipboard.writeText(value);panel.querySelector('#ayaSwipeDiagCopy').textContent='تم النسخ ✓';}
+      catch(e){output.value=value;output.focus();output.select();try{document.execCommand('copy');panel.querySelector('#ayaSwipeDiagCopy').textContent='تم النسخ ✓';}catch(err){panel.querySelector('#ayaSwipeDiagCopy').textContent='حدد النص وانسخه';}}
+    });
+    add('diagnostics-ready',{maxRecords:MAX_RECORDS,mode:'observe-only'});
+  })();
+
 })();
