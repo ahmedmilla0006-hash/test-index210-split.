@@ -197,17 +197,17 @@ const madinahSvg=madinahLayer.querySelector('svg');
      throw new Error('صيغة أو تغطية توقيتات آيات QUA غير صالحة');
     }
     const grouped=new Map();
-    const refs=new Set(),canonical=new Set();
+    const refs=new Set();
     for(const row of data.rows){
-     if(!Array.isArray(row)||row.length<4)continue;
+     if(!Array.isArray(row)||row.length<3)continue;
      const ref=String(row[0]||''),match=ref.match(/^([0-9]+):([0-9]+)$/);
-     const start=Number(row[1]),end=Number(row[2]),isCanonical=row[3]===true;
+     const start=Number(row[1]),end=Number(row[2]);
      if(!match||!Number.isFinite(start)||!Number.isFinite(end)||end<=start)continue;
      const surah=Number(match[1]);
+     if(refs.has(ref))throw new Error('تكرار توقيت الآية '+ref);
      refs.add(ref);
-     if(isCanonical){if(canonical.has(ref))throw new Error('تكرار التوقيت الأساسي للآية '+ref);canonical.add(ref);}
      if(!grouped.has(surah))grouped.set(surah,[]);
-     grouped.get(surah).push([ref,Number(match[2]),start,end,isCanonical]);
+     grouped.get(surah).push([ref,Number(match[2]),start,end]);
     }
     if(grouped.size!==114||refs.size!==6236)throw new Error('تغطية توقيتات الآيات لا تطابق القرآن كاملاً');
     quaVerseRowsBySurah=grouped;
