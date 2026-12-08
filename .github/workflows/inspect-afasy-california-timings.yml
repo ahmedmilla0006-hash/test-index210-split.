@@ -128,13 +128,17 @@ jobs:
           set -euo pipefail
           node --check js/37-aya-word-color-mode.js
           python3 - <<'PY'
-          import urllib.request
-          url='https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_2008_qdc.zip'
-          req=urllib.request.Request(url,headers={'Origin':'https://ahmedmilla0006-hash.github.io','Range':'bytes=0-0','User-Agent':'Aya-Quran-validation/1.0'})
-          with urllib.request.urlopen(req,timeout=30) as response:
-              print('HTTP:',response.status)
-              print('ACCESS-CONTROL-ALLOW-ORIGIN:',response.headers.get('Access-Control-Allow-Origin','MISSING'))
-              print('FINAL URL HOST:',response.geturl().split('/')[2])
+          import urllib.request, urllib.parse
+          base='https://datasets-server.huggingface.co/'
+          params={'dataset':'QUD-Technologies/quranic-universal-ayahs'}
+          for endpoint in ('splits','parquet'):
+              url=base+endpoint+'?'+urllib.parse.urlencode(params)
+              req=urllib.request.Request(url,headers={'Origin':'https://ahmedmilla0006-hash.github.io','User-Agent':'Aya-Quran-validation/1.0'})
+              with urllib.request.urlopen(req,timeout=30) as response:
+                  body=response.read().decode('utf-8')
+                  print(endpoint,'HTTP:',response.status,'CORS:',response.headers.get('Access-Control-Allow-Origin','MISSING'))
+                  print(endpoint,'BODY:',body[:5000])
+          
           PY
       - name: Upload compact diagnostic report
         uses: actions/upload-artifact@v4
