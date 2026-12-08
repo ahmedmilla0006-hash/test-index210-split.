@@ -65,56 +65,126 @@ jobs:
 
           archive = Path("/tmp/mishary_rashid_al_afasy_2008_qdc.zip")
           with zipfile.ZipFile(archive) as bundle:
-              matches = [
-                  name for name in bundle.namelist()
-                  if Path(name).name == "word_timestamps.json.gz"
-              ]
-              if len(matches) != 1:
+              def read_tier(filename):
+                  matches = [
+                      name for name in bundle.namelist()
+                      if Path(name).name == filename
+                  ]
+                  if len(matches) != 1:
+                      raise SystemExit(
+                          f"Expected one official {filename}, found {len(matches)}"
+                      )
+                  with bundle.open(matches[0]) as compressed:
+                      with gzip.GzipFile(fileobj=compressed) as source:
+                          return json.load(source)
+
+              verse_data = read_tier("verse_timestamps.json.gz")
+              word_data = read_tier("word_timestamps.json.gz")
+
+          expected_slug = "mishary_rashid_al_afasy_2008_qdc"
+
+          def validate_meta(data, tier):
+              meta = data.get("_meta", {})
+              if (
+                  meta.get("slug") != expected_slug
+                  or meta.get("tier") != tier
+                  or meta.get("units") != "ms"
+                  or meta.get("audio_category") != "by_surah"
+                  or meta.get("schema_version") != 3
+              ):
                   raise SystemExit(
-                      f"Expected one official word_timestamps.json.gz, found {len(matches)}"
+                      f"The official QUA {tier} metadata did not match the expected recording."
                   )
-              with bundle.open(matches[0]) as compressed:
-                  with gzip.GzipFile(fileobj=compressed) as source:
-                      data = json.load(source)
+              return meta
 
-          meta = data.get("_meta", {})
+          verse_meta = validate_meta(verse_data, "verse")
+          word_meta = validate_meta(word_data, "word")
+
+          verse_rows = []
+          verse_refs = set()
+          canonical_refs = set()
+          for row in verse_data.get("rows", []):
+              if not (
+                  isinstance(row, list) and len(row) == 5
+                  and isinstance(row[0], str)
+                  and isinstance(row[3], bool)
+              ):
+                  raise SystemExit("Malformed QUA verse timing row.")
+              ref, start, end, canonical, silence_after = row
+              if not isinstance(start, int) or not isinstance(end, int) or end <= start:
+                  raise SystemExit(f"Invalid QUA verse time range: {ref}")
+              verse_rows.append([ref, start, end, canonical])
+              verse_refs.add(ref)
+              if canonical:
+                  if ref in canonical_refs:
+                      raise SystemExit(f"Multiple canonical QUA verse rows: {ref}")
+                  canonical_refs.add(ref)
+
           if (
-              meta.get("slug") != "mishary_rashid_al_afasy_2008_qdc"
-              or meta.get("tier") != "word"
-              or meta.get("units") != "ms"
-              or meta.get("audio_category") != "by_surah"
+              len(verse_rows) != verse_meta.get("occurrence_count")
+              or len(verse_refs) != verse_meta.get("verse_count")
+              or len(canonical_refs) != len(verse_refs)
+              or len(verse_rows) != 6274
+              or len(verse_refs) != 6236
           ):
-              raise SystemExit("The official QUA archive metadata did not match the expected recording.")
-
-          rows = []
-          word_count = 0
-          for row in data.get("rows", []):
-              if isinstance(row, list) and len(row) >= 6 and isinstance(row[5], list):
-                  rows.append([row[0], row[5]])
-                  word_count += len(row[5])
-
-          if len(rows) != 6274 or word_count != 80766:
               raise SystemExit(
-                  f"Unexpected QUA coverage: rows={len(rows)}, word segments={word_count}"
+                  "Unexpected QUA verse coverage: "
+                  f"occurrences={len(verse_rows)}, unique={len(verse_refs)}, "
+                  f"canonical={len(canonical_refs)}"
               )
 
-          output = Path("android-app/www/data/qua/afasy-california/word_timestamps.json")
-          output.parent.mkdir(parents=True, exist_ok=True)
-          output.write_text(
+          word_rows = []
+          word_count = 0
+          for row in word_data.get("rows", []):
+              if isinstance(row, list) and len(row) == 6 and isinstance(row[5], list):
+                  word_rows.append([row[0], row[5]])
+                  word_count += len(row[5])
+
+          if (
+              len(word_rows) != word_meta.get("occurrence_count")
+              or len(word_rows) != 6274
+              or word_count != 80766
+          ):
+              raise SystemExit(
+                  f"Unexpected QUA word coverage: rows={len(word_rows)}, word segments={word_count}"
+              )
+
+          output_dir = Path("android-app/www/data/qua/afasy-california")
+          output_dir.mkdir(parents=True, exist_ok=True)
+
+          verse_output = output_dir / "verse_timestamps.json"
+          verse_output.write_text(
               json.dumps(
                   {
                       "format_version": 1,
-                      "source_slug": meta["slug"],
-                      "rows": rows
+                      "source_slug": expected_slug,
+                      "rows": verse_rows
                   },
                   ensure_ascii=False,
                   separators=(",", ":")
               ),
               encoding="utf-8"
           )
+
+          word_output = output_dir / "word_timestamps.json"
+          word_output.write_text(
+              json.dumps(
+                  {
+                      "format_version": 1,
+                      "source_slug": expected_slug,
+                      "rows": word_rows
+                  },
+                  ensure_ascii=False,
+                  separators=(",", ":")
+              ),
+              encoding="utf-8"
+          )
+
           print(
-              f"Packaged app-internal QUA timing data: {len(rows)} verses, "
-              f"{word_count} word segments, {output.stat().st_size} bytes."
+              "Packaged app-internal QUA timings: "
+              f"{len(verse_rows)} verse occurrences / {len(verse_refs)} unique verses; "
+              f"{word_count} word segments. "
+              f"Files: {verse_output.stat().st_size} + {word_output.stat().st_size} bytes."
           )
           PY
 
