@@ -704,17 +704,17 @@ const madinahSvg=madinahLayer.querySelector('svg');
   activePage=0;
   layer.style.visibility='hidden';
 
-  // انتظر انتهاء معالج المشغل الأساسي كي يحدّث currentAudioSurah أولاً.
+  // ثبّت معالجات توقيت القارئ الجديد فوراً قبل أن يستدعي المشغل
+  // loadTimingForCurrentSurah في نفس حدث التبديل؛ تأخيرها إلى الإطار التالي
+  // كان يسمح بتحميل توقيت القارئ السابق/الافتراضي لإسلام صبحي.
+  if((isQuranComReader(selectedReader)||isQuaWordTimingReader(selectedReader))&&!timingHooksInstalled){
+   if(enabled)disable(false);
+   enable();
+  }else if(!enabled&&AUTO_ENABLE_WORD_COLOR){
+   enable();
+  }
+  // تحديث طبقة الكلمات بصرياً بعد أن يحدّث المشغل currentAudioSurah.
   requestAnimationFrame(()=>{
-   if((isQuranComReader(selectedReader)||isQuaWordTimingReader(selectedReader))&&!timingHooksInstalled){
-    if(enabled)disable(false);
-    enable();
-    return;
-   }
-   if(!enabled&&AUTO_ENABLE_WORD_COLOR){
-    enable();
-    return;
-   }
    if(enabled&&isWordColorReader(selectedReader)){
     layer.classList.add('active');
     loadWordsForPage(pageNumber());
