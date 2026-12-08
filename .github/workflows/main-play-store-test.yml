@@ -47,7 +47,7 @@ jobs:
             --exclude='android-app' \
             app-source/ android-app/www/
 
-      - name: Package official QUA word timings for the California trial reader
+      - name: Package official QUA verse and word timings for the California trial reader
         env:
           QUA_ZIP_URL: https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_2008_qdc.zip
           QUA_SHA256: 79e23fa04ce964bb9ac50678e6b4f26f2de562b95c47b961ce3615593bfb36ac
