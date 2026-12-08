@@ -16,4 +16,5 @@
   if(btn) btn.onclick = openHelp;
   if(closeBtn) closeBtn.onclick = closeHelp;
   if(overlay) overlay.addEventListener("click", function(e){ if(e.target === overlay) closeHelp(); });
+
 })();
