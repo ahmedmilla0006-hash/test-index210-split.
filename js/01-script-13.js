@@ -4748,6 +4748,18 @@ aboutOverlay.onclick = e=>{
 
 };
 
+/* قائمة الاعتمادات والتراخيص */
+(function(){
+  var button = document.getElementById("licensesButton");
+  var overlay = document.getElementById("licensesOverlay");
+  var close = document.getElementById("licensesClose");
+  function open(){ if(overlay){ overlay.classList.add("show"); overlay.setAttribute("aria-hidden","false"); } }
+  function dismiss(){ if(overlay){ overlay.classList.remove("show"); overlay.setAttribute("aria-hidden","true"); } }
+  if(button) button.addEventListener("click", open);
+  if(close) close.addEventListener("click", dismiss);
+  if(overlay) overlay.addEventListener("click", function(e){ if(e.target === overlay) dismiss(); });
+})();
+
 /* سياسة الخصوصية */
 (function(){
   var privacyBtn = document.getElementById("privacyButton");
