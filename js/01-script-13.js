@@ -1355,9 +1355,9 @@ const RECITERS = {
   },
   idrees: {
     name: "إدريس أبكر",
-    server: "https://server6.mp3quran.net/abkr/",
-    timingId: 12,
-    complete: true
+    server: "https://cdn.mp3quran.net/audio/idrees-abkar/r1/",
+    complete: true,
+    noTiming: true
   },
   fares: {
     name: "الشيخ فارس عباد",
@@ -1373,23 +1373,15 @@ const RECITERS = {
   },
   yasser: {
     name: "الشيخ ياسر الدوسري",
-    /* صوت QuranAudio + توقيت mp3quran read=92.
-       سور لا يتطابق فيها ملف QuranAudio مع التوقيت تُحمَّل من cdn.mp3quran (انظر getAudioUrl). */
-    server: "https://download.quranicaudio.com/quran/yasser_ad-dussary/",
-    timingId: 92,
+    server: "https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/",
     complete: true,
-    /* سور: ملف QuranAudio مختلف المدة عن توقيت read=92 → استخدم مصدر التوقيت */
-    timingAudioSurahs: [8, 49, 50, 92],
-    timingAudioServer: "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"
+    noTiming: true
   },
   khalidJalil: {
     name: "الشيخ خالد الجليل",
-    server: "https://server10.mp3quran.net/jleel/",
-    timingId: 20,
+    server: "https://cdn.mp3quran.net/audio/khalid-jalil/r1/",
     complete: true,
-    /* آل عمران (3): الملف يبدأ بالفاتحة ثم البسملة ثم آل عمران.
-       ابدأ من الثانية 34: تخطّي الفاتحة مع الإبقاء على البسملة (الآية 1 عند ~40.5ث). */
-    audioIntroOffsetSec: { 3: 34 }
+    noTiming: true
   },
   abdulbasitMujawwad: {
     name: "الشيخ عبد الباسط عبد الصمد مجود",
@@ -1417,9 +1409,9 @@ const RECITERS = {
   },
   ajmy: {
     name: "الشيخ أحمد العجمي",
-    server: "https://server10.mp3quran.net/ajm/",
-    timingId: 5,
-    complete: true
+    server: "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/",
+    complete: true,
+    noTiming: true
   },
   ayyub: {
     name: "الشيخ محمد أيوب",
@@ -1533,10 +1525,10 @@ const RECITERS = {
   },
   islamSobhi: {
     name: "الشيخ إسلام صبحي",
-    server: "https://server14.mp3quran.net/islam/Rewayat-Hafs-A-n-Assem/",
+    server: "https://media.way2quran.com/islam-sobhi/hafs-an-asim/",
     complete: true,
-    listenOnly: true,
-    availableSurahs: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,38,41,42,43,44,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]
+    noTiming: true,
+    audioFileDigits: 0
   },
   luhaidan: {
     name: "الشيخ محمد اللحيدان",
@@ -1647,7 +1639,12 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
   }catch(e){}
 
   const fileNumber =
-    String(surahNumber).padStart(3, "0");
+    reader.audioFileDigits === 0
+      ? String(surahNumber)
+      : String(surahNumber).padStart(
+          Number(reader.audioFileDigits) > 0 ? Number(reader.audioFileDigits) : 3,
+          "0"
+        );
 
   /*
     ياسر الدوسري: بعض السور على QuranAudio أطول/أقصر من توقيت mp3quran read=92
