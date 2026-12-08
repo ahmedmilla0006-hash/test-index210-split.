@@ -665,6 +665,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
    button.classList.toggle('active',wordHighlightEnabled);
   }
+ }
  const mushafModeObserver=new MutationObserver(()=>{
   refreshWordToggleButton();
   if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
