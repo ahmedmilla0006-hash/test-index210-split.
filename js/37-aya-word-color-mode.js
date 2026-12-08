@@ -200,7 +200,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
     const refs=new Set(),canonical=new Set();
     for(const row of data.rows){
      if(!Array.isArray(row)||row.length<4)continue;
-     const ref=String(row[0]||''),match=match=ref.match(/^([0-9]+):([0-9]+)$/);
+     const ref=String(row[0]||''),match=ref.match(/^([0-9]+):([0-9]+)$/);
      const start=Number(row[1]),end=Number(row[2]),isCanonical=row[3]===true;
      if(!match||!Number.isFinite(start)||!Number.isFinite(end)||end<=start)continue;
      const surah=Number(match[1]);
@@ -255,7 +255,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
   const direct=Number(item.ayah_number??item.ayahNumber??item.ayah);
   if(Number.isInteger(direct)&&direct>0)return direct;
   const key=String(item.verse_key||item.verseKey||'');
-  const match=const match=key.match(/^([0-9]+):([0-9]+)$/);
+  const match=key.match(/^([0-9]+):([0-9]+)$/);
   if(match&&Number(match[1])===Number(surah))return Number(match[2]);
   return 0;
  }
