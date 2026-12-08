@@ -23,7 +23,7 @@ jobs:
           curl -fL --retry 3 "$URL" -o /tmp/qua.zip
           echo "ZIP size: $(du -h /tmp/qua.zip | cut -f1)"
           echo "---- ZIP file listing (first 250 entries) ----"
-          unzip -Z1 /tmp/qua.zip | head -n 250 | tee /tmp/zip-list.txt
+          unzip -Z1 /tmp/qua.zip | sed -n '1,250p' | tee /tmp/zip-list.txt
           echo "---- JSON timing file candidates ----"
           unzip -Z1 /tmp/qua.zip | grep -Ei '\\.json$|tim(e|ing)|align|chapter|surah' | head -n 250 || true
       - name: Summarize timing JSON structure
