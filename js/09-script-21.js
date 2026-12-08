@@ -155,7 +155,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "popup-item" + (key === current ? " glass-selected" : "");
-      btn.textContent = (r.name || key).replace(/\s*\([^)]*\)/g, "").trim() +
+      btn.textContent = (r.name || key) +
         (wordHighlightReaders.has(key) ? " (يدعم تظليل الكلمة)" : "");
 
       btn.onclick = function(){
