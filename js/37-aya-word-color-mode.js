@@ -7,15 +7,18 @@
  if(!pageArea||!madinahLayer||!audio)return;
 
  const QURAN_COM_RECITER_IDS=Object.freeze({shatri:4,minshawi:9,afasy:7,sudais:3,hani:5,husary:6,abdulbasitMujawwad:1,shuraim:10,yasser:174});
+ const QUA_WORD_TIMING_READER='afasyCaliforniaTrial';
+ const QUA_WORD_DATA_URL='data/qua/afasy-california/word_timestamps.json';
  // هؤلاء القراء يعودون بالكامل إلى مصادر الصوت وتوقيت الآيات والتلوين الأصلية في التطبيق.
  const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
  function isQuranComReader(readerKey){return Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey)&&!WORD_COLOR_EXCLUDED_READERS.has(readerKey);}
- function isWordColorReader(readerKey){return isQuranComReader(readerKey);}
+ function isWordColorReader(readerKey){return isQuranComReader(readerKey)||readerKey===QUA_WORD_TIMING_READER;}
  function recitationCacheKey(readerKey,surah){return String(readerKey)+':'+String(Number(surah));}
  const AUTO_ENABLE_WORD_COLOR=true;
  let wordHighlightEnabled=localStorage.getItem('ayaWordHighlightEnabled')!=='0';
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
  const recitationCache=new Map(), pageCache=new Map();
+ let quaWordDataPromise=null, quaWordRowsBySurah=null;
  let enabled=false, timingHooksInstalled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
  let pageToken=0, prepareToken=0, originalGetAudioUrl=null, originalUpdateAudioSource=null;
  let originalFetchTiming=null, originalLoadTiming=null, originalSyncHighlight=null;
@@ -154,6 +157,33 @@ const madinahSvg=madinahLayer.querySelector('svg');
    .catch(err=>{recitationCache.delete(key);throw err;});
   recitationCache.set(key,task);return task;
  }
+ // بيانات QUA تُضمَّن داخل APK وقت البناء فقط، ولا تُنشر على Pages أو في المستودع.
+ async function getQuaWordRowsBySurah(){
+  if(quaWordRowsBySurah)return quaWordRowsBySurah;
+  if(!quaWordDataPromise){
+   const task=fetch(QUA_WORD_DATA_URL,{cache:'force-cache'}).then(async res=>{
+    if(!res.ok)throw new Error('بيانات توقيتات QUA غير موجودة داخل حزمة التطبيق');
+    const data=await res.json();
+    if(data.format_version!==1||data.source_slug!=='mishary_rashid_al_afasy_2008_qdc'||!Array.isArray(data.rows)||data.rows.length<6200){
+     throw new Error('صيغة بيانات توقيتات QUA غير صالحة');
+    }
+    const grouped=new Map();
+    for(const row of data.rows){
+     if(!Array.isArray(row)||row.length<2||!Array.isArray(row[1]))continue;
+     const ref=String(row[0]||'');
+     const surah=Number(ref.split(':')[0]);
+     if(!/^\\d+:\\d+$/.test(ref)||!surah)continue;
+     if(!grouped.has(surah))grouped.set(surah,[]);
+     grouped.get(surah).push([ref,row[1]]);
+    }
+    if(grouped.size!==114)throw new Error('تغطية QUA لا تشمل السور الـ114');
+    quaWordRowsBySurah=grouped;
+    return grouped;
+   });
+   quaWordDataPromise=task.catch(error=>{quaWordDataPromise=null;throw error;});
+  }
+  return quaWordDataPromise;
+ }
  // جهّز تسجيلات القراء الأخرى عند فتح قائمة القراء، حتى يبدأ التبديل من cache إن اكتمل التحميل.
  function preloadRecitersForSurah(surah){
   const s=Number(surah);
@@ -201,6 +231,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
  // تحميل ملفات الكلمات وتوقيتاتها مسبقاً للصفحة الحالية والصفحتين التاليتين.
  function preloadWordData(n,readerKey=selectedReader){
   if(!isWordColorReader(readerKey))return;
+  if(readerKey===QUA_WORD_TIMING_READER){getQuaWordRowsBySurah().catch(err=>console.warn('[Aya QUA word data preload]',err));return;}
   const pages=[n,n+1,n+2].filter(p=>p>=1&&p<=604);
   pages.forEach(async p=>{
    try{
@@ -231,14 +262,33 @@ const madinahSvg=madinahLayer.querySelector('svg');
    if(token!==pageToken||!enabled)return;
    const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
    const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
+   if(readerKey===QUA_WORD_TIMING_READER){
+    const grouped=await getQuaWordRowsBySurah();
+    if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
+    const pageKeys=new Set(keys);
+    for(const s of surahs){
+     for(const row of grouped.get(s)||[]){
+      const ref=row[0],segments=row[1];
+      for(const seg of segments){
+       if(!Array.isArray(seg)||seg.length<3)continue;
+       const key=ref+':'+String(Number(seg[0]));
+       if(!pageKeys.has(key))continue;
+       const start=Number(seg[1]),end=Number(seg[2]);
+       if(Number.isFinite(start)&&Number.isFinite(end)&&end>start){
+        if(!wordRanges.has(key))wordRanges.set(key,[]);
+        wordRanges.get(key).push([start,end,s]);
+       }
+      }
+     }
+    }
+   }
    const recitations=isQuranComReader(readerKey)?await Promise.all(surahs.map(async s=>[
     s,
     s===primarySurah&&primaryRecitation?primaryRecitation:await getRecitation(s,readerKey)
    ])):[];
    if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
    const bySurah=new Map(recitations);
-   // مطابقة مباشرة بالطريقة التي نجحت في اختبار الصفحة 75:
-   // مفتاح الكلمة = رقم السورة:رقم الآية:رقم الكلمة.
+   // تبقى توقيتات Quran.com مستقلة تماماً عن بيانات QUA.
    for(const [s,rec] of bySurah){
     for(const verse of (rec.timestamps||[])){
      if(!Array.isArray(verse.segments))continue;
@@ -534,6 +584,20 @@ const madinahSvg=madinahLayer.querySelector('svg');
    button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
    button.classList.toggle('active',wordHighlightEnabled);
   }
+  // إسناد QUA ظاهر بجوار خيار تمييز الكلمات عند اختيار قارئ العفاسي التجريبي.
+  let attribution=document.getElementById('quaTimingAttribution');
+  if(!attribution&&button){
+   attribution=document.createElement('div');
+   attribution.id='quaTimingAttribution';
+   attribution.style.cssText='font-size:11px;line-height:1.6;text-align:center;margin:5px 0 10px;color:var(--text-secondary,#888)';
+   attribution.innerHTML="توقيتات الكلمات من <a href=\"https://qud.dev\" target=\"_blank\" rel=\"noopener noreferrer\">QUD Technologies - Qur'anic Universal Audio</a> · <a href=\"https://github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE\" target=\"_blank\" rel=\"noopener noreferrer\">الترخيص</a>";
+   button.insertAdjacentElement('afterend',attribution);
+  }
+  if(attribution){
+   const showAttribution=selectedReader===QUA_WORD_TIMING_READER;
+   attribution.hidden=!showAttribution;
+   attribution.style.display=showAttribution?'block':'none';
+  }
  }
  // تلوين الكلمات متاح في المصحف العادي ومصحف المدينة.
  const mushafModeObserver=new MutationObserver(()=>{
@@ -565,6 +629,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
  refreshWordToggleButton();
  syncWordOnlyLayerMode();
  window.__ayaWordColorReaderChanged=function(){
+  refreshWordToggleButton();
   // لا تسمح ببقاء نطاقات أو كلمة القارئ السابق بعد تبديل القارئ.
   prepareToken++;
   pageToken++;
