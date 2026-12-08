@@ -1,4 +1,4 @@
-name: Inspect QUA five reader archives
+name: Validate QUA five reader package
 
 on:
   push:
@@ -6,49 +6,90 @@ on:
       - qua-five-readers-word-timing
     paths:
       - .github/workflows/inspect-qua-five-assets.yml
+      - .github/workflows/main-play-store-test.yml
+      - js/37-aya-word-color-mode.js
+      - js/01-script-13.js
+      - index.html
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  inspect:
+  validate:
     runs-on: ubuntu-latest
     steps:
-      - name: Download and inspect QUA release archives
+      - uses: actions/checkout@v4
+      - name: Validate build workflow YAML
+        run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/main-play-store-test.yml"); puts "Build workflow YAML parsed."'
+      - name: Download and validate all five official QUA datasets
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/qua
-          urls=(
-            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/islam_sobhi_way2quran.zip"
-            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/khalid_al_jaleel_mp3quran.zip"
-            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/yasser_al_dosari_tarteel.zip"
-            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/ahmed_al_ajmi_mp3quran.zip"
-            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/idrees_abkar_mp3quran.zip"
+          mkdir -p /tmp/qua-five
+          declare -A ASSETS=(
+            [islam_sobhi_way2quran.zip]="20d4c4301f25b72eabe4e9d663628708584ff2155ce4d2e441bd734115f8ad05"
+            [khalid_al_jaleel_mp3quran.zip]="308d1b996beaf9dbe8201d16e447f119d683e2f84ea34362f3b30dc8ea42ba49"
+            [yasser_al_dosari_tarteel.zip]="2b0b175811c15f6db99c0c5ec050f2fcca21505de43e3f82c96461e1d61ff77e"
+            [ahmed_al_ajmi_mp3quran.zip]="a56acb9501347505869c91da0611c2ec447de8a1be2060c1909753b5dfca09d0"
+            [idrees_abkar_mp3quran.zip]="c346bc6b1a5a2545581c53edea7893ff7bf64eb7ba0773ae44088e3118b89104"
           )
-          for url in "${urls[@]}"; do
-            name="${url##*/}"
-            echo "===== DOWNLOAD $name ====="
-            curl --fail --location --retry 3 "$url" -o "/tmp/qua/$name"
-            sha256sum "/tmp/qua/$name"
+          for name in "${!ASSETS[@]}"; do
+            curl --fail --location --retry 3 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/$name" -o "/tmp/qua-five/$name"
+            echo "${ASSETS[$name]}  /tmp/qua-five/$name" | sha256sum --check -
           done
-          python - <<'PY'
-          import zipfile, pathlib, json, gzip
-          root=pathlib.Path('/tmp/qua')
-          for archive in sorted(root.glob('*.zip')):
-              print('\\n===== ARCHIVE:', archive.name, '=====') 
-              with zipfile.ZipFile(archive) as z:
-                  catalog=json.loads(z.read('catalog.json'))
-                  print('CATALOG', {k:catalog.get(k) for k in ('slug','name_ar','coverage','audio_category','channel')})
-                  for filename in ('word_timestamps.json.gz','verse_timestamps.json.gz'):
-                      raw=gzip.decompress(z.read(filename))
-                      obj=json.loads(raw)
-                      print('DATA',filename,'bytes',len(raw),'type',type(obj).__name__)
-                      if isinstance(obj,dict):
-                          print('KEYS',list(obj)[:30])
-                          for k,v in list(obj.items())[:4]:
-                              print('SAMPLE',k,repr(v)[:1800])
-                      elif isinstance(obj,list):
-                          print('ROWS',len(obj),'FIRST',repr(obj[:3])[:2400],'LAST',repr(obj[-1])[:500])
+          python3 << 'PY'
+          from pathlib import Path
+          import gzip, json, zipfile
+          root=Path('/tmp/qua-five')
+          script='ba53671fdab77ba11ffda0010357d2ed3f23b07cf7a958be0ae3f9809f683395'
+          readers=[
+            ('islam_sobhi_way2quran.zip','islam_sobhi_way2quran','https://media.way2quran.com/islam-sobhi/hafs-an-asim/',True),
+            ('khalid_al_jaleel_mp3quran.zip','khalid_al_jaleel_mp3quran','https://cdn.mp3quran.net/audio/khalid-jalil/r1/',False),
+            ('yasser_al_dosari_tarteel.zip','yasser_al_dosari_tarteel','https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/',False),
+            ('ahmed_al_ajmi_mp3quran.zip','ahmed_al_ajmi_mp3quran','https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/',False),
+            ('idrees_abkar_mp3quran.zip','idrees_abkar_mp3quran','https://cdn.mp3quran.net/audio/idrees-abkar/r1/',False),
+          ]
+          for filename,slug,server,plain in readers:
+            with zipfile.ZipFile(root/filename) as z:
+              catalog=json.loads(z.read('catalog.json'))
+              assert catalog['slug']==slug and catalog['audio_category']=='by_surah'
+              assert catalog['coverage']=={'ayahs':6236,'surahs':114}
+              urls=catalog['audio']['chapter_urls']
+              assert len(urls)==114
+              for n in range(1,115):
+                number=str(n) if plain else f'{n:03d}'
+                assert urls[str(n)]==server+number+'.mp3',(slug,n,urls[str(n)])
+              def load(name):
+                match=[x for x in z.namelist() if Path(x).name==name]
+                assert len(match)==1
+                with z.open(match[0]) as f:return json.load(gzip.GzipFile(fileobj=f))
+              wd=load('word_timestamps.json.gz'); vd=load('verse_timestamps.json.gz')
+            wm,vm=wd['_meta'],vd['_meta']
+            for meta,tier in ((wm,'word'),(vm,'verse')):
+              assert meta['slug']==slug and meta['tier']==tier
+              assert meta['schema_version']==3 and meta['units']=='ms'
+              assert meta['audio_category']=='by_surah' and meta['riwayah']=='hafs'
+              assert meta['script_sha256']==script and meta['verse_count']==6236
+            wrefs=set(); wocc=0; wcount=0
+            for row in wd['rows']:
+              assert len(row)==6 and isinstance(row[0],str) and isinstance(row[3],bool)
+              assert isinstance(row[5],list) and row[2]>row[1]
+              wrefs.add(row[0]); wocc+=1
+              for word in row[5]:
+                assert len(word)==3 and word[0]>0 and word[2]>word[1]
+                wcount+=1
+            assert wocc==wm['occurrence_count'] and len(wrefs)==6236 and wcount>60000
+            vrefs=set(); canon=set(); vocc=0; vrows=[]
+            for row in vd['rows']:
+              assert len(row)==5 and isinstance(row[0],str) and isinstance(row[3],bool)
+              assert row[2]>row[1]
+              vrefs.add(row[0]); vocc+=1
+              if row[3]:
+                assert row[0] not in canon
+                canon.add(row[0]); vrows.append(row)
+            assert vocc==vm['occurrence_count'] and len(vrefs)==6236
+            assert len(canon)==6236 and len(vrows)==6236 and canon==wrefs
+            print(f'PASS {slug}: audio=114, verses=6236, occurrences={wocc}, word_segments={wcount}')
+          print('All five QUA datasets passed validation.')
           PY
