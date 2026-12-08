@@ -62,7 +62,7 @@
     if(!sel || !label) return;
     const opt = sel.options[sel.selectedIndex];
     label.textContent = (opt && opt.textContent)
-      ? opt.textContent.replace(/\\s*\\([^)]*\\)/g, "").trim()
+      ? opt.textContent.replace(/\s*\([^)]*\)/g, "").trim()
       : "اختر القارئ";
   }
 
@@ -155,7 +155,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "popup-item" + (key === current ? " glass-selected" : "");
-      btn.textContent = (r.name || key).replace(/\\s*\\([^)]*\\)/g, "").trim() +
+      btn.textContent = (r.name || key).replace(/\s*\([^)]*\)/g, "").trim() +
         (wordHighlightReaders.has(key) ? " (يدعم تظليل الكلمة)" : "");
 
       btn.onclick = function(){
