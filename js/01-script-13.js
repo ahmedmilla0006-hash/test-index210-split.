@@ -1751,8 +1751,9 @@ function updateReaderName(){
 
   const reader = RECITERS[selectedReader];
 
+  /* اسم العرض بعد الاختيار مختصر؛ تفاصيل الدعم تظهر في قائمة الاختيار فقط. */
   readerName.textContent =
-    reader ? reader.name : "اختر القارئ";
+    reader ? String(reader.name || "").replace(/\\s*\\([^)]*\\)/g, "").trim() : "اختر القارئ";
 
 
 }
