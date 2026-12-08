@@ -62,7 +62,7 @@
     if(!sel || !label) return;
     const opt = sel.options[sel.selectedIndex];
     label.textContent = (opt && opt.textContent)
-      ? opt.textContent.replace(/\s*\([^)]*\)/g, "").trim()
+      ? opt.textContent.replace(/\s*\(يدعم تظليل الكلمة\)/g, "").trim()
       : "اختر القارئ";
   }
 
