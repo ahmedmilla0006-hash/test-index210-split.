@@ -3926,6 +3926,116 @@ playButton.onclick = ()=>{
 };
 
 
+/* مزامنة أزرار إشعار Android مع جلسة الصوت، واستعادة المصدر عند فشل الاستئناف بعد توقف طويل. */
+(function installAyaNotificationMediaSession(){
+  if(!audio || typeof navigator === "undefined" || !navigator.mediaSession) return;
+  var mediaSession = navigator.mediaSession;
+  var recoveryBusy = false;
+
+  function syncMediaSessionState(){
+    try{
+      mediaSession.playbackState = audio.paused ? "paused" : "playing";
+    }catch(e){}
+    try{
+      if(typeof mediaSession.setPositionState === "function" &&
+         Number.isFinite(audio.duration) && audio.duration > 0){
+        mediaSession.setPositionState({
+          duration: audio.duration,
+          playbackRate: Number(audio.playbackRate) || 1,
+          position: Math.max(0, Math.min(Number(audio.currentTime) || 0, audio.duration))
+        });
+      }
+    }catch(e){}
+  }
+
+  function syncMediaSessionMetadata(){
+    try{
+      if(typeof window.MediaMetadata !== "function") return;
+      var reader = "";
+      try{ reader = readerName && readerName.textContent ? readerName.textContent.trim() : ""; }catch(e){}
+      mediaSession.metadata = new window.MediaMetadata({
+        title: "القرآن الكريم",
+        artist: reader || "آية",
+        album: "تطبيق آية"
+      });
+    }catch(e){}
+    syncMediaSessionState();
+  }
+
+  function recoverNotificationPlayback(){
+    if(recoveryBusy) return;
+    recoveryBusy = true;
+    var surah = Number(currentAudioSurah) || 0;
+    var resumeAt = Number(audio.currentTime) || 0;
+    try{
+      if(typeof userWantsPlay !== "undefined") userWantsPlay = true;
+      audio.__ayaNotificationResumeAt = resumeAt;
+    }catch(e){}
+
+    /* أعد تحميل مصدر القارئ الحالي مع الاحتفاظ بموضع التوقف. */
+    if(surah >= 1 && typeof updateAudioSource === "function"){
+      try{
+        updateAudioSource(true,{autoContinue:true,surahNumber:surah});
+      }catch(e){
+        recoveryBusy = false;
+        return;
+      }
+      setTimeout(function(){ recoveryBusy = false; }, 1800);
+      return;
+    }
+
+    recoveryBusy = false;
+  }
+
+  function resumeFromNotification(){
+    if(!audio) return;
+    try{ if(typeof userWantsPlay !== "undefined") userWantsPlay = true; }catch(e){}
+    try{ if(playButton) playButton.textContent = "Ⅱ"; }catch(e){}
+
+    var hasSource = false;
+    try{ hasSource = !!(audio.currentSrc || audio.getAttribute("src") || audio.src); }catch(e){}
+    if(!hasSource || audio.error){
+      recoverNotificationPlayback();
+      return;
+    }
+
+    var playPromise;
+    try{ playPromise = audio.play(); }catch(e){ recoverNotificationPlayback(); return; }
+    if(playPromise && typeof playPromise.then === "function"){
+      playPromise.then(function(){
+        try{ if(playButton) playButton.textContent = "Ⅱ"; }catch(e){}
+        syncMediaSessionState();
+      }).catch(function(){
+        /* قد تبقى جلسة الإشعار بعد أن يفقد عنصر الصوت مصدره؛ أعد المصدر من موضعه. */
+        recoverNotificationPlayback();
+      });
+    }
+  }
+
+  try{
+    mediaSession.setActionHandler("play", resumeFromNotification);
+    mediaSession.setActionHandler("pause", function(){
+      try{ if(typeof userWantsPlay !== "undefined") userWantsPlay = false; }catch(e){}
+      try{ audio.pause(); }catch(e){}
+      try{ if(playButton) playButton.textContent = "▶"; }catch(e){}
+      syncMediaSessionState();
+    });
+  }catch(e){}
+
+  ["play","playing","pause","ended","loadedmetadata","durationchange","timeupdate"].forEach(function(eventName){
+    audio.addEventListener(eventName,function(){
+      if(eventName === "loadedmetadata" || eventName === "durationchange"){
+        syncMediaSessionMetadata();
+      }else{
+        syncMediaSessionState();
+      }
+    });
+  });
+
+  syncMediaSessionMetadata();
+})();
+
+
 /* =========================
    التحكم بالصوت
 ========================= */
