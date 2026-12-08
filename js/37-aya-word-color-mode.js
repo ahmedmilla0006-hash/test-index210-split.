@@ -172,7 +172,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
      if(!Array.isArray(row)||row.length<2||!Array.isArray(row[1]))continue;
      const ref=String(row[0]||'');
      const surah=Number(ref.split(':')[0]);
-     if(!/^\\d+:\\d+$/.test(ref)||!surah)continue;
+     if(!/^\d+:\d+$/.test(ref)||!surah)continue;
      if(!grouped.has(surah))grouped.set(surah,[]);
      grouped.get(surah).push([ref,row[1]]);
     }
