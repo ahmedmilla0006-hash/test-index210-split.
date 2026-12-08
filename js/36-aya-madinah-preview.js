@@ -294,10 +294,8 @@
     const t=e.changedTouches&&e.changedTouches[0];
     if(!t)return;
     const dx=t.clientX-touchStart.x, dy=t.clientY-touchStart.y;
-    // السحب الأفقي يقلب صفحات المصحف، ولا يُعامل كاختيار آية.
-    if(Math.abs(dx)>=60 && Math.abs(dx)>Math.abs(dy)*1.2){
-      // ثبّت اتجاه التقليب عند أول تجاوز للحد؛ لا تسمح لتراجع الإصبع بعكس الأمر.
-      if(!touchSwipe){touchSwipe=true;touchSwipeDirection=dx<0?-1:1;}
+    // اتبع شرط السحب نفسه المستخدم في المصحف العادي؛ لا تثبّت الاتجاه أثناء الحركة.
+    if(Math.abs(dx)>=60){
       clearMadinahTouchTimers();touchLong=false;touchTafsir=false;
       return;
     }
@@ -311,8 +309,9 @@
     const t=e.changedTouches&&e.changedTouches[0], press=touchStart;
     clearMadinahTouchTimers();touchStart=null;
     const dx=t?t.clientX-press.x:0, dy=t?t.clientY-press.y:0;
-    if(touchSwipe || (Math.abs(dx)>=60 && Math.abs(dx)>Math.abs(dy)*1.2)){
-      const direction=touchSwipe?touchSwipeDirection:(dx<0?-1:1);
+    // نفس آلية المصحف العادي: حدّ أفقي 60px والاتجاه حسب موضع الإصبع عند الرفع.
+    if(Math.abs(dx)>=60){
+      const direction=dx<0?-1:1;
       if(direction && typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(direction);
       touchSwipe=false;touchSwipeDirection=0;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
       return;
