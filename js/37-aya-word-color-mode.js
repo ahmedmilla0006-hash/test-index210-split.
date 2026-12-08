@@ -665,22 +665,6 @@ const madinahSvg=madinahLayer.querySelector('svg');
    button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
    button.classList.toggle('active',wordHighlightEnabled);
   }
-  // إسناد QUA ظاهر بجوار خيار تمييز الكلمات عند اختيار قارئ العفاسي التجريبي.
-  let attribution=document.getElementById('quaTimingAttribution');
-  if(!attribution&&button){
-   attribution=document.createElement('div');
-   attribution.id='quaTimingAttribution';
-   attribution.style.cssText='font-size:11px;line-height:1.6;text-align:center;margin:5px 0 10px;color:var(--text-secondary,#888)';
-   attribution.innerHTML="توقيتات الآيات والكلمات من <a href=\"https://qud.dev\" target=\"_blank\" rel=\"noopener noreferrer\">QUD Technologies - Qur'anic Universal Audio</a> · <a href=\"https://github.com/QUD-Technologies/quranic-universal-audio/blob/main/LICENSE\" target=\"_blank\" rel=\"noopener noreferrer\">الترخيص</a>";
-   button.insertAdjacentElement('afterend',attribution);
-  }
-  if(attribution){
-   const showAttribution=selectedReader===QUA_WORD_TIMING_READER;
-   attribution.hidden=!showAttribution;
-   attribution.style.display=showAttribution?'block':'none';
-  }
- }
- // تلوين الكلمات متاح في المصحف العادي ومصحف المدينة.
  const mushafModeObserver=new MutationObserver(()=>{
   refreshWordToggleButton();
   if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
