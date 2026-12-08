@@ -1,0 +1,64 @@
+name: Inspect QUA five reader archives
+
+on:
+  push:
+    branches:
+      - qua-five-readers-word-timing
+    paths:
+      - .github/workflows/inspect-qua-five-assets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download and inspect QUA release archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qua
+          urls=(
+            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/islam_sobhi_way2quran.zip"
+            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/khalid_al_jaleel_mp3quran.zip"
+            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/yasser_al_dosari_tarteel.zip"
+            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/ahmed_al_ajmi_mp3quran.zip"
+            "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/idrees_abkar_mp3quran.zip"
+          )
+          for url in "${urls[@]}"; do
+            name="${url##*/}"
+            echo "===== DOWNLOAD $name ====="
+            curl --fail --location --retry 3 "$url" -o "/tmp/qua/$name"
+            sha256sum "/tmp/qua/$name"
+          done
+          python - <<'PY'
+          import zipfile, pathlib, json
+          root=pathlib.Path('/tmp/qua')
+          for archive in sorted(root.glob('*.zip')):
+              print('\\n===== ARCHIVE:', archive.name, '=====') 
+              with zipfile.ZipFile(archive) as z:
+                  infos=z.infolist()
+                  print('entries:',len(infos),'uncompressed_bytes:',sum(i.file_size for i in infos))
+                  for info in infos[:100]:
+                      print('FILE',info.filename,'SIZE',info.file_size)
+                  for info in infos:
+                      if info.is_dir() or not info.filename.lower().endswith(('.json','.jsonl','.json.br','.br')):
+                          continue
+                      raw=z.read(info)
+                      print('SAMPLE',info.filename,'bytes',len(raw),'prefix_hex',raw[:24].hex())
+                      if info.filename.lower().endswith('.json'):
+                          try:
+                              obj=json.loads(raw)
+                              print('JSON_TYPE',type(obj).__name__)
+                              if isinstance(obj,dict):
+                                  print('JSON_KEYS',list(obj)[:40])
+                                  for k,v in list(obj.items())[:3]:
+                                      print('JSON_SAMPLE',k,repr(v)[:1200])
+                              elif isinstance(obj,list):
+                                  print('JSON_SAMPLE',repr(obj[:3])[:1800])
+                          except Exception as e:
+                              print('JSON_PARSE_ERROR',repr(e))
+                      break
+          PY
