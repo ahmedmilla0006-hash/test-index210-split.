@@ -3249,7 +3249,10 @@ function updateAudioSource(keepPosition = false, options = {}){
 readerSelect.value = selectedReader;
 updateReaderName();
 
+let ayaReaderSwitchToken = 0;
+
 readerSelect.onchange = async ()=>{
+  const thisReaderSwitchToken = ++ayaReaderSwitchToken;
 
   /* احفظ موضع الصوت قبل أي انتظار، حتى نحدد الآية نفسها حتى لو كان التمييز مغلقاً */
   const wasPlaying = audio && !audio.paused;
@@ -3317,6 +3320,14 @@ readerSelect.onchange = async ()=>{
   }
 
   selectedReader = readerSelect.value;
+  if(thisReaderSwitchToken !== ayaReaderSwitchToken) return;
+
+  /* لا نسمح بتحديث التظليل بتوقيت القارئ السابق أثناء تجهيز صوت القارئ الجديد. */
+  currentTiming = [];
+  timingSurahLoaded = 0;
+  timingLoading = true;
+  try{ if(typeof clearAyahHighlight === 'function') clearAyahHighlight(); }catch(e){}
+
   if(typeof window.__ayaWordColorReaderChanged==='function') window.__ayaWordColorReaderChanged();
 
   localStorage.setItem(
@@ -3338,6 +3349,8 @@ readerSelect.onchange = async ()=>{
       return;
     }
   }
+  if(thisReaderSwitchToken !== ayaReaderSwitchToken || selectedReader !== readerSelect.value) return;
+
   /* لا تمرر قارئ Quran.com عبر مسار MP3Quran الاحتياطي؛ استخدم الرابط الذي أعاده API مباشرةً. */
   const url = preparedQuranComRecitation && preparedQuranComRecitation.url
     ? preparedQuranComRecitation.url
@@ -3419,6 +3432,7 @@ readerSelect.onchange = async ()=>{
   /* التوقيت في الخلفية ثم القفز للآية دون تأخير البدء */
   const waitTimingAndSeek = async ()=>{
     await loadTimingForCurrentSurah();
+    if(thisReaderSwitchToken !== ayaReaderSwitchToken || selectedReader !== readerSelect.value) return;
     if(audio.readyState >= 1){
       applyAyahSeek();
       return;
@@ -3426,6 +3440,7 @@ readerSelect.onchange = async ()=>{
     const onReady = function(){
       audio.removeEventListener("loadedmetadata", onReady);
       audio.removeEventListener("canplay", onReady);
+      if(thisReaderSwitchToken !== ayaReaderSwitchToken || selectedReader !== readerSelect.value) return;
       applyAyahSeek();
     };
     audio.addEventListener("loadedmetadata", onReady);
