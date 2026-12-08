@@ -1557,6 +1557,12 @@ const RECITERS = {
     complete: true,
     listenOnly: true
   },
+  afasyCaliforniaTrial: {
+    name: "الشيخ مشاري العفاسي (كاليفورنيا – تجريبي)",
+    server: "https://download.quranicaudio.com/quran/mishaari_california/",
+    complete: true,
+    listenOnly: true
+  },
   imamFeysal: {
     name: "القارئ إمام فيصل محمد",
     server: "https://archive.org/download/Faycell_uP_bY_mUSLEm/",
