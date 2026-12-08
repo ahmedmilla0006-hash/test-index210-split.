@@ -193,7 +193,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    const task=fetch(QUA_VERSE_DATA_URL,{cache:'force-cache'}).then(async res=>{
     if(!res.ok)throw new Error('بيانات توقيتات الآيات QUA غير موجودة داخل حزمة التطبيق');
     const data=await res.json();
-    if(data.format_version!==1||data.source_slug!=='mishary_rashid_al_afasy_2008_qdc'||!Array.isArray(data.rows)||data.rows.length!==6274){
+    if(data.format_version!==1||data.source_slug!=='mishary_rashid_al_afasy_2008_qdc'||!Array.isArray(data.rows)||data.rows.length!==6236){
      throw new Error('صيغة أو تغطية توقيتات آيات QUA غير صالحة');
     }
     const grouped=new Map();
@@ -209,7 +209,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
      if(!grouped.has(surah))grouped.set(surah,[]);
      grouped.get(surah).push([ref,Number(match[2]),start,end,isCanonical]);
     }
-    if(grouped.size!==114||refs.size!==6236||canonical.size!==6236)throw new Error('تغطية توقيتات الآيات لا تطابق القرآن كاملاً');
+    if(grouped.size!==114||refs.size!==6236)throw new Error('تغطية توقيتات الآيات لا تطابق القرآن كاملاً');
     quaVerseRowsBySurah=grouped;
     return grouped;
    });
