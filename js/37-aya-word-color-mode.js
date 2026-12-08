@@ -10,12 +10,14 @@
  // هؤلاء القراء يعودون بالكامل إلى مصادر الصوت وتوقيت الآيات والتلوين الأصلية في التطبيق.
  const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
  function isQuranComReader(readerKey){return Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey)&&!WORD_COLOR_EXCLUDED_READERS.has(readerKey);}
- function isWordColorReader(readerKey){return isQuranComReader(readerKey);}
+ function isWordColorReader(readerKey){return isQuranComReader(readerKey)||readerKey==='afasyCaliforniaTrial';}
  function recitationCacheKey(readerKey,surah){return String(readerKey)+':'+String(Number(surah));}
  const AUTO_ENABLE_WORD_COLOR=true;
  let wordHighlightEnabled=localStorage.getItem('ayaWordHighlightEnabled')!=='0';
  const ELEMENTS_BASE='https://cdn.quran.ws/svg/elements/v1.1.1/';
  const recitationCache=new Map(), pageCache=new Map();
+ const QUA_AFASY_ZIP='https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_2008_qdc.zip';
+ let quaAfasyRowsPromise=null;
  let enabled=false, timingHooksInstalled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
  let pageToken=0, prepareToken=0, originalGetAudioUrl=null, originalUpdateAudioSource=null;
  let originalFetchTiming=null, originalLoadTiming=null, originalSyncHighlight=null;
@@ -138,8 +140,63 @@ const madinahSvg=madinahLayer.querySelector('svg');
   },delay));
  }
  function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
+ async function loadQuaAfasyWordRows(){
+  if(quaAfasyRowsPromise)return quaAfasyRowsPromise;
+  quaAfasyRowsPromise=(async()=>{
+   if(typeof DecompressionStream!=='function')throw new Error('المتصفح لا يدعم فك ضغط توقيتات QUA');
+   const response=await fetch(QUA_AFASY_ZIP,{mode:'cors',cache:'force-cache'});
+   if(!response.ok)throw new Error('تعذر تحميل حزمة توقيتات QUA الرسمية');
+   const bytes=await response.arrayBuffer(),view=new DataView(bytes);
+   let eocd=-1;
+   for(let p=bytes.byteLength-22;p>=Math.max(0,bytes.byteLength-65558);p--){if(view.getUint32(p,true)===0x06054b50){eocd=p;break;}}
+   if(eocd<0)throw new Error('ملف QUA المضغوط غير صالح');
+   const count=view.getUint16(eocd+10,true),centralOffset=view.getUint32(eocd+16,true);
+   let cursor=centralOffset,entry=null;
+   for(let i=0;i<count;i++){
+    if(view.getUint32(cursor,true)!==0x02014b50)throw new Error('فهرس ZIP غير صالح');
+    const method=view.getUint16(cursor+10,true),compressedSize=view.getUint32(cursor+20,true),nameLen=view.getUint16(cursor+28,true),extraLen=view.getUint16(cursor+30,true),commentLen=view.getUint16(cursor+32,true),localOffset=view.getUint32(cursor+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(bytes,cursor+46,nameLen));
+    if(name==='word_timestamps.json.gz'){entry={method,compressedSize,localOffset};break;}
+    cursor+=46+nameLen+extraLen+commentLen;
+   }
+   if(!entry)throw new Error('لم نعثر على توقيتات الكلمات داخل حزمة QUA');
+   const local=entry.localOffset;
+   if(view.getUint32(local,true)!==0x04034b50)throw new Error('بيانات ZIP المحلية غير صالحة');
+   const dataStart=local+30+view.getUint16(local+26,true)+view.getUint16(local+28,true);
+   const compressed=bytes.slice(dataStart,dataStart+entry.compressedSize);
+   let gzipBytes;
+   if(entry.method===0)gzipBytes=compressed;
+   else if(entry.method===8)gzipBytes=await new Response(new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+   else throw new Error('طريقة ضغط ZIP غير مدعومة');
+   const jsonBytes=await new Response(new Blob([gzipBytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+   const data=JSON.parse(new TextDecoder().decode(jsonBytes));
+   if(data?._meta?.slug!=='mishary_rashid_al_afasy_2008_qdc'||!Array.isArray(data.rows))throw new Error('حزمة توقيتات QUA لا تطابق تسجيل العفاسي كاليفورنيا');
+   return data.rows;
+  })().catch(err=>{quaAfasyRowsPromise=null;throw err;});
+  return quaAfasyRowsPromise;
+ }
+ async function getCaliforniaTrialRecitation(surah){
+  const s=Number(surah);if(!s||s<1||s>114)return null;
+  const key=recitationCacheKey('afasyCaliforniaTrial',s);
+  if(recitationCache.has(key))return recitationCache.get(key);
+  const task=loadQuaAfasyWordRows().then(rows=>{
+   const timestamps=[];
+   for(const row of rows){
+    if(!row||!String(row[0]).startsWith(String(s)+':'))continue;
+    const segments=(Array.isArray(row[5])?row[5]:[]).filter(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1]));
+    if(segments.length)timestamps.push({verse_key:String(row[0]),segments});
+   }
+   if(!timestamps.length)throw new Error('لا توجد توقيتات كلمات لهذه السورة في QUA');
+   const url='https://download.quranicaudio.com/quran/mishaari_california/'+String(s).padStart(3,'0')+'.mp3';
+   try{const urls=window.__ayaQuranComAudioUrls||(window.__ayaQuranComAudioUrls=Object.create(null));urls[key]=url;}catch(e){}
+   return {url,timestamps,readerKey:'afasyCaliforniaTrial',source:'QUA'};
+  }).catch(err=>{recitationCache.delete(key);throw err;});
+  recitationCache.set(key,task);return task;
+ }
  async function getRecitation(surah,readerKey=selectedReader){
-  const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
+  const s=Number(surah);if(!s)return null;
+  if(readerKey==='afasyCaliforniaTrial')return getCaliforniaTrialRecitation(s);
+  if(!isQuranComReader(readerKey))return null;
   const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
   if(recitationCache.has(key))return recitationCache.get(key);
   const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
@@ -206,7 +263,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    try{
     const cached=await getPageData(p);
     const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
-    if(!isQuranComReader(readerKey))return;
+    if(!isWordColorReader(readerKey))return;
     const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
     await Promise.all(surahs.map(s=>getRecitation(s,readerKey)));
    }catch(err){console.warn('[Aya word data preload]',p,readerKey,err);}
@@ -225,13 +282,13 @@ const madinahSvg=madinahLayer.querySelector('svg');
    // ابدأ جلب تلاوة السورة الحالية بالتوازي مع ملفات الصفحة، بدلاً من انتظار
    // تحميل فهرس الكلمات أولاً؛ هذا يقلل تأخر أول ظهور للكلمات في السورة.
    const primarySurah=Number(getSurahNumberForPage(n)||0);
-   const primaryRecitationPromise=isQuranComReader(readerKey)&&primarySurah
+   const primaryRecitationPromise=isWordColorReader(readerKey)&&primarySurah
     ?getRecitation(primarySurah,readerKey):Promise.resolve(null);
    const [cached,primaryRecitation]=await Promise.all([getPageData(n),primaryRecitationPromise]);
    if(token!==pageToken||!enabled)return;
    const keys=(cached.index.words||[]).map(w=>w.word_key).filter(Boolean);
    const surahs=[...new Set(keys.map(k=>Number(k.split(':')[0])).filter(Boolean))];
-   const recitations=isQuranComReader(readerKey)?await Promise.all(surahs.map(async s=>[
+   const recitations=isWordColorReader(readerKey)?await Promise.all(surahs.map(async s=>[
     s,
     s===primarySurah&&primaryRecitation?primaryRecitation:await getRecitation(s,readerKey)
    ])):[];
