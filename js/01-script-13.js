@@ -1554,7 +1554,7 @@ const RECITERS = {
     listenOnly: true
   },
   afasyCaliforniaTrial: {
-    name: "الشيخ مشاري العفاسي (كاليفورنيا – تجريبي) (يدعم تظليل الكلمة)",
+    name: "الشيخ مشاري العفاسي (كاليفورنيا)",
     server: "https://download.quranicaudio.com/quran/mishaari_california/",
     complete: true,
     noTiming: true
