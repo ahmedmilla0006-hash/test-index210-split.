@@ -408,19 +408,19 @@ jobs:
           audio_map_path.write_text(
               "window.__ayaQUAAudioChapterUrls = " +
               json.dumps(audio_url_map, ensure_ascii=False, separators=(",", ":")) +
-              ";\\n",
+              ";",
               encoding="utf-8"
           )
 
           index_path = Path("android-app/www/index.html")
           html = index_path.read_text(encoding="utf-8")
-          script_tag = '<script src="qua-audio-urls.js"></script>\\n'
+          script_tag = '<script src="qua-audio-urls.js"></script>'
           marker = '<script src="js/01-script-13.js'
           if script_tag not in html:
               position = html.find(marker)
               if position < 0:
                   raise SystemExit("Could not find the main app script insertion point.")
-              html = html[:position] + script_tag + html[position:]
+              html = html[:position] + script_tag + chr(10) + html[position:]
               index_path.write_text(html, encoding="utf-8")
 
           print(f"Generated exact QUA audio URL map: {audio_map_path.stat().st_size} bytes.")
