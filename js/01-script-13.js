@@ -1561,7 +1561,7 @@ const RECITERS = {
     name: "الشيخ مشاري العفاسي (كاليفورنيا – تجريبي)",
     server: "https://download.quranicaudio.com/quran/mishaari_california/",
     complete: true,
-    listenOnly: true
+    noTiming: true
   },
   imamFeysal: {
     name: "القارئ إمام فيصل محمد",
