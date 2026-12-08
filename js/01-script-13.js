@@ -1357,7 +1357,8 @@ const RECITERS = {
     name: "إدريس أبكر",
     server: "https://cdn.mp3quran.net/audio/idrees-abkar/r1/",
     complete: true,
-    noTiming: true
+    noTiming: true,
+    quaWordTiming: true
   },
   fares: {
     name: "الشيخ فارس عباد",
@@ -1375,13 +1376,15 @@ const RECITERS = {
     name: "الشيخ ياسر الدوسري",
     server: "https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/",
     complete: true,
-    noTiming: true
+    noTiming: true,
+    quaWordTiming: true
   },
   khalidJalil: {
     name: "الشيخ خالد الجليل",
     server: "https://cdn.mp3quran.net/audio/khalid-jalil/r1/",
     complete: true,
-    noTiming: true
+    noTiming: true,
+    quaWordTiming: true
   },
   abdulbasitMujawwad: {
     name: "الشيخ عبد الباسط عبد الصمد مجود",
@@ -1411,7 +1414,8 @@ const RECITERS = {
     name: "الشيخ أحمد العجمي",
     server: "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/",
     complete: true,
-    noTiming: true
+    noTiming: true,
+    quaWordTiming: true
   },
   ayyub: {
     name: "الشيخ محمد أيوب",
@@ -1528,7 +1532,7 @@ const RECITERS = {
     server: "https://media.way2quran.com/islam-sobhi/hafs-an-asim/",
     complete: true,
     noTiming: true,
-    audioFileDigits: 0
+    quaWordTiming: true
   },
   luhaidan: {
     name: "الشيخ محمد اللحيدان",
@@ -1637,6 +1641,15 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
     const quranComUrl = quranComUrls && quranComUrls[String(readerKey)+":"+String(surahNumber)];
     if(quranComUrl) return quranComUrl;
   }catch(e){}
+
+  /* قراء QUA: لا نسمح بالتشغيل من مصدر آخر غير رابط الفصل المرفق مع التوقيت نفسه. */
+  if(reader.quaWordTiming){
+    try{
+      const quaUrls=window.__ayaQUAAudioChapterUrls;
+      const exactUrl=quaUrls&&quaUrls[String(readerKey)]&&quaUrls[String(readerKey)][String(surahNumber)];
+      return typeof exactUrl==="string"&&exactUrl ? exactUrl : "";
+    }catch(e){return "";}
+  }
 
   const fileNumber =
     reader.audioFileDigits === 0
