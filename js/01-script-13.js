@@ -1753,7 +1753,7 @@ function updateReaderName(){
 
   /* اسم العرض بعد الاختيار مختصر؛ تفاصيل الدعم تظهر في قائمة الاختيار فقط. */
   readerName.textContent =
-    reader ? String(reader.name || "").replace(/\\s*\\([^)]*\\)/g, "").trim() : "اختر القارئ";
+    reader ? String(reader.name || "").replace(/\s*\([^)]*\)/g, "").trim() : "اختر القارئ";
 
 
 }
