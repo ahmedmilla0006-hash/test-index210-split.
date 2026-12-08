@@ -3211,15 +3211,10 @@ function updateAudioSource(keepPosition = false, options = {}){
 
     try{
       let list = [];
-      try{ list = await fetchTimingForSurah(surahNum); }catch(e){}
-      if(pageToken !== audioPageToken || currentPage !== targetPage) return;
 
-      if(list && list.length && typeof seekMsForPageStart === "function"){
-        const ms = seekMsForPageStart(list, targetPage, surahNum);
-        if(ms != null && Number.isFinite(ms)) seekMs = ms;
-      }
-
-      if(seekMs == null){
+      /* الشاطري: قد تحتوي الصفحة على أواخر السورة السابقة قبل بداية سورة جديدة.
+         لذلك نحدد أعلى آية من جميع سور الصفحة أولاً، لا من السورة التي يبدأ اسمها في الصفحة. */
+      if(selectedReader === "shatri"){
         const items = await loadPageHitTiming(targetPage);
         if(pageToken !== audioPageToken || currentPage !== targetPage) return;
         const top = getTopmostAyahItem(items);
@@ -3232,7 +3227,34 @@ function updateAudioSource(keepPosition = false, options = {}){
               ? getAudioIntroOffsetMs(selectedReader, surahNum)
               : 0;
             seekMs = introMs > 0 ? introMs : 0;
-          }else if(Number.isFinite(st)) seekMs = st;
+          }else if(Number.isFinite(st)){
+            seekMs = st;
+          }
+        }
+      }else{
+        try{ list = await fetchTimingForSurah(surahNum); }catch(e){}
+        if(pageToken !== audioPageToken || currentPage !== targetPage) return;
+
+        if(list && list.length && typeof seekMsForPageStart === "function"){
+          const ms = seekMsForPageStart(list, targetPage, surahNum);
+          if(ms != null && Number.isFinite(ms)) seekMs = ms;
+        }
+
+        if(seekMs == null){
+          const items = await loadPageHitTiming(targetPage);
+          if(pageToken !== audioPageToken || currentPage !== targetPage) return;
+          const top = getTopmostAyahItem(items);
+          if(top){
+            if(top._surah) surahNum = Number(top._surah);
+            const st = Number(top.start_time);
+            if(Number(top.ayah) === 1 && typeof surahs !== "undefined" && surahs[surahNum - 1] &&
+               Number(surahs[surahNum - 1][1]) === targetPage){
+              const introMs = typeof getAudioIntroOffsetMs === "function"
+                ? getAudioIntroOffsetMs(selectedReader, surahNum)
+                : 0;
+              seekMs = introMs > 0 ? introMs : 0;
+            }else if(Number.isFinite(st)) seekMs = st;
+          }
         }
       }
     }catch(e){}
