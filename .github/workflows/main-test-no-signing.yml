@@ -38,6 +38,79 @@ jobs:
             --exclude='android-app' \
             ./ android-app/www/
 
+      - name: Package official QUA word timings for the California trial reader
+        env:
+          QUA_ZIP_URL: https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_2008_qdc.zip
+          QUA_SHA256: 79e23fa04ce964bb9ac50678e6b4f26f2de562b95c47b961ce3615593bfb36ac
+        run: |
+          set -euo pipefail
+          QUA_ZIP="/tmp/mishary_rashid_al_afasy_2008_qdc.zip"
+          curl --fail --location --retry 3 --retry-delay 2 "$QUA_ZIP_URL" --output "$QUA_ZIP"
+          echo "$QUA_SHA256  $QUA_ZIP" | sha256sum --check -
+
+          python3 << 'PY'
+          from pathlib import Path
+          import gzip
+          import json
+          import zipfile
+
+          archive = Path("/tmp/mishary_rashid_al_afasy_2008_qdc.zip")
+          with zipfile.ZipFile(archive) as bundle:
+              matches = [
+                  name for name in bundle.namelist()
+                  if Path(name).name == "word_timestamps.json.gz"
+              ]
+              if len(matches) != 1:
+                  raise SystemExit(
+                      f"Expected one official word_timestamps.json.gz, found {len(matches)}"
+                  )
+              with bundle.open(matches[0]) as compressed:
+                  with gzip.GzipFile(fileobj=compressed) as source:
+                      data = json.load(source)
+
+          meta = data.get("_meta", {})
+          if (
+              meta.get("slug") != "mishary_rashid_al_afasy_2008_qdc"
+              or meta.get("tier") != "word"
+              or meta.get("units") != "ms"
+              or meta.get("audio_category") != "by_surah"
+          ):
+              raise SystemExit("The official QUA archive metadata did not match the expected recording.")
+
+          rows = []
+          word_count = 0
+          for row in data.get("rows", []):
+              if isinstance(row, list) and len(row) >= 6 and isinstance(row[5], list):
+                  rows.append([row[0], row[5]])
+                  word_count += len(row[5])
+
+          if len(rows) != 6274 or word_count != 80766:
+              raise SystemExit(
+                  f"Unexpected QUA coverage: rows={len(rows)}, word segments={word_count}"
+              )
+
+          output = Path("android-app/www/data/qua/afasy-california/word_timestamps.json")
+          output.parent.mkdir(parents=True, exist_ok=True)
+          output.write_text(
+              json.dumps(
+                  {
+                      "format_version": 1,
+                      "source_slug": meta["slug"],
+                      "rows": rows
+                  },
+                  ensure_ascii=False,
+                  separators=(",", ":")
+              ),
+              encoding="utf-8"
+          )
+          print(
+              f"Packaged app-internal QUA timing data: {len(rows)} verses, "
+              f"{word_count} word segments, {output.stat().st_size} bytes."
+          )
+          PY
+
+          rm -f "$QUA_ZIP"
+
       - name: Initialize Capacitor
         working-directory: android-app
         run: npx cap init "آية" "com.aya.alquran" --web-dir www
