@@ -224,31 +224,35 @@ jobs:
           readers = [
               {
                   "zip": "islam_sobhi_way2quran.zip",
+                  "reader_key": "islamSobhi",
                   "slug": "islam_sobhi_way2quran",
                   "directory": "islam-sobhi",
                   "server": "https://media.way2quran.com/islam-sobhi/hafs-an-asim/",
-                  "plain_numbers": True,
               },
               {
                   "zip": "khalid_al_jaleel_mp3quran.zip",
+                  "reader_key": "khalidJalil",
                   "slug": "khalid_al_jaleel_mp3quran",
                   "directory": "khalid-jalil",
                   "server": "https://cdn.mp3quran.net/audio/khalid-jalil/r1/",
               },
               {
                   "zip": "yasser_al_dosari_tarteel.zip",
+                  "reader_key": "yasser",
                   "slug": "yasser_al_dosari_tarteel",
                   "directory": "yasser-dosari",
                   "server": "https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/",
               },
               {
                   "zip": "ahmed_al_ajmi_mp3quran.zip",
+                  "reader_key": "ajmy",
                   "slug": "ahmed_al_ajmi_mp3quran",
                   "directory": "ahmed-ajmi",
                   "server": "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/",
               },
               {
                   "zip": "idrees_abkar_mp3quran.zip",
+                  "reader_key": "idrees",
                   "slug": "idrees_abkar_mp3quran",
                   "directory": "idrees-abkar",
                   "server": "https://cdn.mp3quran.net/audio/idrees-abkar/r1/",
@@ -263,6 +267,7 @@ jobs:
                   with gzip.GzipFile(fileobj=compressed) as source:
                       return json.load(source)
 
+          audio_url_map = {}
           for reader in readers:
               archive = root / reader["zip"]
               with zipfile.ZipFile(archive) as bundle:
@@ -278,14 +283,14 @@ jobs:
                   chapter_urls = catalog.get("audio", {}).get("chapter_urls", {})
                   if len(chapter_urls) != 114:
                       raise SystemExit(f"Audio manifest is incomplete for {reader['slug']}")
+                  normalized_urls = {str(k): str(v) for k, v in chapter_urls.items()}
                   for chapter in range(1, 115):
-                      number = str(chapter) if reader.get("plain_numbers") else f"{chapter:03d}"
-                      expected_url = reader["server"] + number + ".mp3"
-                      if chapter_urls.get(str(chapter)) != expected_url:
+                      url = normalized_urls.get(str(chapter), "")
+                      if not url.startswith(reader["server"]) or not url.endswith(".mp3"):
                           raise SystemExit(
-                              f"Audio URL mismatch for {reader['slug']} chapter {chapter}: "
-                              f"{chapter_urls.get(str(chapter))}"
+                              f"Audio URL mismatch for {reader['slug']} chapter {chapter}: {url}"
                           )
+                  audio_url_map[reader["reader_key"]] = normalized_urls
 
                   word_data = read_gzip_json(bundle, "word_timestamps.json.gz")
                   verse_data = read_gzip_json(bundle, "verse_timestamps.json.gz")
@@ -398,6 +403,27 @@ jobs:
                   f"VERIFIED {reader['slug']}: 114 audio files, 6236 verses, "
                   f"{word_occurrences} word-timing occurrences, {word_segments} word segments."
               )
+
+          audio_map_path = Path("android-app/www/qua-audio-urls.js")
+          audio_map_path.write_text(
+              "window.__ayaQUAAudioChapterUrls = " +
+              json.dumps(audio_url_map, ensure_ascii=False, separators=(",", ":")) +
+              ";\\n",
+              encoding="utf-8"
+          )
+
+          index_path = Path("android-app/www/index.html")
+          html = index_path.read_text(encoding="utf-8")
+          script_tag = '<script src="qua-audio-urls.js"></script>\\n'
+          marker = '<script src="js/01-script-13.js'
+          if script_tag not in html:
+              position = html.find(marker)
+              if position < 0:
+                  raise SystemExit("Could not find the main app script insertion point.")
+              html = html[:position] + script_tag + html[position:]
+              index_path.write_text(html, encoding="utf-8")
+
+          print(f"Generated exact QUA audio URL map: {audio_map_path.stat().st_size} bytes.")
           PY
 
           rm -rf /tmp/qua-five
