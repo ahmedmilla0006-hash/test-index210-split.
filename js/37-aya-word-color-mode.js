@@ -721,7 +721,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
 
   // انتظر انتهاء معالج المشغل الأساسي كي يحدّث currentAudioSurah أولاً.
   requestAnimationFrame(()=>{
-   if(isQuranComReader(selectedReader)&&!timingHooksInstalled){
+   if((isQuranComReader(selectedReader)||selectedReader===QUA_WORD_TIMING_READER)&&!timingHooksInstalled){
     if(enabled)disable(false);
     enable();
     return;
