@@ -120,6 +120,20 @@ jobs:
           print('FIRST UNMATCHED:',json.dumps(missing,ensure_ascii=False))
           if matched/max(1,total)<0.98: raise SystemExit('Word index mapping below 98%; do not enable highlighting.')
           PY
+      - name: Check trial script syntax and timing ZIP CORS
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check js/37-aya-word-color-mode.js
+          python3 - <<'PY'
+          import urllib.request
+          url='https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_2008_qdc.zip'
+          req=urllib.request.Request(url,headers={'Origin':'https://ahmedmilla0006-hash.github.io','Range':'bytes=0-0','User-Agent':'Aya-Quran-validation/1.0'})
+          with urllib.request.urlopen(req,timeout=30) as response:
+              print('HTTP:',response.status)
+              print('ACCESS-CONTROL-ALLOW-ORIGIN:',response.headers.get('Access-Control-Allow-Origin','MISSING'))
+              print('FINAL URL HOST:',response.geturl().split('/')[2])
+          PY
       - name: Upload compact diagnostic report
         uses: actions/upload-artifact@v4
         with:
