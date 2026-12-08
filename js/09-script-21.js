@@ -128,7 +128,8 @@
     // القراء الداعمون لتظليل الكلمة أولاً، ثم بقية القراء؛ والأبجدية حسب الاسم.
     const wordHighlightReaders = new Set([
       "ajmy", "idrees", "islamSobhi", "khalidJalil",
-      "afasyCaliforniaTrial", "yasser"
+      "afasyCaliforniaTrial", "yasser",
+      "shatri", "husary", "shuraim", "minshawi", "afasy"
     ]);
     const allReaderKeys = Object.keys(RECITERS || {});
     const sortReadersAlphabetically = (a, b) =>
