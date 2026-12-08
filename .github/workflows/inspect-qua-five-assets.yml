@@ -34,31 +34,21 @@ jobs:
             sha256sum "/tmp/qua/$name"
           done
           python - <<'PY'
-          import zipfile, pathlib, json
+          import zipfile, pathlib, json, gzip
           root=pathlib.Path('/tmp/qua')
           for archive in sorted(root.glob('*.zip')):
               print('\\n===== ARCHIVE:', archive.name, '=====') 
               with zipfile.ZipFile(archive) as z:
-                  infos=z.infolist()
-                  print('entries:',len(infos),'uncompressed_bytes:',sum(i.file_size for i in infos))
-                  for info in infos[:100]:
-                      print('FILE',info.filename,'SIZE',info.file_size)
-                  for info in infos:
-                      if info.is_dir() or not info.filename.lower().endswith(('.json','.jsonl','.json.br','.br')):
-                          continue
-                      raw=z.read(info)
-                      print('SAMPLE',info.filename,'bytes',len(raw),'prefix_hex',raw[:24].hex())
-                      if info.filename.lower().endswith('.json'):
-                          try:
-                              obj=json.loads(raw)
-                              print('JSON_TYPE',type(obj).__name__)
-                              if isinstance(obj,dict):
-                                  print('JSON_KEYS',list(obj)[:40])
-                                  for k,v in list(obj.items())[:3]:
-                                      print('JSON_SAMPLE',k,repr(v)[:1200])
-                              elif isinstance(obj,list):
-                                  print('JSON_SAMPLE',repr(obj[:3])[:1800])
-                          except Exception as e:
-                              print('JSON_PARSE_ERROR',repr(e))
-                      break
+                  catalog=json.loads(z.read('catalog.json'))
+                  print('CATALOG', {k:catalog.get(k) for k in ('slug','name_ar','coverage','audio_category','channel')})
+                  for filename in ('word_timestamps.json.gz','verse_timestamps.json.gz'):
+                      raw=gzip.decompress(z.read(filename))
+                      obj=json.loads(raw)
+                      print('DATA',filename,'bytes',len(raw),'type',type(obj).__name__)
+                      if isinstance(obj,dict):
+                          print('KEYS',list(obj)[:30])
+                          for k,v in list(obj.items())[:4]:
+                              print('SAMPLE',k,repr(v)[:1800])
+                      elif isinstance(obj,list):
+                          print('ROWS',len(obj),'FIRST',repr(obj[:3])[:2400],'LAST',repr(obj[-1])[:500])
           PY
