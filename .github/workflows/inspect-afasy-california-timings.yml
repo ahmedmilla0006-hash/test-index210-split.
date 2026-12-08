@@ -33,33 +33,48 @@ jobs:
           mkdir -p /tmp/qua-unzip
           unzip -q /tmp/qua.zip -d /tmp/qua-unzip
           python3 - <<'PY'
-          import json, os, glob, gzip
-          files = glob.glob('/tmp/qua-unzip/**/*.json', recursive=True) + glob.glob('/tmp/qua-unzip/**/*.json.gz', recursive=True)
-          report = [f'JSON/JSON.GZ files found: {len(files)}']
-          for path in files:
-              try:
-                  op = gzip.open if path.endswith('.gz') else open
-                  with op(path, 'rt', encoding='utf-8') as f: data=json.load(f)
-              except Exception as e:
-                  report.append(f'PARSE ERROR {os.path.basename(path)}: {e}')
-                  continue
-              report.append('\\nFILE: ' + os.path.relpath(path,'/tmp/qua-unzip'))
-              report.append('ROOT TYPE: ' + type(data).__name__)
-              if isinstance(data, dict):
-                  report.append('ROOT KEYS: ' + ', '.join(map(str,list(data.keys())[:50])))
-                  for k,v in list(data.items())[:8]:
-                      if isinstance(v, list):
-                          report.append(f'{k}: list length={len(v)}')
-                          if v: report.append(f'{k}[0]: ' + json.dumps(v[0],ensure_ascii=False)[:2500])
-                      elif isinstance(v, dict):
-                          report.append(f'{k}: object keys=' + ', '.join(map(str,list(v.keys())[:40])))
-                          first = next(iter(v.values()), None)
-                          if first is not None: report.append(f'{k}[first value]: ' + json.dumps(first,ensure_ascii=False)[:2500])
-                      else:
-                          report.append(f'{k}: ' + repr(v)[:300])
-              elif isinstance(data, list):
-                  report.append('LENGTH: ' + str(len(data)))
-                  if data: report.append('FIRST ITEM: ' + json.dumps(data[0],ensure_ascii=False)[:2500])
+          import json, os, glob, gzip, collections
+          root='/tmp/qua-unzip'
+          def load(name):
+              with gzip.open(root+'/'+name,'rt',encoding='utf-8') as f: return json.load(f)
+          def plain(name):
+              with open(root+'/'+name,encoding='utf-8') as f: return json.load(f)
+          verse=load('verse_timestamps.json.gz')
+          word=load('word_timestamps.json.gz')
+          cat=plain('catalog.json')
+          report=[]
+          report.append('RECITER: '+cat.get('name_en','?')+' / '+cat.get('name_ar','?'))
+          report.append('SLUG: '+cat.get('slug','?'))
+          report.append('QUALITY: '+str(cat.get('quality'))+'; CHANNEL: '+str(cat.get('channel'))+'; YEAR: '+str(cat.get('recording_year')))
+          report.append('COVERAGE: '+json.dumps(cat.get('coverage'),ensure_ascii=False))
+          report.append('AUDIO CATEGORY: '+str(cat.get('audio_category')))
+          urls=cat.get('audio',{}).get('chapter_urls',{})
+          report.append('AUDIO URL 1: '+str(urls.get('1',urls.get(1,'not found'))))
+          for label,data in [('VERSE',verse),('WORD',word)]:
+              meta=data.get('_meta',{})
+              rows=data.get('rows',[])
+              report.append('\\n'+label+' META: '+json.dumps(meta,ensure_ascii=False))
+              report.append(label+' ROW COUNT: '+str(len(rows)))
+              keys=[r[0] for r in rows if r]
+              counts=collections.Counter(k.split(':')[0] for k in keys if ':' in k)
+              report.append(label+' DISTINCT AYAH KEYS: '+str(len(set(keys))))
+              report.append(label+' SURAH ROW COUNTS: '+json.dumps(dict(sorted(counts.items(),key=lambda x:int(x[0])))))
+              report.append(label+' FIRST 4 ROWS: '+json.dumps(rows[:4],ensure_ascii=False))
+              report.append(label+' SELECTED ROWS: '+json.dumps([r for r in rows if r and r[0] in ('1:1','1:2','2:1','2:2','9:1','114:6')],ensure_ascii=False))
+              if label=='WORD':
+                  seg_counts=[]
+                  bad=[]
+                  for r in rows:
+                      segs=r[5] if len(r)>5 and isinstance(r[5],list) else []
+                      seg_counts.append(len(segs))
+                      for seg in segs:
+                          if not isinstance(seg,list) or len(seg)<3 or seg[2] < seg[1]:
+                              bad.append([r[0],seg])
+                  report.append('WORD SEGMENTS TOTAL: '+str(sum(seg_counts)))
+                  report.append('ROWS WITH WORD SEGMENTS: '+str(sum(1 for n in seg_counts if n)))
+                  report.append('ROWS WITHOUT WORD SEGMENTS: '+str(sum(1 for n in seg_counts if not n)))
+                  report.append('WORD SEGMENT COUNT MIN/MAX: '+str(min(seg_counts or [0]))+'/'+str(max(seg_counts or [0])))
+                  report.append('INVALID WORD SEGMENTS: '+str(len(bad))+' sample='+json.dumps(bad[:5],ensure_ascii=False))
           with open('/tmp/report.txt','w',encoding='utf-8') as f: f.write('\\n'.join(report))
           print('\\n'.join(report)[:28000])
           PY
