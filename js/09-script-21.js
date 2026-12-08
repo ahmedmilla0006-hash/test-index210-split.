@@ -61,7 +61,9 @@
     const label = $("readerPickerLabel");
     if(!sel || !label) return;
     const opt = sel.options[sel.selectedIndex];
-    label.textContent = (opt && opt.textContent) ? opt.textContent.trim() : "اختر القارئ";
+    label.textContent = (opt && opt.textContent)
+      ? opt.textContent.replace(/\\s*\\([^)]*\\)/g, "").trim()
+      : "اختر القارئ";
   }
 
   function syncSurahLabel(){
@@ -125,7 +127,8 @@
     const activeRewaya = (localStorage.getItem("ayaQiraat") === "warsh") ? "warsh" : "hafs";
     // القراء الداعمون لتظليل الكلمة أولاً، ثم بقية القراء؛ والأبجدية حسب الاسم.
     const wordHighlightReaders = new Set([
-      "shatri", "minshawi", "afasy", "husary", "shuraim"
+      "ajmy", "idrees", "islamSobhi", "khalidJalil",
+      "afasyCaliforniaTrial", "yasser"
     ]);
     const allReaderKeys = Object.keys(RECITERS || {});
     const sortReadersAlphabetically = (a, b) =>
@@ -152,11 +155,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "popup-item" + (key === current ? " glass-selected" : "");
-      const wordHighlightReaders = new Set([
-        "shatri", "minshawi", "afasy",
-        "husary", "shuraim"
-      ]);
-      btn.textContent = (r.name || key) +
+      btn.textContent = (r.name || key).replace(/\\s*\\([^)]*\\)/g, "").trim() +
         (wordHighlightReaders.has(key) ? " (يدعم تظليل الكلمة)" : "");
 
       btn.onclick = function(){
