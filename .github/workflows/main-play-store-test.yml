@@ -101,6 +101,7 @@ jobs:
           word_meta = validate_meta(word_data, "word")
 
           verse_rows = []
+          verse_occurrence_count = 0
           verse_refs = set()
           canonical_refs = set()
           for row in verse_data.get("rows", []):
@@ -113,23 +114,27 @@ jobs:
               ref, start, end, canonical, silence_after = row
               if not isinstance(start, int) or not isinstance(end, int) or end <= start:
                   raise SystemExit(f"Invalid QUA verse time range: {ref}")
-              verse_rows.append([ref, start, end, canonical])
+              verse_occurrence_count += 1
               verse_refs.add(ref)
               if canonical:
                   if ref in canonical_refs:
                       raise SystemExit(f"Multiple canonical QUA verse rows: {ref}")
                   canonical_refs.add(ref)
+                  # Store one canonical interval per verse; repeated recitation
+                  # occurrences must not create overlapping duplicate ayah highlights.
+                  verse_rows.append([ref, start, end])
 
           if (
-              len(verse_rows) != verse_meta.get("occurrence_count")
+              verse_occurrence_count != verse_meta.get("occurrence_count")
               or len(verse_refs) != verse_meta.get("verse_count")
               or len(canonical_refs) != len(verse_refs)
-              or len(verse_rows) != 6274
+              or verse_occurrence_count != 6274
               or len(verse_refs) != 6236
+              or len(verse_rows) != 6236
           ):
               raise SystemExit(
                   "Unexpected QUA verse coverage: "
-                  f"occurrences={len(verse_rows)}, unique={len(verse_refs)}, "
+                  f"occurrences={verse_occurrence_count}, unique={len(verse_refs)}, "
                   f"canonical={len(canonical_refs)}"
               )
 
