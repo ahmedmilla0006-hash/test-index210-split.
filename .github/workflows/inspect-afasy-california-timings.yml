@@ -15,6 +15,8 @@ jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
       - name: Download official QUA release asset
         shell: bash
         run: |
