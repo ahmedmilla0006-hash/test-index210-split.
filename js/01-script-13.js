@@ -139,15 +139,9 @@ function loadPage(n, options = {}){
     updateMushafPageInfo();
   }
 
-  // في وضع مصحف المدينة لا نحمّل صورة المصحف العادي إطلاقاً؛
-  // صفحة المدينة تُحمّل مستقلة عبر __ayaMadinahPageChanged أدناه.
-  const useMadinahPage = (() => {
-    try { return localStorage.getItem("ayaMushafMode") === "madinah"; }
-    catch(e) { return false; }
-  })();
-  if(!useMadinahPage){
-    loadQuranPageFromInternet(currentPage);
-  }
+  // أعد تحميل صفحة المصحف العادي دائماً، حتى يبقى ظاهراً
+  // ويمكن الرجوع إليه عند التبديل من مصحف المدينة.
+  loadQuranPageFromInternet(currentPage);
 
   // أبلغ طبقة مصحف المدينة مباشرةً برقم الصفحة عند كل تنقّل.
   if(typeof window.__ayaMadinahPageChanged === "function"){
