@@ -202,7 +202,7 @@
       names=[];
       for(let oi=0;oi<sel.options.length;oi++){
         const op=sel.options[oi]; if(!op.value) continue;
-        names[parseInt(op.value,10)-1]=(op.textContent||"").replace(/^\\d+\\s*[-–—.]\\s*/,"").trim();
+        names[parseInt(op.value,10)-1]=(op.textContent||"").replace(/^\d+\s*[-–—.]\s*/,"").trim();
       }
     }
     const query=normalizeReaderSearch(search?search.value:"");
@@ -211,7 +211,7 @@
       const label=(names && names[n-1])?names[n-1]:("سورة "+n);
       const num=String(n);
       const normalizedName=normalizeReaderSearch(label);
-      if(query && !normalizedName.includes(query) && !num.includes(query.replace(/\\s/g,""))) continue;
+      if(query && !normalizedName.includes(query) && !num.includes(query.replace(/\s/g,""))) continue;
       const row=document.createElement("div");
       row.className="reader-picker-row surah-picker-row"+(num===String(fallback)?" is-current":"");
       row.setAttribute("data-surah",num);
