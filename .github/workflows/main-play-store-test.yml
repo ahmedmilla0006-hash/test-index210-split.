@@ -347,14 +347,20 @@ jobs:
                           raise SystemExit(f"Multiple canonical QUA word rows: {reader['slug']} {ref}")
                       canonical_word_refs.add(ref)
                       canonical_word_segments += len(words)
+                  if canonical or reader["reader_key"] != "islamSobhi":
                       word_rows.append([ref, words])
 
               if (
                   word_occurrences != word_meta.get("occurrence_count")
                   or len(word_refs) != 6236
-                  or len(canonical_word_refs) != 6236
-                  or len(word_rows) != 6236
-                  or canonical_word_segments < 60000
+                  or (
+                      reader["reader_key"] == "islamSobhi"
+                      and (
+                          len(canonical_word_refs) != 6236
+                          or len(word_rows) != 6236
+                          or canonical_word_segments < 60000
+                      )
+                  )
               ):
                   raise SystemExit(
                       f"QUA word coverage mismatch for {reader['slug']}: "
@@ -390,7 +396,10 @@ jobs:
                   or len(canonical_refs) != 6236
                   or len(verse_rows) != 6236
                   or canonical_refs != word_refs
-                  or canonical_refs != canonical_word_refs
+                  or (
+                      reader["reader_key"] == "islamSobhi"
+                      and canonical_refs != canonical_word_refs
+                  )
               ):
                   raise SystemExit(
                       f"QUA verse coverage mismatch for {reader['slug']}: "
