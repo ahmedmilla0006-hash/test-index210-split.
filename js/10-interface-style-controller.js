@@ -34,7 +34,8 @@
     const oldMode=style==='old';
     document.body.classList.toggle('interface-old',oldMode);
     document.body.classList.toggle('interface-new',!oldMode);
-    document.body.classList.remove('theme-makkah','theme-uthmani','theme-fajr');
+    document.body.classList.remove('theme-makkah','theme-uthmani','theme-fajr','theme-night-calm');
+    document.body.classList.toggle('theme-night-calm',style==='night');
     if(newStyle) newStyle.disabled=oldMode;
     visibility(oldMode);
     if(oldMode){
@@ -51,6 +52,7 @@
     const s=localStorage.getItem(KEY);
     if(s==='old') migrateClassic=true;
     else if(s==='new') saved='new';
+    else if(s==='night') saved='night';
   }catch(e){}
   buttons.forEach(b=>b.addEventListener('click',()=>apply(b.dataset.interfaceStyle,true)));
   /* الخيار الكلاسيكي مخفي؛ ننقل من كان محفوظاً عليه إلى الزجاجي دون حذف وظائف التوافق القديمة. */
