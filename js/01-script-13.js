@@ -148,6 +148,12 @@ function loadPage(n, options = {}){
 
   clearAyahHighlight();
 
+  // عند التقليب اليدوي: أبلغ تلوين كلمات إسلام صبحي فور تغيير الصفحة،
+  // بدلاً من انتظار دورة الفحص الدورية؛ لا نغيّر مسار التقليب الآلي.
+  if(!options.keepAudio && typeof window.__ayaWordColorPageChanged === "function"){
+    window.__ayaWordColorPageChanged(currentPage, {manual:true});
+  }
+
   /* جهّز توقيت الضغط المطوّل بعد بدء عرض الصفحة، ولا تزاحم تحميلها. */
   schedulePageHitTiming(currentPage);
 
