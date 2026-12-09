@@ -13,10 +13,14 @@
   khalidJalil:{slug:'khalid_al_jaleel_mp3quran',wordUrl:'data/qua/khalid-jalil/word_timestamps.json',verseUrl:'data/qua/khalid-jalil/verse_timestamps.json'},
   yasser:{slug:'yasser_al_dosari_tarteel',wordUrl:'data/qua/yasser-dosari/word_timestamps.json',verseUrl:'data/qua/yasser-dosari/verse_timestamps.json'},
   ajmy:{slug:'ahmed_al_ajmi_mp3quran',wordUrl:'data/qua/ahmed-ajmi/word_timestamps.json',verseUrl:'data/qua/ahmed-ajmi/verse_timestamps.json'},
-  idrees:{slug:'idrees_abkar_mp3quran',wordUrl:'data/qua/idrees-abkar/word_timestamps.json',verseUrl:'data/qua/idrees-abkar/verse_timestamps.json'}
+  idrees:{slug:'idrees_abkar_mp3quran',wordUrl:'data/qua/idrees-abkar/word_timestamps.json',verseUrl:'data/qua/idrees-abkar/verse_timestamps.json'},
+  shatri:{slug:'abu_bakr_al_shatri_tarteel',wordUrl:'data/qua/shatri/word_timestamps.json',verseUrl:'data/qua/shatri/verse_timestamps.json'},
+  afasy:{slug:'mishary_rashid_al_afasy_2008_qdc',wordUrl:'data/qua/afasy/word_timestamps.json',verseUrl:'data/qua/afasy/verse_timestamps.json'},
+  minshawi:{slug:'mohammed_siddiq_al_minshawi_mp3quran',wordUrl:'data/qua/minshawi/word_timestamps.json',verseUrl:'data/qua/minshawi/verse_timestamps.json'},
+  shuraim:{slug:'saud_al_shuraim_tarteel',wordUrl:'data/qua/shuraim/word_timestamps.json',verseUrl:'data/qua/shuraim/verse_timestamps.json'}
  });
  // هؤلاء القراء يعودون بالكامل إلى مصادر الصوت وتوقيت الآيات والتلوين الأصلية في التطبيق.
- const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser']);
+ const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser','shatri','afasy','minshawi','shuraim']);
  function isQuranComReader(readerKey){return Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey)&&!WORD_COLOR_EXCLUDED_READERS.has(readerKey);}
  function isQuaWordTimingReader(readerKey){return Object.prototype.hasOwnProperty.call(QUA_WORD_TIMING_READERS,readerKey);}
  function isWordColorReader(readerKey){return isQuranComReader(readerKey)||isQuaWordTimingReader(readerKey);}
