@@ -1087,9 +1087,13 @@ body.interface-new #downloadsPopup .download-glass-chevron{
 <div class="popup-overlay" id="surahPickerOverlay">
   <div class="popup-box">
     <div class="popup-header">
-      <h2>اختيار السورة</h2>
+      <h2>اختر السورة</h2>
       <button type="button" class="popup-close" id="surahPickerClose" aria-label="إغلاق">×</button>
     </div>
+    <label class="reader-picker-search-wrap" aria-label="ابحث عن سورة">
+      <input type="search" id="surahPickerSearch" class="reader-picker-search" placeholder="ابحث عن سورة أو رقمها..." autocomplete="off">
+      <span aria-hidden="true">⌕</span>
+    </label>
     <div class="popup-list" id="surahPickerList"></div>
   </div>
 </div>
