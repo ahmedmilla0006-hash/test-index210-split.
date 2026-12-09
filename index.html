@@ -76,6 +76,7 @@
 <link rel="stylesheet" href="css/25-final-download-main-picker-scroll-css.css" id="final-download-main-picker-scroll-css">
 <link rel="stylesheet" href="css/26-player-audio-source-indicator.css" id="player-audio-source-indicator-css">
 <link rel="stylesheet" href="css/27-aya-madinah-preview.css" id="aya-madinah-preview-css">
+<link rel="stylesheet" href="css/28-reader-picker-list.css" id="reader-picker-list-css">
 </head>
 
 <body>
@@ -1071,9 +1072,13 @@ body.interface-new #downloadsPopup .download-glass-chevron{
 <div class="popup-overlay" id="readerPickerOverlay">
   <div class="popup-box">
     <div class="popup-header">
-      <h2>اختيار القارئ</h2>
+      <h2>اختر القارئ</h2>
       <button type="button" class="popup-close" id="readerPickerClose" aria-label="إغلاق">×</button>
     </div>
+    <label class="reader-picker-search-wrap" aria-label="ابحث عن قارئ">
+      <input type="search" id="readerPickerSearch" class="reader-picker-search" placeholder="ابحث عن قارئ..." autocomplete="off">
+      <span aria-hidden="true">⌕</span>
+    </label>
     <div class="popup-list" id="readerPickerList"></div>
   </div>
 </div>
