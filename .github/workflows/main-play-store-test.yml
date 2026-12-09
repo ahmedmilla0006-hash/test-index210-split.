@@ -390,6 +390,7 @@ jobs:
                   or len(canonical_refs) != 6236
                   or len(verse_rows) != 6236
                   or canonical_refs != word_refs
+                  or canonical_refs != canonical_word_refs
               ):
                   raise SystemExit(
                       f"QUA verse coverage mismatch for {reader['slug']}: "
