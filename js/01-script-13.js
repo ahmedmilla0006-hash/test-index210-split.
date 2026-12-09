@@ -4939,17 +4939,8 @@ function buildJuzList(){
           prefetchQuranPage(juzPage);
         }
 
-        /* الجزء الثاني يبدأ من الآية 142 من سورة البقرة،
-           وليس من أول السورة؛ نمرر موضع البداية صراحةً للصوت. */
-        if(juzPage === 22){
-          loadPage(juzPage,{
-            autoContinue: true,
-            surahNumber: 2,
-            startAyah: 142
-          });
-        }else{
-          loadPage(juzPage,{ autoContinue: true });
-        }
+        /* اختبار تحديد بداية الجزء الثاني تلقائياً من بيانات الصفحة */
+        loadPage(juzPage,{ autoContinue: true });
 
         juzOverlay.classList.remove(
           "show"
