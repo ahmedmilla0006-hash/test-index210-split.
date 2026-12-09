@@ -576,6 +576,19 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);return true;}
   return value;
  };
+ const islamSobhiDiagButton=document.createElement('button');
+ islamSobhiDiagButton.type='button';
+ islamSobhiDiagButton.textContent='نسخ تشخيص تظليل إسلام صبحي';
+ islamSobhiDiagButton.style.cssText='position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom, 0px) + 78px);z-index:10050;padding:9px 12px;border:1px solid #777;border-radius:9px;background:#fff;color:#111;font:13px sans-serif;box-shadow:0 2px 8px #0003;display:none';
+ islamSobhiDiagButton.addEventListener('click',async()=>{
+  const value=JSON.stringify(islamSobhiDiagnostic,null,2);
+  try{
+   if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);alert('تم نسخ سجل التشخيص. أرسله هنا.');}
+   else{window.prompt('انسخ سجل التشخيص:',value);}
+  }catch(error){window.prompt('انسخ سجل التشخيص:',value);}
+ });
+ document.body.appendChild(islamSobhiDiagButton);
+ setInterval(()=>{islamSobhiDiagButton.style.display=selectedReader==='islamSobhi'?'block':'none';},500);
  audio.addEventListener('loadedmetadata',()=>recordIslamSobhiDiagnostic('loadedmetadata'));
  audio.addEventListener('canplay',()=>recordIslamSobhiDiagnostic('canplay'));
  audio.addEventListener('playing',()=>recordIslamSobhiDiagnostic('playing'));
