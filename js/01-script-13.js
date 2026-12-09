@@ -1731,26 +1731,25 @@ function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
   const surahNumber =
     Number(explicitSurah || getSurahNumberForPage(pageNumber)) || 1;
 
-  /* الشاطري في سورة مريم: الصوت والتوقيت من تسجيل Quran.com نفسه. */
-  if(readerKey === "shatri" && surahNumber === 19){
-    return "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/19.mp3";
-  }
-
-  /* إذا جهّز وضع تمييز الكلمات تسجيل Quran.com لهذا القارئ والسورة،
-     فاجعل المشغّل الأساسي يستخدم الملف نفسه قبل أي مسار MP3Quran بديل. */
-  try{
-    const quranComUrls = window.__ayaQuranComAudioUrls;
-    const quranComUrl = quranComUrls && quranComUrls[String(readerKey)+":"+String(surahNumber)];
-    if(quranComUrl) return quranComUrl;
-  }catch(e){}
-
-  /* قراء QUA: لا نسمح بالتشغيل من مصدر آخر غير رابط الفصل المرفق مع التوقيت نفسه. */
+  /* قراء QUA: يجب أن يأتي الصوت من ملف الفصل نفسه المرتبط بتوقيتات الكلمات. */
   if(reader.quaWordTiming){
     try{
       const quaUrls=window.__ayaQUAAudioChapterUrls;
       const exactUrl=quaUrls&&quaUrls[String(readerKey)]&&quaUrls[String(readerKey)][String(surahNumber)];
       return typeof exactUrl==="string"&&exactUrl ? exactUrl : "";
     }catch(e){return "";}
+  }
+
+  /* مسار Quran.com للقراء الذين تعتمد توقيتاتهم على Quran.com فقط. */
+  try{
+    const quranComUrls = window.__ayaQuranComAudioUrls;
+    const quranComUrl = quranComUrls && quranComUrls[String(readerKey)+":"+String(surahNumber)];
+    if(quranComUrl) return quranComUrl;
+  }catch(e){}
+
+  /* استثناء الشاطري/مريم للنسخ التي لا تستخدم حزمة QUA. */
+  if(readerKey === "shatri" && surahNumber === 19){
+    return "https://download.quranicaudio.com/qdc/abu_bakr_shatri/murattal/19.mp3";
   }
 
   const fileNumber =
