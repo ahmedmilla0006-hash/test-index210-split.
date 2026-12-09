@@ -1,9 +1,16 @@
 /* ثيم ليلي هادئ — طبقة ألوان مستقلة فوق الواجهة الزجاجية.
    لا يغيّر صفحة المصحف أو طبقات الآيات أو مواضع الكلمات. */
-body.theme-night-calm,
-body.theme-night-calm html {
-  background:#101820 !important;
-  background-image:none !important;
+/* اجعل لون مساحة الصفحة نفسها متصلاً بالخلفية، حتى لا تظهر حواف سوداء
+   عند أطراف نافذة WebView أو مناطق safe-area. */
+html,
+body.theme-night-calm {
+  background-color:#111c26 !important;
+}
+body.theme-night-calm {
+  background-image:linear-gradient(180deg,#111c26 0%,#172431 55%,#101820 100%) !important;
+  background-repeat:no-repeat !important;
+  background-size:100% 100% !important;
+  background-attachment:fixed !important;
 }
 body.theme-night-calm .app,
 body.theme-night-calm .reader,
