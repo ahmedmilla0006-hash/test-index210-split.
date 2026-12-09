@@ -139,7 +139,10 @@ function loadPage(n, options = {}){
     updateMushafPageInfo();
   }
 
-  loadQuranPageFromInternet(currentPage);
+  const targetPage = currentPage;
+  const pageReadyPromise = loadQuranPageFromInternet(targetPage);
+  const navigationToken = (window.__ayaPageAudioNavigationToken || 0) + 1;
+  window.__ayaPageAudioNavigationToken = navigationToken;
 
   // أبلغ طبقة مصحف المدينة مباشرةً برقم الصفحة عند كل تنقّل.
   if(typeof window.__ayaMadinahPageChanged === "function"){
@@ -147,12 +150,8 @@ function loadPage(n, options = {}){
   }
 
   clearAyahHighlight();
-
-  /* جهّز توقيت الضغط المطوّل بعد بدء عرض الصفحة، ولا تزاحم تحميلها. */
   schedulePageHitTiming(currentPage);
 
-  // عندما تكون الصفحة التالية داخل نفس مسار التلاوة،
-  // نغيّر الصورة فقط ولا نعيد تحميل ملف الصوت.
   if(options.keepAudio){
     syncHighlight();
     return;
@@ -163,14 +162,31 @@ function loadPage(n, options = {}){
     !!(typeof userWantsPlay !== "undefined" && userWantsPlay) ||
     !!(typeof audio !== "undefined" && audio && !audio.paused);
 
-  updateAudioSource(
-    false,
-    {
-      autoContinue: navShouldContinue,
-      surahNumber: options.surahNumber || null,
-      startAyah: options.startAyah || null
+  // أوقف المقطع السابق أثناء ظهور الصفحة الجديدة، مع حفظ رغبة الاستمرار.
+  if(navShouldContinue){
+    try{ audio.pause(); }catch(e){}
+    try{ if(typeof userWantsPlay !== "undefined") userWantsPlay = true; }catch(e){}
+  }
+
+  // لا نبدّل الصوت قبل ظهور الصفحة وتجهيز طبقة كلماتها.
+  // رمز التنقل يمنع طلب صفحة قديمة من تشغيل الصوت بعد سحب سريع.
+  (async()=>{
+    try{
+      await pageReadyPromise;
+      if(navigationToken !== window.__ayaPageAudioNavigationToken || currentPage !== targetPage) return;
+      if(typeof window.__ayaPrepareWordPage === "function"){
+        await window.__ayaPrepareWordPage(targetPage);
+      }
+      if(navigationToken !== window.__ayaPageAudioNavigationToken || currentPage !== targetPage) return;
+      updateAudioSource(false,{
+        autoContinue: navShouldContinue,
+        surahNumber: options.surahNumber || null,
+        startAyah: options.startAyah || null
+      });
+    }catch(error){
+      console.warn("[Aya page/audio synchronization]",error);
     }
-  );
+  })();
 }
 
 
@@ -2021,10 +2037,37 @@ async function loadQuranPageFromInternet(pageNumber){
 
   clearAyahHighlight();
 
+  /* انتظر الصورة الجديدة فعلياً؛ اربط الأحداث قبل تعيين المصدر حتى لا يفوتنا التحميل السريع. */
+  const pageImageReady = new Promise(resolve=>{
+    let settled=false,timer=0;
+    const finish=ok=>{
+      if(settled)return;
+      settled=true;
+      page.removeEventListener("load",onLoad);
+      page.removeEventListener("error",onError);
+      if(timer)clearTimeout(timer);
+      resolve(!!ok);
+    };
+    const onLoad=()=>finish(true);
+    const onError=()=>finish(false);
+    try{
+      const expected=new URL(url,document.baseURI).href;
+      if(page.complete&&page.naturalWidth>0&&page.src===expected){
+        finish(true);
+      }else{
+        page.addEventListener("load",onLoad,{once:true});
+        page.addEventListener("error",onError,{once:true});
+        timer=setTimeout(()=>finish(false),12000);
+      }
+    }catch(e){
+      page.addEventListener("load",onLoad,{once:true});
+      page.addEventListener("error",onError,{once:true});
+      timer=setTimeout(()=>finish(false),12000);
+    }
+  });
+
   /* تحميل أسرع: لا ننتظر viewBox إن كان مخزّناً */
   page.src = url;
-
-  let detectedViewBox = pageViewBoxCache[n] || null;
   if(!detectedViewBox){
     try{
       const lsVb = localStorage.getItem("ayaViewBox:"+n);
@@ -2043,6 +2086,12 @@ async function loadQuranPageFromInternet(pageNumber){
     pageViewBoxCache[n] = detectedViewBox;
   }
 
+  const imageLoaded = await pageImageReady;
+  if(token !== pageSvgToken) return;
+  if(!imageLoaded) return;
+  if(typeof page.decode === "function"){
+    try{ await page.decode(); }catch(e){}
+  }
   if(token !== pageSvgToken) return;
 
   if(detectedViewBox){
