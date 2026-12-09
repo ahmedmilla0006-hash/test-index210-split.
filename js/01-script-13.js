@@ -3285,11 +3285,13 @@ function updateAudioSource(keepPosition = false, options = {}){
 
       if(top){
         surahNum = Number(top._surah) || 0;
-        const timingKey = selectedReader + ":" + surahNum;
-        let surahTiming = timingCache[timingKey];
-        if(!surahTiming || !surahTiming.length){
-          surahTiming = await fetchTimingForSurah(surahNum);
-        }
+        /*
+          لا نقرأ timingCache مباشرة هنا؛ فهو يحتوي التوقيت الخام من MP3Quran.
+          القراء المرتبطون بـ Quran.com يجب أن يحسبوا بداية الصفحة من نفس
+          توقيت التسجيل الذي تُستخرج منه مقاطع الكلمات وتوقيت الآيات.
+          fetchTimingForSurah يعيد التوقيت الموحّد بعد تطبيق مصدر القارئ.
+        */
+        const surahTiming = await fetchTimingForSurah(surahNum);
         if(pageToken !== audioPageToken || currentPage !== targetPage) return;
 
         if(surahTiming.length && typeof seekMsForPageStart === "function"){
