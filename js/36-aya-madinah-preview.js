@@ -273,7 +273,7 @@
     if(touchTafsirTimer){clearTimeout(touchTafsirTimer);touchTafsirTimer=null;}
   }
   layer.addEventListener('touchstart',e=>{
-    e.stopPropagation();
+    // اسمح لمعالج pageArea الأصلي باستلام بداية الإيماءة؛ هو المسؤول الوحيد عن تقليب الصفحة.
     // اترك WebView يولّد click الطبيعي بعد اللمسة؛ هو المسؤول عن إظهار المشغّل.
     const t=e.changedTouches&&e.changedTouches[0];
     if(!enabled||!t) return;
@@ -304,15 +304,14 @@
     }
   },{passive:true});
   layer.addEventListener('touchend',e=>{
-    e.stopPropagation();
+    // لا نوقف انتشار الحدث: معالج المصحف الأساسي على pageArea ينفذ التقليب مرة واحدة.
     if(!touchStart)return;
     const t=e.changedTouches&&e.changedTouches[0], press=touchStart;
     clearMadinahTouchTimers();touchStart=null;
     const dx=t?t.clientX-press.x:0, dy=t?t.clientY-press.y:0;
     // نفس آلية المصحف العادي: حدّ أفقي 60px والاتجاه حسب موضع الإصبع عند الرفع.
     if(Math.abs(dx)>=60){
-      const direction=dx<0?-1:1;
-      if(direction && typeof window.__ayaNavigateMushafPage==='function') window.__ayaNavigateMushafPage(direction);
+      // السحب الأفقي يُترك لمعالج pageArea الأصلي حتى لا تنفذ الإيماءة مرتين.
       touchSwipe=false;touchSwipeDirection=0;touchLong=false;touchTafsir=false;madinahTouchHandled=false;
       return;
     }
