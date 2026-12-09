@@ -453,7 +453,11 @@ const madinahSvg=madinahLayer.querySelector('svg');
     if(t>=r[0]&&t<r[1]&&r[0]>=latestStart){latestStart=r[0];found=key;}
    }
   }
-  if(found!==activeWord){clearWord();activeWord=found;}
+  if(found!==activeWord){
+   const previousWord=activeWord;
+   clearWord();activeWord=found;
+   if(selectedReader==='islamSobhi')recordIslamSobhiDiagnostic('word-transition',{previousWord,word:found,wordStartMs:found&&wordRanges.get(found)?wordRanges.get(found).find(r=>Number(r[2])===playingSurah)?.[0]??null:null,wordEndMs:found&&wordRanges.get(found)?wordRanges.get(found).find(r=>Number(r[2])===playingSurah)?.[1]??null:null});
+  }
   if(found){
    const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
    if(el){
@@ -529,6 +533,52 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(!enabled||token!==prepareToken||selectedReader!==readerKey)return;
   return data;
  }
+ // تشخيص إسلام صبحي فقط: يسجل انتقالات الكلمات ومطابقة ملف الصوت دون تغيير التوقيت أو التشغيل.
+ const islamSobhiDiagnostic=[];
+ function recordIslamSobhiDiagnostic(reason,extra={}){
+  if(selectedReader!=='islamSobhi')return;
+  const surah=Number(currentAudioSurah||timingSurahLoaded||getSurahNumberForPage(currentPage));
+  const urls=window.__ayaQUAAudioChapterUrls;
+  const expected=urls&&urls.islamSobhi&&urls.islamSobhi[String(surah)]||'';
+  const actual=audio.currentSrc||audio.src||'';
+  const cleanUrl=value=>{try{const u=new URL(value,location.href);return u.origin+u.pathname;}catch(e){return String(value||'').split('?')[0];}};
+  const row=Object.assign({
+   at:new Date().toISOString(),
+   reason,
+   reader:selectedReader,
+   page:Number(currentPage)||null,
+   currentAudioSurah:Number(currentAudioSurah)||null,
+   timingSurahLoaded:Number(timingSurahLoaded)||null,
+   audioCurrentTimeMs:Math.round((Number(audio.currentTime)||0)*1000),
+   audioDurationMs:Number.isFinite(audio.duration)?Math.round(audio.duration*1000):null,
+   playbackRate:Number(audio.playbackRate)||1,
+   paused:!!audio.paused,
+   readyState:Number(audio.readyState),
+   networkState:Number(audio.networkState),
+   audioCurrentSrc:actual,
+   audioSrcAttribute:audio.getAttribute('src')||'',
+   expectedQuaAudioUrl:expected,
+   sourceMatchesExpected:!!expected&&cleanUrl(actual)===cleanUrl(expected),
+   wordTimeMs:Math.round((Number(audio.currentTime)||0)*1000-150)
+  },extra);
+  islamSobhiDiagnostic.push(row);
+  if(islamSobhiDiagnostic.length>500)islamSobhiDiagnostic.splice(0,islamSobhiDiagnostic.length-500);
+  return row;
+ }
+ window.__ayaGetIslamSobhiWordDiagnostic=function(){
+  const rows=islamSobhiDiagnostic.slice();
+  console.table(rows);
+  return rows;
+ };
+ window.__ayaClearIslamSobhiWordDiagnostic=function(){islamSobhiDiagnostic.length=0;return true;};
+ window.__ayaCopyIslamSobhiWordDiagnostic=async function(){
+  const value=JSON.stringify(islamSobhiDiagnostic,null,2);
+  if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);return true;}
+  return value;
+ };
+ audio.addEventListener('loadedmetadata',()=>recordIslamSobhiDiagnostic('loadedmetadata'));
+ audio.addEventListener('canplay',()=>recordIslamSobhiDiagnostic('canplay'));
+ audio.addEventListener('playing',()=>recordIslamSobhiDiagnostic('playing'));
  function logAudioSourceCheck(reason){
   if(!enabled||!isQuranComReader(selectedReader))return;
   const readerKey=selectedReader,s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
