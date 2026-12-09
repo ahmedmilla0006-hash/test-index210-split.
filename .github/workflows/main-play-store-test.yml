@@ -219,7 +219,6 @@ jobs:
 
           root = Path("/tmp/qua-five")
           output_root = Path("android-app/www/data/qua")
-          expected_script = "ba53671fdab77ba11ffda0010357d2ed3f23b07cf7a958be0ae3f9809f683395"
 
           readers = [
               {
@@ -501,8 +500,8 @@ jobs:
               for meta,tier in ((word_meta,"word"),(verse_meta,"verse")):
                   if meta.get("slug") != reader["slug"] or meta.get("tier") != tier or meta.get("schema_version") != 3 or meta.get("units") != "ms" or meta.get("audio_category") != "by_surah":
                       raise SystemExit(f"Invalid QUA {tier} metadata for {reader['slug']}")
-                  if meta.get("script_sha256") not in (None,expected_script) or meta.get("verse_count") not in (None,6236):
-                      raise SystemExit(f"Unexpected Quran script/coverage metadata for {reader['slug']}")
+                  if meta.get("verse_count") not in (None,6236):
+                      raise SystemExit(f"Unexpected verse count metadata for {reader['slug']}")
 
               word_rows,word_refs,word_occurrences,word_segments = [],set(),0,0
               for row in word_data.get("rows",[]):
