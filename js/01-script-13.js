@@ -849,21 +849,28 @@ async function loadPageHitTiming(pageNumber){
   /* تجاهل النتيجة إن تغيّرت الصفحة أثناء التحميل */
   if(token !== pageHitTimingToken) return pageHitTiming;
 
-  const merged = [];
+  const exactPageItems = [];
+  const unknownPageItems = [];
   parts.forEach((list, idx)=>{
     const surahNum = surahList[idx];
     list.forEach(item=>{
       const pg = pageFromTiming(item, item._surah || surahNum);
       /*
-        نعتمد على حقل page من Timing API (مثال: بقية النبأ = 583.svg).
-        إن غاب page نُبقي الآية كاحتياط للسور القصيرة جداً.
+        نعطي الأولوية الحاسمة لآيات الصفحة المطابقة حسب Timing API.
+        لا نخلط معها آيات بلا رقم صفحة؛ فقد تكون من الصفحة السابقة
+        وتُختار خطأً كبداية للتلاوة عند التنقل.
       */
-      if(pg === p || pg == null){
-        merged.push(item);
+      if(pg === p){
+        exactPageItems.push(item);
+      }else if(pg == null){
+        unknownPageItems.push(item);
       }
     });
   });
 
+  // احتياط للبيانات القديمة التي لا تتضمن رقم صفحة لأي آية.
+  // لا نستخدم هذا الاحتياط إذا توفر توقيت واحد على الأقل مطابق للصفحة.
+  const merged = exactPageItems.length ? exactPageItems : unknownPageItems;
   pageHitTiming = merged;
   pageHitTimingPage = p;
   return pageHitTiming;
