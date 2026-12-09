@@ -1658,8 +1658,12 @@ jobs:
           )
           if not match:
               raise SystemExit("ERROR: MainActivity.onCreate(Bundle) not found; refusing to patch.")
-          insertion = match.end()
-          source = source[:insertion] + "\n        applyAyaImmersiveFullscreen();\n" + source[insertion:]
+          body_start = match.end()
+          super_call = re.search(r"super\\.onCreate\\s*\\(\\s*savedInstanceState\\s*\\)\\s*;", source[body_start:])
+          if not super_call:
+              raise SystemExit("ERROR: super.onCreate(savedInstanceState) not found; refusing to patch.")
+          insertion = body_start + super_call.end()
+          source = source[:insertion] + "\\n        applyAyaImmersiveFullscreen();\\n" + source[insertion:]
 
           # Add the helper and focus callback before the final class brace.
           end = source.rfind("}")
