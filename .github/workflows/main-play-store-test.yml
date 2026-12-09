@@ -219,6 +219,7 @@ jobs:
 
           root = Path("/tmp/qua-five")
           output_root = Path("android-app/www/data/qua")
+          expected_script = "ba53671fdab77ba11ffda0010357d2ed3f23b07cf7a958be0ae3f9809f683395"
 
           readers = [
               {
@@ -304,6 +305,7 @@ jobs:
                       or meta.get("units") != "ms"
                       or meta.get("audio_category") != "by_surah"
                       or meta.get("riwayah") != "hafs"
+                      or meta.get("script_sha256") != expected_script
                       or meta.get("verse_count") != 6236
                   ):
                       raise SystemExit(f"Invalid QUA {tier} metadata for {reader['slug']}")
@@ -425,145 +427,6 @@ jobs:
           PY
 
           rm -rf /tmp/qua-five
-
-      - name: Package official QUA word and verse timings for Shatri, Afasy, Minshawi and Shuraim
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/qua-four
-          curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/abu_bakr_al_shatri_tarteel.zip" --output /tmp/qua-four/abu_bakr_al_shatri_tarteel.zip
-          echo "557b4fe85c3199710bc1ed1ca1486f33597ae21d7f0555304d34f94c7aed4673  /tmp/qua-four/abu_bakr_al_shatri_tarteel.zip" | sha256sum --check -
-          curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_2008_qdc.zip" --output /tmp/qua-four/mishary_rashid_al_afasy_2008_qdc.zip
-          echo "79e23fa04ce964bb9ac50678e6b4f26f2de562b95c47b961ce3615593bfb36ac  /tmp/qua-four/mishary_rashid_al_afasy_2008_qdc.zip" | sha256sum --check -
-          curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mohammed_siddiq_al_minshawi_mp3quran.zip" --output /tmp/qua-four/mohammed_siddiq_al_minshawi_mp3quran.zip
-          echo "4bc6ef35220bdc3f24834e901f2f66bc92345bdf44361af3eea6b511df964763  /tmp/qua-four/mohammed_siddiq_al_minshawi_mp3quran.zip" | sha256sum --check -
-          curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/saud_al_shuraim_tarteel.zip" --output /tmp/qua-four/saud_al_shuraim_tarteel.zip
-          echo "f043d7a17a484a5fe8a197e88c2ae1a7d8b7aa2a3f362dd4a5e25fdf1351cb64  /tmp/qua-four/saud_al_shuraim_tarteel.zip" | sha256sum --check -
-
-          python3 << 'PY'
-          from pathlib import Path
-          from urllib.parse import urlparse
-          import gzip, json, zipfile
-
-          root = Path("/tmp/qua-four")
-          output_root = Path("android-app/www/data/qua")
-          expected_script = "ba53671fdab77ba11ffda0010357d2ed3f23b07cf7a958be0ae3f9809f683395"
-          readers = [
-              {"zip":"abu_bakr_al_shatri_tarteel.zip","key":"shatri","slug":"abu_bakr_al_shatri_tarteel","word_segments":82596},
-              {"zip":"mishary_rashid_al_afasy_2008_qdc.zip","key":"afasy","slug":"mishary_rashid_al_afasy_2008_qdc","word_segments":80766},
-              {"zip":"mohammed_siddiq_al_minshawi_mp3quran.zip","key":"minshawi","slug":"mohammed_siddiq_al_minshawi_mp3quran","word_segments":79571},
-              {"zip":"saud_al_shuraim_tarteel.zip","key":"shuraim","slug":"saud_al_shuraim_tarteel","word_segments":79312},
-          ]
-
-          def read_gzip_json(bundle, filename):
-              matches = [n for n in bundle.namelist() if Path(n).name == filename]
-              if len(matches) != 1:
-                  raise SystemExit(f"Expected one {filename}; found {len(matches)}")
-              with bundle.open(matches[0]) as compressed:
-                  with gzip.GzipFile(fileobj=compressed) as source:
-                      return json.load(source)
-
-          audio_map_path = Path("android-app/www/qua-audio-urls.js")
-          if not audio_map_path.exists():
-              raise SystemExit("Existing QUA audio URL map was not generated.")
-          prefix = "window.__ayaQUAAudioChapterUrls = "
-          existing_text = audio_map_path.read_text(encoding="utf-8").strip()
-          if not existing_text.startswith(prefix) or not existing_text.endswith(";"):
-              raise SystemExit("Existing QUA audio URL map has an unexpected format.")
-          audio_url_map = json.loads(existing_text[len(prefix):-1])
-
-          for reader in readers:
-              with zipfile.ZipFile(root / reader["zip"]) as bundle:
-                  catalog = json.loads(bundle.read("catalog.json"))
-                  if (
-                      catalog.get("slug") != reader["slug"]
-                      or catalog.get("audio_category") != "by_surah"
-                      or catalog.get("coverage", {}).get("ayahs") != 6236
-                      or catalog.get("coverage", {}).get("surahs") != 114
-                  ):
-                      raise SystemExit(f"QUA catalog mismatch for {reader['slug']}")
-                  chapter_urls = {str(k):str(v) for k,v in catalog.get("audio",{}).get("chapter_urls",{}).items()}
-                  if len(chapter_urls) != 114:
-                      raise SystemExit(f"Audio manifest is incomplete for {reader['slug']}")
-                  for chapter in range(1,115):
-                      url = chapter_urls.get(str(chapter),"")
-                      parsed = urlparse(url)
-                      if parsed.scheme != "https" or not parsed.netloc or not parsed.path.endswith(".mp3"):
-                          raise SystemExit(f"Invalid audio URL for {reader['slug']} chapter {chapter}: {url}")
-                  audio_url_map[reader["key"]] = chapter_urls
-                  word_data = read_gzip_json(bundle,"word_timestamps.json.gz")
-                  verse_data = read_gzip_json(bundle,"verse_timestamps.json.gz")
-
-              word_meta = word_data.get("_meta",{})
-              verse_meta = verse_data.get("_meta",{})
-              for meta,tier in ((word_meta,"word"),(verse_meta,"verse")):
-                  if meta.get("slug") != reader["slug"] or meta.get("tier") != tier or meta.get("schema_version") != 3 or meta.get("units") != "ms" or meta.get("audio_category") != "by_surah":
-                      raise SystemExit(f"Invalid QUA {tier} metadata for {reader['slug']}")
-                  if meta.get("verse_count") not in (None,6236):
-                      raise SystemExit(f"Unexpected verse count metadata for {reader['slug']}")
-
-              word_rows,word_refs,word_occurrences,word_segments = [],set(),0,0
-              for row in word_data.get("rows",[]):
-                  if not (isinstance(row,list) and len(row)==6 and isinstance(row[0],str) and isinstance(row[3],bool) and isinstance(row[5],list)):
-                      raise SystemExit(f"Malformed QUA word row for {reader['slug']}")
-                  ref,start,end,canonical,silence_after,words = row
-                  if not isinstance(start,int) or not isinstance(end,int) or end<=start:
-                      raise SystemExit(f"Invalid QUA word verse interval: {reader['slug']} {ref}")
-                  word_occurrences += 1
-                  word_refs.add(ref)
-                  seen=set()
-                  for item in words:
-                      if not (isinstance(item,list) and len(item)==3 and isinstance(item[0],int) and item[0]>0 and isinstance(item[1],int) and isinstance(item[2],int) and item[1]>=0 and item[2]>item[1]):
-                          raise SystemExit(f"Invalid QUA word segment: {reader['slug']} {ref}")
-                      if item[0] in seen:
-                          raise SystemExit(f"Duplicate QUA word index: {reader['slug']} {ref}:{item[0]}")
-                      seen.add(item[0])
-                      word_segments += 1
-                  word_rows.append([ref,words])
-
-              verse_rows,verse_refs,canonical_refs,verse_occurrences = [],set(),set(),0
-              for row in verse_data.get("rows",[]):
-                  if not (isinstance(row,list) and len(row)==5 and isinstance(row[0],str) and isinstance(row[3],bool)):
-                      raise SystemExit(f"Malformed QUA verse row for {reader['slug']}")
-                  ref,start,end,canonical,silence_after = row
-                  if not isinstance(start,int) or not isinstance(end,int) or end<=start:
-                      raise SystemExit(f"Invalid QUA verse interval: {reader['slug']} {ref}")
-                  verse_occurrences += 1
-                  verse_refs.add(ref)
-                  if canonical:
-                      if ref in canonical_refs:
-                          raise SystemExit(f"Duplicate canonical verse: {reader['slug']} {ref}")
-                      canonical_refs.add(ref)
-                      verse_rows.append([ref,start,end])
-
-              if (
-                  word_occurrences != word_meta.get("occurrence_count")
-                  or verse_occurrences != verse_meta.get("occurrence_count")
-                  or word_occurrences != verse_occurrences
-                  or len(word_refs) != 6236 or len(verse_refs) != 6236
-                  or word_refs != verse_refs or canonical_refs != verse_refs
-                  or len(verse_rows) != 6236
-                  or word_segments != reader["word_segments"]
-              ):
-                  raise SystemExit(
-                      f"QUA coverage mismatch {reader['slug']}: "
-                      f"word rows={word_occurrences}, verse rows={verse_occurrences}, "
-                      f"word segments={word_segments}, word refs={len(word_refs)}, verse refs={len(verse_refs)}"
-                  )
-
-              out = output_root / reader["key"]
-              out.mkdir(parents=True,exist_ok=True)
-              for filename,rows in (("word_timestamps.json",word_rows),("verse_timestamps.json",verse_rows)):
-                  target = out / filename
-                  target.write_text(json.dumps({"format_version":1,"source_slug":reader["slug"],"rows":rows},ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-                  print(f"{reader['key']} {filename}: {len(rows)} rows, {target.stat().st_size} bytes")
-              print(f"VERIFIED {reader['key']}: 6236 verses, {word_occurrences} word rows, {word_segments} word segments, 114 audio URLs.")
-
-          audio_map_path.write_text(prefix+json.dumps(audio_url_map,ensure_ascii=False,separators=(",",":"))+";",encoding="utf-8")
-          print(f"Updated combined QUA audio map: {audio_map_path.stat().st_size} bytes.")
-          PY
-
-          rm -rf /tmp/qua-four
 
       - name: Initialize Capacitor
         working-directory: android-app
