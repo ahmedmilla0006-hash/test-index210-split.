@@ -5093,6 +5093,9 @@ const searchResults =
 function normalizeArabic(text){
 
   return String(text || "")
+    /* توحيد الأرقام العربية والهندية والفارسية إلى 0-9 لتعمل في كل عمليات البحث الرقمي */
+    .replace(/[٠-٩]/g, function(d){ return String(d.charCodeAt(0) - 0x0660); })
+    .replace(/[۰-۹]/g, function(d){ return String(d.charCodeAt(0) - 0x06F0); })
     .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
     .replace(/[إأآٱ]/g, "ا")
     .replace(/ى/g, "ي")
