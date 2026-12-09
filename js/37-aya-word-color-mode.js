@@ -381,6 +381,19 @@ const madinahSvg=madinahLayer.querySelector('svg');
  }
 
  // تشغيل تسجيل مستقل للكلمة من Quran.com، دون قصّها من تسجيل القارئ.
+ // واجهة انتظار صريحة: لا يبدأ صوت الصفحة قبل اكتمال ملف الكلمات ومحاذاته.
+ window.__ayaPrepareWordPage=async function(n){
+  const target=Number(n)||pageNumber();
+  if(!enabled||!isWordColorReader(selectedReader))return;
+  await loadWordsForPage(target);
+  if(activePage!==target||!layer.querySelector('svg'))return;
+  await waitForPageLayout();
+  if(activePage===target&&enabled&&isWordColorReader(selectedReader)){
+   align();
+   layer.style.visibility='';
+  }
+ };
+
  let ayaWordAudio=null, standaloneWordElement=null;
  window.__ayaHasWordAudioTargetAtPoint=function(clientX,clientY){
   /* كشف موضع الكلمة مستقل عن حالة تفعيل التوقيت؛ نحتاجه لمنع تشغيل الآية عند 700ms حتى لو كانت تهيئة التلوين ما زالت جارية. */
