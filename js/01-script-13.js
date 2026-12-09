@@ -1608,43 +1608,26 @@ if(
 
 function getSurahNumberForPage(pageNumber){
   /*
-    للشاطري: عند صفحة بداية سورة جديدة نختار السورة التي بدأت
-    في الصفحة نفسها، ولا نرجع للسورة السابقة التي قد تظهر في
-    getSurahsOnPage بسبب امتداد آخر آياتها إلى الصفحة التالية.
-    بقية القراء يحتفظون بالسلوك السابق دون تغيير.
+    اختر آخر سورة بدأَت في الصفحة الحالية أو قبلها.
+    لا نستخدم getSurahsOnPage()[0] هنا؛ فهذه القائمة تضم أحياناً
+    السورة السابقة التي تمتد آخر آياتها إلى صفحة بداية السورة الجديدة،
+    وهذا يجعل الصوت يعود إلى السورة السابقة عند التقليب بين السور
+    القصيرة، خصوصاً في الجزء الثلاثين.
   */
-  if(selectedReader === "shatri"){
-    const p = Number(pageNumber) || 1;
-    let matchedSurah = 1;
-    for(let i = 0; i < surahs.length; i++){
-      const startPage = Number(surahs[i][1]);
-      if(Number.isFinite(startPage) && startPage <= p){
-        matchedSurah = i + 1;
-      }else if(startPage > p){
-        break;
-      }
-    }
-    return matchedSurah;
-  }
-
-  if(typeof getSurahsOnPage === "function"){
-    const list = getSurahsOnPage(pageNumber);
-    if(list && list.length) return list[0];
-  }
+  const p = Number(pageNumber) || 1;
+  let matchedSurah = 1;
 
   for(let i = 0; i < surahs.length; i++){
     const startPage = Number(surahs[i][1]);
-    const nextStart =
-      i < surahs.length - 1
-        ? Number(surahs[i + 1][1])
-        : TOTAL_PAGES + 1;
-
-    if(pageNumber >= startPage && pageNumber < nextStart){
-      return i + 1;
+    if(!Number.isFinite(startPage)) continue;
+    if(startPage <= p){
+      matchedSurah = i + 1;
+    }else{
+      break;
     }
   }
 
-  return 1;
+  return matchedSurah;
 }
 
 function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
