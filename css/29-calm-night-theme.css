@@ -1,0 +1,85 @@
+/* ثيم ليلي هادئ — طبقة ألوان مستقلة فوق الواجهة الزجاجية.
+   لا يغيّر صفحة المصحف أو طبقات الآيات أو مواضع الكلمات. */
+body.theme-night-calm,
+body.theme-night-calm html {
+  background:#101820 !important;
+  background-image:none !important;
+}
+body.theme-night-calm .app,
+body.theme-night-calm .reader,
+body.theme-night-calm .page-area { background:transparent !important; }
+body.theme-night-calm .app::before {
+  background:linear-gradient(180deg,#111c26 0%,#172431 55%,#101820 100%) !important;
+}
+body.theme-night-calm .reader-info-top,
+body.theme-night-calm .reader-page-number {
+  background:rgba(25,39,52,.96) !important;
+  border-color:rgba(190,210,225,.13) !important;
+  color:#e8eef2 !important;
+}
+body.theme-night-calm .menu-button {
+  background:#243746 !important;border-color:#405363 !important;color:#f0f4f6 !important;
+  box-shadow:0 5px 18px #0006 !important;backdrop-filter:none !important;
+}
+body.theme-night-calm .player,
+body.theme-night-calm .side-menu,
+body.theme-night-calm .popup-box,
+body.theme-night-calm .download-picker-box {
+  background:#1b2935 !important;background-color:#1b2935 !important;
+  border:1px solid #354957 !important;backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;color:#edf2f5 !important;
+  box-shadow:0 12px 30px #0007 !important;
+}
+body.theme-night-calm .side-menu h2,
+body.theme-night-calm .popup-header h2,
+body.theme-night-calm .download-picker-header h3 { color:#f3f6f8 !important; }
+body.theme-night-calm .menu-item,
+body.theme-night-calm .popup-item,
+body.theme-night-calm .download-picker-item,
+body.theme-night-calm .glass-picker-btn,
+body.theme-night-calm .download-glass-picker,
+body.theme-night-calm .player .reader-select,
+body.theme-night-calm .player .bottom-selection-card select {
+  background:#263947 !important;border:1px solid #405564 !important;
+  color:#edf3f6 !important;box-shadow:none !important;
+}
+body.theme-night-calm .menu-item:active,
+body.theme-night-calm .popup-item:active,
+body.theme-night-calm .download-picker-item:active { background:#304858 !important; }
+body.theme-night-calm .interface-style-selector {
+  background:#202f3b !important;border-color:#405564 !important;
+}
+body.theme-night-calm .interface-style-title,
+body.theme-night-calm .interface-style-btn { color:#edf3f6 !important; }
+body.theme-night-calm .interface-style-btn {
+  background:#263947 !important;border-color:#405564 !important;
+}
+body.theme-night-calm .interface-style-btn.active {
+  background:#477e69 !important;border-color:#619b82 !important;color:#fff !important;
+}
+body.theme-night-calm .reader-name,
+body.theme-night-calm .about-name { color:#a6d8c1 !important; }
+body.theme-night-calm .reader-label,
+body.theme-night-calm .control-text,
+body.theme-night-calm .progress-time,
+body.theme-night-calm .bottom-selection-label,
+body.theme-night-calm .readers-title,
+body.theme-night-calm .search-hint,
+body.theme-night-calm .search-status { color:#c1cdd5 !important; }
+body.theme-night-calm .player .control { color:#a6d8c1 !important; }
+body.theme-night-calm .player .play-button {
+  background:#79b99a !important;color:#10251c !important;box-shadow:none !important;
+}
+body.theme-night-calm .player .progress { background:#344754 !important; }
+body.theme-night-calm .player .progress::-webkit-progress-value { background:#79b99a !important; }
+body.theme-night-calm .player .progress::-moz-progress-bar { background:#79b99a !important; }
+body.theme-night-calm .popup-close,
+body.theme-night-calm .download-picker-close {
+  background:#263947 !important;border-color:#405564 !important;color:#edf3f6 !important;
+}
+body.theme-night-calm .reader-picker-search,
+body.theme-night-calm .search-input {
+  background:#263947 !important;color:#edf3f6 !important;border-color:#405564 !important;
+}
+/* حافظ على ورقة المصحف بيضاء كما هي وعلى ألوان تمييز الآيات والكلمات. */
+body.theme-night-calm .page { background:#fff !important; }
