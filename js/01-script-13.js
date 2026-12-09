@@ -28,7 +28,7 @@ let highlightColor = localStorage.getItem("highlightColor") || "#168443";
 function getShadeFillAlpha(){ return 0.50; }
 function getShadeStrokeAlpha(){ return 0.28; }
 
-let startX = 0;
+let standardSwipeTouch = null;
 
 const page =
   document.getElementById("quranPage");
@@ -218,13 +218,21 @@ window.__ayaNavigateMushafPage = function(delta){
    يُلغى إذا نجح ضغط مطوّل على آية حتى لا تتغيّر الصفحة بالخطأ
 ========================= */
 
+// معالج سحب المصحف العادي: اربط نهاية اللمسة ببدايتها نفسها،
+ // وارفض اللمسات المتعددة والسحب العمودي واللمسات الملغاة.
 pageArea.addEventListener(
   "touchstart",
   e=>{
-
-    startX =
-      e.touches[0].clientX;
-
+    if(e.touches.length !== 1){
+      standardSwipeTouch = null;
+      return;
+    }
+    const touch = e.changedTouches[0] || e.touches[0];
+    standardSwipeTouch = {
+      id: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY
+    };
   },
   {passive:true}
 );
@@ -232,28 +240,47 @@ pageArea.addEventListener(
 pageArea.addEventListener(
   "touchend",
   e=>{
+    const start = standardSwipeTouch;
+    if(!start) return;
+
+    let endedTouch = null;
+    for(let i=0;i<e.changedTouches.length;i++){
+      if(e.changedTouches[i].identifier === start.id){
+        endedTouch = e.changedTouches[i];
+        break;
+      }
+    }
+    if(!endedTouch) return;
+    standardSwipeTouch = null;
 
     /* لا تقلب الصفحة بعد اختيار آية بالضغط المطوّل */
-    if(typeof longPressTriggered !== "undefined" && longPressTriggered){
-      return;
-    }
+    if(typeof longPressTriggered !== "undefined" && longPressTriggered) return;
 
-    const endX =
-      e.changedTouches[0].clientX;
+    const dx = endedTouch.clientX - start.x;
+    const dy = endedTouch.clientY - start.y;
 
-    const dx =
-      endX - startX;
-
-    if(Math.abs(dx) < 60){
-      return;
-    }
+    // التقليب أفقي فقط؛ تجاهل السحب العمودي أو الحركة القطرية.
+    if(Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
 
     if(dx < 0){
       prevPage();
     }else{
       nextPage();
     }
+  },
+  {passive:true}
+);
 
+pageArea.addEventListener(
+  "touchcancel",
+  e=>{
+    if(!standardSwipeTouch) return;
+    for(let i=0;i<e.changedTouches.length;i++){
+      if(e.changedTouches[i].identifier === standardSwipeTouch.id){
+        standardSwipeTouch = null;
+        break;
+      }
+    }
   },
   {passive:true}
 );
