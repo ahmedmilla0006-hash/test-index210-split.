@@ -759,7 +759,7 @@ function fetchShatriMaryamQuranComTiming(){
             const ayah = Number(entry && entry.ayah);
             const polygon = String(entry && entry.polygon || "").trim();
             if(Number.isInteger(ayah) && ayah >= 1 && ayah <= 98 &&
-               polygon && polygon.split(/\\s+/).length >= 3){
+               polygon && polygon.split(/\s+/).length >= 3){
               candidate.set(ayah,entry);
             }
           });
