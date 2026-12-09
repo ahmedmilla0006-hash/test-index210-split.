@@ -525,13 +525,20 @@
   function updateMushafMenuLabel(){
     if(mushafMenuButton) mushafMenuButton.textContent=enabled?'📖 المصحف: المدينة':'📖 المصحف: العادي';
   }
-  // اعرض مصحف المدينة فقط؛ أخفِ خيار المصحف العادي من القائمة.
+  // أظهر خيار التبديل في القائمة الجانبية، واجعله يبدّل بين المصحفين.
   if(mushafMenuButton){
-    mushafMenuButton.hidden=true;
-    mushafMenuButton.style.display='none';
+    mushafMenuButton.hidden=false;
+    mushafMenuButton.style.display='';
+    mushafMenuButton.addEventListener('click',()=>{
+      setMode(!enabled);
+      updateMushafMenuLabel();
+      if(typeof closeSideMenu==='function') closeSideMenu();
+    });
   }
-  // اجعل مصحف المدينة هو الوضع الدائم عند فتح التطبيق.
-  setMode(true);
+  // استعد آخر وضع اختاره المستخدم؛ الوضع الافتراضي هو المصحف العادي.
+  let savedMushafMode='standard';
+  try{savedMushafMode=localStorage.getItem('ayaMushafMode')||'standard';}catch(e){}
+  setMode(savedMushafMode==='madinah');
   updateMushafMenuLabel();
   pageImage.addEventListener('load',()=>{if(enabled){const n=getPageNumber();if(n!==loadedPage)loadPage(n);}});
   const observer=new MutationObserver(()=>{
