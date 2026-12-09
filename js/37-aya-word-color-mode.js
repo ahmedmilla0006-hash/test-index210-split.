@@ -158,8 +158,9 @@ const madinahSvg=madinahLayer.querySelector('svg');
     if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
     const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
     const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
-    if(!file.audio_url||!hasWordSegments)throw new Error('لا توجد مقاطع توقيت كلمات صالحة لهذا التسجيل');
-    return {url:file.audio_url,timestamps,readerKey,reciterId,audioFileId:file.id||null};
+    // وجود التسجيل يكفي لتوقيت الآيات؛ توقيت الكلمات ميزة إضافية قد لا يوفرها Quran.com لكل سورة.
+    if(!file.audio_url)throw new Error('لا يوجد رابط صوت لهذا التسجيل');
+    return {url:file.audio_url,timestamps,hasWordSegments,readerKey,reciterId,audioFileId:file.id||null};
    })
    .then(data=>{recitationCache.set(key,data);try{const urls=window.__ayaQuranComAudioUrls||(window.__ayaQuranComAudioUrls=Object.create(null));urls[recitationCacheKey(readerKey,s)]=data.url;}catch(e){}return data;})
    .catch(err=>{recitationCache.delete(key);throw err;});
@@ -263,8 +264,16 @@ const madinahSvg=madinahLayer.querySelector('svg');
   const out=new Map();
   for(const verse of recitation.timestamps||[]){
    let start=Infinity,end=0;
+   // الأفضلية لمقاطع الكلمات من التسجيل نفسه إن توفرت.
    for(const seg of verse.segments||[]){if(!Array.isArray(seg)||seg.length<3)continue;const a=Number(seg[1]),b=Number(seg[2]);if(Number.isFinite(a)&&Number.isFinite(b)&&b>a){start=Math.min(start,a);end=Math.max(end,b);}}
-   if(Number.isFinite(start)&&end>start)out.set(verse.verse_key,{start_time:start,end_time:end});
+   // بعض تسجيلات Quran.com (ومنها الشاطري في مريم) توفر توقيت الآية فقط.
+   // نستخدم timestamp_from/to من نفس التسجيل دون طلب مصدر توقيت بديل.
+   if(!(Number.isFinite(start)&&end>start)){
+    const a=Number(verse.timestamp_from),b=Number(verse.timestamp_to);
+    if(Number.isFinite(a)&&Number.isFinite(b)&&b>a){start=a;end=b;}
+   }
+   const verseKey=String(verse.verse_key||'');
+   if(verseKey&&Number.isFinite(start)&&end>start)out.set(verseKey,{start_time:start,end_time:end});
   }
   return out;
  }
