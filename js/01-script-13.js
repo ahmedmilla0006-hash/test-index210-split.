@@ -673,7 +673,8 @@ function removeIncompleteTimingCache(cacheKey){
 
 /* توقيت خاص بالشاطري/مريم من Quran.com؛ مفتاح مستقل كي لا نخلط كاش MP3Quran. */
 function fetchShatriMaryamQuranComTiming(){
-  const cacheKey = "shatri:19:qurancom-v1";
+  /* v2: تضمين مضلعات الآيات حتى يعمل تلوين الآية والاختيار في المصحف العادي. */
+  const cacheKey = "shatri:19:qurancom-v2-ayah-geometry";
   if(timingCache[cacheKey] && hasCompleteSurahTiming(timingCache[cacheKey],19)){
     return Promise.resolve(tagTimingItems(timingCache[cacheKey],19));
   }
@@ -736,6 +737,48 @@ function fetchShatriMaryamQuranComTiming(){
         if(ayah > 1 && item.start_time < list[ayah-2].end_time - 100) return [];
         list.push(item);
       }
+
+      /*
+        توقيت Quran.com يبقى هو المرجع للصوت والكلمات.
+        نضيف فقط مضلعات الآيات من Ayat Timing API؛ فهي بيانات مواضع
+        لا تغيّر التوقيت، وتتيح التلوين والضغط على الآية في المصحف العادي.
+        نجرب توقيت الشاطري أولاً ثم التوقيت العام كمصدر هندسي احتياطي.
+      */
+      let geometryByAyah = new Map();
+      for(const geometryReadId of [4,54]){
+        try{
+          const geometryResponse = await fetch(
+            TIMING_API + "?surah=19&read=" + geometryReadId,
+            {cache:"force-cache"}
+          );
+          if(!geometryResponse.ok) continue;
+          const geometryData = await geometryResponse.json();
+          if(!Array.isArray(geometryData)) continue;
+          const candidate = new Map();
+          geometryData.forEach(entry=>{
+            const ayah = Number(entry && entry.ayah);
+            const polygon = String(entry && entry.polygon || "").trim();
+            if(Number.isInteger(ayah) && ayah >= 1 && ayah <= 98 &&
+               polygon && polygon.split(/\\s+/).length >= 3){
+              candidate.set(ayah,entry);
+            }
+          });
+          if(candidate.size === 98){
+            geometryByAyah = candidate;
+            break;
+          }
+        }catch(e){}
+      }
+
+      if(geometryByAyah.size === 98){
+        list.forEach(item=>{
+          const geometry = geometryByAyah.get(Number(item.ayah));
+          if(!geometry) return;
+          item.polygon = geometry.polygon;
+          /* رقم الصفحة مأخوذ من Quran.com، ونستخدم هندسة المصدر فقط. */
+        });
+      }
+
       timingCache[cacheKey] = list;
       try{ localStorage.setItem("ayaTiming:"+cacheKey,JSON.stringify(list)); }catch(e){}
       return tagTimingItems(list,19);
