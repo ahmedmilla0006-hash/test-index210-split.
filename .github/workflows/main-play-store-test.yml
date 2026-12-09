@@ -312,8 +312,10 @@ jobs:
 
               word_rows = []
               word_refs = set()
+              canonical_word_refs = set()
               word_occurrences = 0
               word_segments = 0
+              canonical_word_segments = 0
               for row in word_data.get("rows", []):
                   if not (
                       isinstance(row, list) and len(row) == 6
@@ -335,17 +337,30 @@ jobs:
                       ):
                           raise SystemExit(f"Invalid QUA word segment: {reader['slug']} {ref}")
                       word_segments += 1
-                  word_rows.append([ref, words])
+                  # QUA publishes a full occurrence timeline. Only the one
+                  # canonical take per verse belongs in this app's normal
+                  # single-pass chapter playback; repeated/partial takes are
+                  # retained in the source archive but must not compete for
+                  # the same mushaf word highlight.
+                  if canonical:
+                      if ref in canonical_word_refs:
+                          raise SystemExit(f"Multiple canonical QUA word rows: {reader['slug']} {ref}")
+                      canonical_word_refs.add(ref)
+                      canonical_word_segments += len(words)
+                      word_rows.append([ref, words])
 
               if (
                   word_occurrences != word_meta.get("occurrence_count")
                   or len(word_refs) != 6236
-                  or word_segments < 60000
+                  or len(canonical_word_refs) != 6236
+                  or len(word_rows) != 6236
+                  or canonical_word_segments < 60000
               ):
                   raise SystemExit(
                       f"QUA word coverage mismatch for {reader['slug']}: "
                       f"occurrences={word_occurrences}, verses={len(word_refs)}, "
-                      f"words={word_segments}"
+                      f"canonical={len(canonical_word_refs)}, "
+                      f"canonical_segments={canonical_word_segments}"
                   )
 
               verse_rows = []
