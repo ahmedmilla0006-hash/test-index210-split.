@@ -1653,7 +1653,7 @@ jobs:
 
           # Apply after Capacitor's normal Activity initialization.
           match = re.search(
-              r"(@Override\\s+protected\\s+void\\s+onCreate\\s*\\(\\s*Bundle\\s+savedInstanceState\\s*\\)\\s*\\{)",
+              r"(@Override\\s+(?:public|protected)\\s+void\\s+onCreate\\s*\\(\\s*Bundle\\s+savedInstanceState\\s*\\)\\s*\\{)",
               source
           )
           if not match:
