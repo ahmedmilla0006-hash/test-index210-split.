@@ -9,7 +9,6 @@
  const QURAN_COM_RECITER_IDS=Object.freeze({shatri:4,minshawi:9,afasy:7,sudais:3,hani:5,husary:6,abdulbasitMujawwad:1,shuraim:10,yasser:174});
  const QUA_WORD_TIMING_READERS=Object.freeze({
   afasyCaliforniaTrial:{slug:'mishary_rashid_al_afasy_2008_qdc',wordUrl:'data/qua/afasy-california/word_timestamps.json',verseUrl:'data/qua/afasy-california/verse_timestamps.json'},
-  islamSobhi:{slug:'islam_sobhi_way2quran',wordUrl:'data/qua/islam-sobhi/word_timestamps.json',verseUrl:'data/qua/islam-sobhi/verse_timestamps.json'},
   khalidJalil:{slug:'khalid_al_jaleel_mp3quran',wordUrl:'data/qua/khalid-jalil/word_timestamps.json',verseUrl:'data/qua/khalid-jalil/verse_timestamps.json'},
   yasser:{slug:'yasser_al_dosari_tarteel',wordUrl:'data/qua/yasser-dosari/word_timestamps.json',verseUrl:'data/qua/yasser-dosari/verse_timestamps.json'},
   ajmy:{slug:'ahmed_al_ajmi_mp3quran',wordUrl:'data/qua/ahmed-ajmi/word_timestamps.json',verseUrl:'data/qua/ahmed-ajmi/verse_timestamps.json'},
@@ -456,7 +455,6 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(found!==activeWord){
    const previousWord=activeWord;
    clearWord();activeWord=found;
-   if(selectedReader==='islamSobhi')recordIslamSobhiDiagnostic('word-transition',{previousWord,word:found,wordStartMs:found&&wordRanges.get(found)?wordRanges.get(found).find(r=>Number(r[2])===playingSurah)?.[0]??null:null,wordEndMs:found&&wordRanges.get(found)?wordRanges.get(found).find(r=>Number(r[2])===playingSurah)?.[1]??null:null});
   }
   if(found){
    const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
@@ -520,12 +518,6 @@ const madinahSvg=madinahLayer.querySelector('svg');
   align();
  }
 
- // مزامنة فورية خاصة بإسلام صبحي عند التقليب اليدوي؛ بقية القراء دون تغيير.
- window.__ayaWordColorPageChanged=function(page){
-  if(!enabled||selectedReader!=='islamSobhi')return;
-  const target=Math.max(1,Math.min(604,Number(page)||pageNumber()));
-  loadWordsForPage(target);
- };
  async function prepareSurah(surah){
   const token=++prepareToken;
   const readerKey=selectedReader;
@@ -533,65 +525,6 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(!enabled||token!==prepareToken||selectedReader!==readerKey)return;
   return data;
  }
- // تشخيص إسلام صبحي فقط: يسجل انتقالات الكلمات ومطابقة ملف الصوت دون تغيير التوقيت أو التشغيل.
- const islamSobhiDiagnostic=[];
- function recordIslamSobhiDiagnostic(reason,extra={}){
-  if(selectedReader!=='islamSobhi')return;
-  const surah=Number(currentAudioSurah||timingSurahLoaded||getSurahNumberForPage(currentPage));
-  const urls=window.__ayaQUAAudioChapterUrls;
-  const expected=urls&&urls.islamSobhi&&urls.islamSobhi[String(surah)]||'';
-  const actual=audio.currentSrc||audio.src||'';
-  const cleanUrl=value=>{try{const u=new URL(value,location.href);return u.origin+u.pathname;}catch(e){return String(value||'').split('?')[0];}};
-  const row=Object.assign({
-   at:new Date().toISOString(),
-   reason,
-   reader:selectedReader,
-   page:Number(currentPage)||null,
-   currentAudioSurah:Number(currentAudioSurah)||null,
-   timingSurahLoaded:Number(timingSurahLoaded)||null,
-   audioCurrentTimeMs:Math.round((Number(audio.currentTime)||0)*1000),
-   audioDurationMs:Number.isFinite(audio.duration)?Math.round(audio.duration*1000):null,
-   playbackRate:Number(audio.playbackRate)||1,
-   paused:!!audio.paused,
-   readyState:Number(audio.readyState),
-   networkState:Number(audio.networkState),
-   audioCurrentSrc:actual,
-   audioSrcAttribute:audio.getAttribute('src')||'',
-   expectedQuaAudioUrl:expected,
-   sourceMatchesExpected:!!expected&&cleanUrl(actual)===cleanUrl(expected),
-   wordTimeMs:Math.round((Number(audio.currentTime)||0)*1000-150)
-  },extra);
-  islamSobhiDiagnostic.push(row);
-  if(islamSobhiDiagnostic.length>500)islamSobhiDiagnostic.splice(0,islamSobhiDiagnostic.length-500);
-  return row;
- }
- window.__ayaGetIslamSobhiWordDiagnostic=function(){
-  const rows=islamSobhiDiagnostic.slice();
-  console.table(rows);
-  return rows;
- };
- window.__ayaClearIslamSobhiWordDiagnostic=function(){islamSobhiDiagnostic.length=0;return true;};
- window.__ayaCopyIslamSobhiWordDiagnostic=async function(){
-  const value=JSON.stringify(islamSobhiDiagnostic,null,2);
-  if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);return true;}
-  return value;
- };
- const islamSobhiDiagButton=document.createElement('button');
- islamSobhiDiagButton.type='button';
- islamSobhiDiagButton.textContent='نسخ تشخيص تظليل إسلام صبحي';
- islamSobhiDiagButton.style.cssText='position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom, 0px) + 78px);z-index:10050;padding:9px 12px;border:1px solid #777;border-radius:9px;background:#fff;color:#111;font:13px sans-serif;box-shadow:0 2px 8px #0003;display:none';
- islamSobhiDiagButton.addEventListener('click',async()=>{
-  const value=JSON.stringify(islamSobhiDiagnostic,null,2);
-  try{
-   if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(value);alert('تم نسخ سجل التشخيص. أرسله هنا.');}
-   else{window.prompt('انسخ سجل التشخيص:',value);}
-  }catch(error){window.prompt('انسخ سجل التشخيص:',value);}
- });
- document.body.appendChild(islamSobhiDiagButton);
- setInterval(()=>{islamSobhiDiagButton.style.display=selectedReader==='islamSobhi'?'block':'none';},500);
- audio.addEventListener('loadedmetadata',()=>recordIslamSobhiDiagnostic('loadedmetadata'));
- audio.addEventListener('canplay',()=>recordIslamSobhiDiagnostic('canplay'));
- audio.addEventListener('playing',()=>recordIslamSobhiDiagnostic('playing'));
  function logAudioSourceCheck(reason){
   if(!enabled||!isQuranComReader(selectedReader))return;
   const readerKey=selectedReader,s=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
@@ -789,7 +722,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
 
   // ثبّت معالجات توقيت القارئ الجديد فوراً قبل أن يستدعي المشغل
   // loadTimingForCurrentSurah في نفس حدث التبديل؛ تأخيرها إلى الإطار التالي
-  // كان يسمح بتحميل توقيت القارئ السابق/الافتراضي لإسلام صبحي.
+  // كان يسمح بتحميل توقيت القارئ السابق/الافتراضي قبل تثبيت معالجات القارئ الجديد.
   if((isQuranComReader(selectedReader)||isQuaWordTimingReader(selectedReader))&&!timingHooksInstalled){
    if(enabled)disable(false);
    enable();
