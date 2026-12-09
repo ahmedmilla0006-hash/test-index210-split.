@@ -1,0 +1,161 @@
+name: Inspect QUA four reader archives
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download official QUA v5.1.0 archives and verify SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/qua
+          download() {
+            local file="$1" sha="$2"
+            curl --fail --location --retry 3 --retry-delay 2 \
+              "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/$file" \
+              --output "/tmp/qua/$file"
+            echo "$sha  /tmp/qua/$file" | sha256sum --check -
+          }
+          download "abu_bakr_al_shatri_tarteel.zip" "557b4fe85c3199710bc1ed1ca1486f33597ae21d7f0555304d34f94c7aed4673"
+          download "mishary_rashid_al_afasy_2008_qdc.zip" "79e23fa04ce964bb9ac50678e6b4f26f2de562b95c47b961ce3615593bfb36ac"
+          download "mohammed_siddiq_al_minshawi_mp3quran.zip" "4bc6ef35220bdc3f24834e901f2f66bc92345bdf44361af3eea6b511df964763"
+          download "saud_al_shuraim_tarteel.zip" "f043d7a17a484a5fe8a197e88c2ae1a7d8b7aa2a3f362dd4a5e25fdf1351cb64"
+
+      - name: Extract and validate verse and word timings
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+          import gzip, json, zipfile
+
+          sources = {
+              "shatri": ("abu_bakr_al_shatri_tarteel.zip", "abu_bakr_al_shatri_tarteel"),
+              "afasy": ("mishary_rashid_al_afasy_2008_qdc.zip", "mishary_rashid_al_afasy_2008_qdc"),
+              "minshawi": ("mohammed_siddiq_al_minshawi_mp3quran.zip", "mohammed_siddiq_al_minshawi_mp3quran"),
+              "shuraim": ("saud_al_shuraim_tarteel.zip", "saud_al_shuraim_tarteel"),
+          }
+          out_root = Path("qua-four-reader-output")
+          out_root.mkdir()
+
+          def read_gzip_json(bundle, filename):
+              matches = [n for n in bundle.namelist() if Path(n).name == filename]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one {filename}; found {len(matches)}")
+              with bundle.open(matches[0]) as raw:
+                  with gzip.GzipFile(fileobj=raw) as stream:
+                      return json.load(stream)
+
+          report = {"release": "v5.1.0", "readers": {}}
+          for key, (archive_name, expected_slug) in sources.items():
+              archive = Path("/tmp/qua") / archive_name
+              with zipfile.ZipFile(archive) as bundle:
+                  verse = read_gzip_json(bundle, "verse_timestamps.json.gz")
+                  word = read_gzip_json(bundle, "word_timestamps.json.gz")
+
+              def check_meta(data, tier):
+                  meta = data.get("_meta", {})
+                  expected = {
+                      "slug": expected_slug,
+                      "tier": tier,
+                      "units": "ms",
+                      "audio_category": "by_surah",
+                      "schema_version": 3,
+                  }
+                  for field, value in expected.items():
+                      if meta.get(field) != value:
+                          raise SystemExit(
+                              f"{key}: {tier} metadata mismatch for {field}: "
+                              f"{meta.get(field)!r} != {value!r}"
+                          )
+                  return meta
+
+              vm = check_meta(verse, "verse")
+              wm = check_meta(word, "word")
+
+              verse_rows, verse_refs, canonical_refs = [], set(), set()
+              occurrences = 0
+              for row in verse.get("rows", []):
+                  if not (isinstance(row, list) and len(row) == 5
+                          and isinstance(row[0], str) and isinstance(row[3], bool)):
+                      raise SystemExit(f"{key}: malformed verse timing row")
+                  ref, start, end, canonical, silence_after = row
+                  if not isinstance(start, int) or not isinstance(end, int) or end <= start:
+                      raise SystemExit(f"{key}: invalid verse interval for {ref}")
+                  occurrences += 1
+                  verse_refs.add(ref)
+                  if canonical:
+                      if ref in canonical_refs:
+                          raise SystemExit(f"{key}: duplicate canonical verse {ref}")
+                      canonical_refs.add(ref)
+                      verse_rows.append([ref, start, end])
+
+              if (occurrences != vm.get("occurrence_count")
+                      or len(verse_refs) != vm.get("verse_count")
+                      or len(verse_refs) != 6236
+                      or canonical_refs != verse_refs
+                      or len(verse_rows) != 6236):
+                  raise SystemExit(
+                      f"{key}: verse coverage failed; occurrences={occurrences}, "
+                      f"unique={len(verse_refs)}, canonical={len(canonical_refs)}, "
+                      f"meta={vm}"
+                  )
+
+              word_rows, word_segments = [], 0
+              for row in word.get("rows", []):
+                  if not (isinstance(row, list) and len(row) == 6
+                          and isinstance(row[5], list)):
+                      raise SystemExit(f"{key}: malformed word timing row")
+                  word_rows.append([row[0], row[5]])
+                  word_segments += len(row[5])
+
+              if (len(word_rows) != wm.get("occurrence_count")
+                      or len(word_rows) != occurrences
+                      or word_segments == 0):
+                  raise SystemExit(
+                      f"{key}: word coverage failed; rows={len(word_rows)}, "
+                      f"segments={word_segments}, meta={wm}"
+                  )
+
+              target = out_root / key
+              target.mkdir()
+              (target / "verse_timestamps.json").write_text(
+                  json.dumps({"format_version": 1, "source_slug": expected_slug,
+                              "rows": verse_rows}, ensure_ascii=False,
+                             separators=(",", ":")), encoding="utf-8")
+              (target / "word_timestamps.json").write_text(
+                  json.dumps({"format_version": 1, "source_slug": expected_slug,
+                              "rows": word_rows}, ensure_ascii=False,
+                             separators=(",", ":")), encoding="utf-8")
+
+              report["readers"][key] = {
+                  "source_slug": expected_slug,
+                  "verse_occurrences": occurrences,
+                  "unique_verses": len(verse_refs),
+                  "canonical_verses": len(verse_rows),
+                  "word_occurrence_rows": len(word_rows),
+                  "word_segments": word_segments,
+                  "verse_metadata": vm,
+                  "word_metadata": wm,
+                  "status": "PASS"
+              }
+              print(f"{key}: PASS — {len(verse_rows)} verses; {word_segments} word segments")
+
+          (out_root / "inspection-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          print("All four QUA archives passed structural and coverage checks.")
+          PY
+
+      - name: Upload extracted timings and inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: qua-four-reader-validated-timings
+          path: qua-four-reader-output/
+          if-no-files-found: error
+          retention-days: 14
