@@ -195,13 +195,12 @@ jobs:
 
           rm -f "$QUA_ZIP"
 
-      - name: Package official QUA timings for the five additional reciters
+      - name: Package official QUA timings for the four additional reciters
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p /tmp/qua-five
           declare -A ASSETS=(
-            [islam_sobhi_way2quran.zip]="20d4c4301f25b72eabe4e9d663628708584ff2155ce4d2e441bd734115f8ad05"
             [khalid_al_jaleel_mp3quran.zip]="308d1b996beaf9dbe8201d16e447f119d683e2f84ea34362f3b30dc8ea42ba49"
             [yasser_al_dosari_tarteel.zip]="2b0b175811c15f6db99c0c5ec050f2fcca21505de43e3f82c96461e1d61ff77e"
             [ahmed_al_ajmi_mp3quran.zip]="a56acb9501347505869c91da0611c2ec447de8a1be2060c1909753b5dfca09d0"
@@ -222,13 +221,6 @@ jobs:
           expected_script = "ba53671fdab77ba11ffda0010357d2ed3f23b07cf7a958be0ae3f9809f683395"
 
           readers = [
-              {
-                  "zip": "islam_sobhi_way2quran.zip",
-                  "reader_key": "islamSobhi",
-                  "slug": "islam_sobhi_way2quran",
-                  "directory": "islam-sobhi",
-                  "server": "https://media.way2quran.com/islam-sobhi/hafs-an-asim/",
-              },
               {
                   "zip": "khalid_al_jaleel_mp3quran.zip",
                   "reader_key": "khalidJalil",
@@ -347,20 +339,11 @@ jobs:
                           raise SystemExit(f"Multiple canonical QUA word rows: {reader['slug']} {ref}")
                       canonical_word_refs.add(ref)
                       canonical_word_segments += len(words)
-                  if canonical or reader["reader_key"] != "islamSobhi":
-                      word_rows.append([ref, words])
+                  word_rows.append([ref, words])
 
               if (
                   word_occurrences != word_meta.get("occurrence_count")
                   or len(word_refs) != 6236
-                  or (
-                      reader["reader_key"] == "islamSobhi"
-                      and (
-                          len(canonical_word_refs) != 6236
-                          or len(word_rows) != 6236
-                          or canonical_word_segments < 60000
-                      )
-                  )
               ):
                   raise SystemExit(
                       f"QUA word coverage mismatch for {reader['slug']}: "
@@ -396,10 +379,6 @@ jobs:
                   or len(canonical_refs) != 6236
                   or len(verse_rows) != 6236
                   or canonical_refs != word_refs
-                  or (
-                      reader["reader_key"] == "islamSobhi"
-                      and canonical_refs != canonical_word_refs
-                  )
               ):
                   raise SystemExit(
                       f"QUA verse coverage mismatch for {reader['slug']}: "
