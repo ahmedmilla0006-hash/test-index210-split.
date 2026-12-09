@@ -58,7 +58,7 @@
     const areaHeight=pageArea.clientHeight;
     if(!areaWidth||!areaHeight) return;
     let ratio=1;
-    const viewBox=(svg.getAttribute('viewBox')||'').trim().split(/[\\s,]+/).map(Number);
+    const viewBox=(svg.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(Number);
     if(viewBox.length===4&&viewBox[2]>0&&viewBox[3]>0) ratio=viewBox[2]/viewBox[3];
     else{
       const width=parseFloat(svg.getAttribute('width'));
