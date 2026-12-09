@@ -110,84 +110,73 @@
     }
   }
 
+  function cleanReaderName(value){
+    return String(value || "").replace(/^\\s*(?:الشيخ|شيخ)\\s+/,"").trim();
+  }
+  function normalizeReaderSearch(value){
+    return String(value || "").toLowerCase().replace(/[\\u064B-\\u065F\\u0670]/g,"")
+      .replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+      .replace(/الشيخ|شيخ/g,"").replace(/[^\\p{L}\\p{N}]+/gu," ").trim();
+  }
+  function getReaderFavorites(){
+    try{ const v=JSON.parse(localStorage.getItem("ayaFavoriteReaders") || "[]"); return new Set(Array.isArray(v)?v.map(String):[]); }
+    catch(e){ return new Set(); }
+  }
+  function saveReaderFavorites(favorites){
+    try{ localStorage.setItem("ayaFavoriteReaders", JSON.stringify(Array.from(favorites))); }catch(e){}
+  }
   function buildReaderList(){
-    const list = $("readerPickerList");
-    const sel = $("readerSelect");
+    const list=$("readerPickerList"), sel=$("readerSelect"), search=$("readerPickerSearch");
     if(!list || !sel) return;
-
-    list.innerHTML = "";
-    const current = selectedReader || sel.value;
-    let selectedBtn = null;
-
-    /*
-     * قائمة قراء التظليل تُبنى مباشرة من RECITERS، وليس من خيارات select.
-     * أي قارئ ليس listenOnly يظهر هنا، وبذلك لا يختفي السديس وبقية القراء
-     * الذين لديهم timingId بسبب اختلاف محتوى القائمة القديمة.
-     */
-    const activeRewaya = (localStorage.getItem("ayaQiraat") === "warsh") ? "warsh" : "hafs";
-    // القراء الداعمون لتظليل الكلمة أولاً، ثم بقية القراء؛ والأبجدية حسب الاسم.
-    const wordHighlightReaders = new Set([
-      "ajmy", "idrees", "islamSobhi", "khalidJalil",
-      "afasyCaliforniaTrial", "yasser",
-      "shatri", "husary", "shuraim", "minshawi", "afasy"
-    ]);
-    const allReaderKeys = Object.keys(RECITERS || {});
-    const sortReadersAlphabetically = (a, b) =>
-      String(RECITERS[a]?.name || a).localeCompare(
-        String(RECITERS[b]?.name || b), "ar"
-      );
-    const orderedReaderKeys = [
-      ...allReaderKeys.filter(key => wordHighlightReaders.has(key)).sort(sortReadersAlphabetically),
-      ...allReaderKeys.filter(key => !wordHighlightReaders.has(key)).sort(sortReadersAlphabetically)
-    ];
-    orderedReaderKeys.forEach(function(key){
-      const r = RECITERS[key];
-      if(!r || r.listenOnly || (r.rewaya || "hafs") !== activeRewaya) return;
-
-      /* تأكد أن القارئ موجود أيضاً في select حتى تعمل آلية onchange الحالية. */
-      let opt = Array.from(sel.options).find(function(o){ return o.value === key; });
-      if(!opt){
-        opt = document.createElement("option");
-        opt.value = key;
-        opt.textContent = r.name || key;
-        sel.appendChild(opt);
+    list.innerHTML="";
+    const current=selectedReader || sel.value;
+    const activeRewaya=(localStorage.getItem("ayaQiraat")==="warsh")?"warsh":"hafs";
+    const wordHighlightReaders=new Set(["ajmy","idrees","islamSobhi","khalidJalil","afasyCaliforniaTrial","yasser","shatri","husary","shuraim","minshawi","afasy"]);
+    const favorites=getReaderFavorites(), query=normalizeReaderSearch(search?search.value:"");
+    const keys=Object.keys(RECITERS||{}).filter(key=>{
+      const r=RECITERS[key]; return !!r && !r.listenOnly && (r.rewaya||"hafs")===activeRewaya;
+    });
+    keys.sort((a,b)=>cleanReaderName(RECITERS[a].name||a).localeCompare(cleanReaderName(RECITERS[b].name||b),"ar"));
+    let visible=0;
+    keys.forEach(key=>{
+      const r=RECITERS[key], name=cleanReaderName(r.name||key);
+      if(query && !normalizeReaderSearch(name).includes(query)) return;
+      let opt=Array.from(sel.options).find(o=>o.value===key);
+      if(!opt){ opt=document.createElement("option"); opt.value=key; opt.textContent=name; sel.appendChild(opt); }
+      const row=document.createElement("div");
+      row.className="reader-picker-row"+(key===current?" is-current":"");
+      const choose=document.createElement("button");
+      choose.type="button"; choose.className="reader-picker-choice"; choose.setAttribute("aria-label","اختيار "+name);
+      const wrap=document.createElement("span"); wrap.className="reader-picker-name-wrap";
+      const nameEl=document.createElement("span"); nameEl.className="reader-picker-name"; nameEl.textContent=name; wrap.appendChild(nameEl);
+      if(wordHighlightReaders.has(key)){
+        const badge=document.createElement("span"); badge.className="reader-picker-word-support"; badge.textContent="يدعم تظليل الكلمة"; wrap.appendChild(badge);
       }
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "popup-item" + (key === current ? " glass-selected" : "");
-      btn.textContent = (r.name || key) +
-        (wordHighlightReaders.has(key) ? " (يدعم تظليل الكلمة)" : "");
-
-      btn.onclick = function(){
-        /* غيّر القارئ فعلياً ثم شغّل نفس مسار التبديل الأصلي */
-        selectedReader = key;
-        try{ localStorage.setItem("quranReader", key); }catch(e){}
-        sel.value = key;
-        try{
-          sel.dispatchEvent(new Event("change", { bubbles: true }));
-        }catch(e){
-          /* دعم WebView قديم */
-          try{
-            var ev = document.createEvent("HTMLEvents");
-            ev.initEvent("change", true, false);
-            sel.dispatchEvent(ev);
-          }catch(e2){}
-        }
-        try{ syncReaderLabel(); }catch(e){}
-        closeOverlay($("readerPickerOverlay"));
+      choose.appendChild(wrap);
+      choose.onclick=function(){
+        selectedReader=key; try{localStorage.setItem("quranReader",key);}catch(e){}
+        sel.value=key;
+        try{sel.dispatchEvent(new Event("change",{bubbles:true}));}
+        catch(e){try{const ev=document.createEvent("HTMLEvents");ev.initEvent("change",true,false);sel.dispatchEvent(ev);}catch(e2){}}
+        try{syncReaderLabel();}catch(e){} closeOverlay($("readerPickerOverlay"));
       };
-
-      list.appendChild(btn);
-      if(key === current) selectedBtn = btn;
+      const star=document.createElement("button");
+      star.type="button"; star.className="reader-picker-favorite"+(favorites.has(key)?" is-favorite":"");
+      star.textContent=favorites.has(key)?"★":"☆";
+      star.setAttribute("aria-label",favorites.has(key)?"إزالة من المفضلة":"إضافة إلى المفضلة");
+      star.setAttribute("aria-pressed",favorites.has(key)?"true":"false");
+      star.onclick=function(e){
+        e.preventDefault();e.stopPropagation();
+        if(favorites.has(key))favorites.delete(key);else favorites.add(key);
+        saveReaderFavorites(favorites);star.classList.toggle("is-favorite",favorites.has(key));
+        star.textContent=favorites.has(key)?"★":"☆";
+        star.setAttribute("aria-label",favorites.has(key)?"إزالة من المفضلة":"إضافة إلى المفضلة");
+        star.setAttribute("aria-pressed",favorites.has(key)?"true":"false");
+      };
+      row.appendChild(star);row.appendChild(choose);list.appendChild(row);visible++;
     });
-
-    requestAnimationFrame(function(){
-      list.scrollTop = 0;
-      if(selectedBtn){
-        try{ selectedBtn.scrollIntoView({block:"nearest"}); }catch(e){}
-      }
-    });
+    if(!visible){const empty=document.createElement("div");empty.className="reader-picker-empty";empty.textContent="لا يوجد قارئ بهذا الاسم";list.appendChild(empty);}
+    requestAnimationFrame(()=>{list.scrollTop=0;const active=list.querySelector(".reader-picker-row.is-current");if(active&&!query){try{active.scrollIntoView({block:"nearest"});}catch(e){}}});
   }
 
   function buildSurahList(){
@@ -265,6 +254,7 @@
     const sClose = $("surahPickerClose");
     const rSel = $("readerSelect");
     const sSel = $("surahSelect");
+    const readerSearch = $("readerPickerSearch");
 
     if(rBtn) rBtn.onclick = function(){
       buildReaderList();
@@ -279,6 +269,7 @@
     if(rOv) rOv.addEventListener("click", function(e){ if(e.target === rOv) closeOverlay(rOv); });
     if(sOv) sOv.addEventListener("click", function(e){ if(e.target === sOv) closeOverlay(sOv); });
 
+    if(readerSearch) readerSearch.addEventListener("input", buildReaderList);
     if(rSel) rSel.addEventListener("change", syncReaderLabel);
     if(sSel) sSel.addEventListener("change", syncSurahLabel);
 
