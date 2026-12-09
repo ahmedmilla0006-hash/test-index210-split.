@@ -48,16 +48,40 @@
     if(n<1||n>604||pageSourceCache.has(n)||pageSourceRequests.has(n)) return;
     getPageSource(n).catch(()=>{});
   }
-  // طابق إطار SVG مع مستطيل صورة المصحف العادي الفعلي، لا مع كامل مساحة القارئ.
+  // احسب إطار صفحة المدينة من أبعاد SVG ومساحة القارئ نفسها،
+  // دون قراءة موضع/حجم صورة المصحف العادي.
   function alignMadinahLayer(){
     if(!enabled) return;
-    const pageRect=pageImage.getBoundingClientRect();
-    const areaRect=pageArea.getBoundingClientRect();
-    if(!pageRect.width||!pageRect.height) return;
-    layer.style.left=(pageRect.left-areaRect.left+pageArea.scrollLeft-pageArea.clientLeft)+'px';
-    layer.style.top=(pageRect.top-areaRect.top+pageArea.scrollTop-pageArea.clientTop)+'px';
-    layer.style.width=pageRect.width+'px';
-    layer.style.height=pageRect.height+'px';
+    const svg=layer.querySelector('svg');
+    if(!svg) return;
+    const areaWidth=pageArea.clientWidth;
+    const areaHeight=pageArea.clientHeight;
+    if(!areaWidth||!areaHeight) return;
+    let ratio=1;
+    const viewBox=(svg.getAttribute('viewBox')||'').trim().split(/[\\s,]+/).map(Number);
+    if(viewBox.length===4&&viewBox[2]>0&&viewBox[3]>0) ratio=viewBox[2]/viewBox[3];
+    else{
+      const width=parseFloat(svg.getAttribute('width'));
+      const height=parseFloat(svg.getAttribute('height'));
+      if(width>0&&height>0) ratio=width/height;
+    }
+    const style=getComputedStyle(pageArea);
+    const padL=parseFloat(style.paddingLeft)||0;
+    const padR=parseFloat(style.paddingRight)||0;
+    const padT=parseFloat(style.paddingTop)||0;
+    const padB=parseFloat(style.paddingBottom)||0;
+    const availableWidth=Math.max(1,areaWidth-padL-padR);
+    const availableHeight=Math.max(1,areaHeight-padT-padB-8);
+    let height=Math.min(availableHeight,availableWidth/ratio);
+    let width=height*ratio;
+    const userScale=Math.max(0.7,Math.min(2.2,Number(localStorage.getItem('quranPageScale'))||1));
+    width*=userScale;height*=userScale;
+    const centerX=padL+(availableWidth/2);
+    const centerY=padT+(availableHeight/2);
+    layer.style.left=(centerX-width/2+pageArea.scrollLeft-pageArea.clientLeft)+'px';
+    layer.style.top=(centerY-height/2+pageArea.scrollTop-pageArea.clientTop)+'px';
+    layer.style.width=width+'px';
+    layer.style.height=height+'px';
   }
   function getPageNumber(){
     // currentPage هو المرجع الفوري بعد التقليب؛ لا نعتمد على src للصورة
