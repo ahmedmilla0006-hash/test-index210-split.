@@ -114,7 +114,10 @@
     return String(value || "").replace(/^\s*(?:الشيخ|شيخ)\s+/,"").trim();
   }
   function normalizeReaderSearch(value){
-    return String(value || "").toLowerCase().replace(/[\u064B-\u065F\u0670]/g,"")
+    return String(value || "").toLowerCase()
+      .replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x0660);})
+      .replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x06F0);})
+      .replace(/[\u064B-\u065F\u0670]/g,"")
       .replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
       .replace(/الشيخ|شيخ/g,"").replace(/[^\p{L}\p{N}]+/gu," ").trim();
   }
