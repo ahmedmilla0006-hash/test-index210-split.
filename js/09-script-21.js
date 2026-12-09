@@ -181,67 +181,73 @@
 
   function buildSurahList(){
     ensureSurahOptions();
-    const list = $("surahPickerList");
-    const sel = $("surahSelect");
+    const list=$("surahPickerList"), sel=$("surahSelect"), search=$("surahPickerSearch");
     if(!list || !sel) return;
-    list.innerHTML = "";
-    const current = String(sel.value || "");
-    let fallback = current;
+    list.innerHTML="";
+    const current=String(sel.value || "");
+    let fallback=current;
     if(!fallback){
       try{
-        fallback = String(
-          (typeof currentAudioSurah !== "undefined" && currentAudioSurah)
-            ? currentAudioSurah
-            : (typeof getSurahNumberForPage === "function"
-                ? getSurahNumberForPage(typeof currentPage !== "undefined" ? currentPage : 1)
-                : "")
-        );
-      }catch(e){ fallback = ""; }
+        fallback=String((typeof currentAudioSurah!=="undefined" && currentAudioSurah)
+          ? currentAudioSurah
+          : (typeof getSurahNumberForPage==="function"
+              ? getSurahNumberForPage(typeof currentPage!=="undefined"?currentPage:1) : ""));
+      }catch(e){fallback="";}
     }
-
-    /* قائمة ثابتة من 1 إلى 114 — الفاتحة أولاً دائماً */
-    var names = null;
-    if(typeof surahs !== "undefined" && Array.isArray(surahs) && surahs.length >= 114){
-      names = surahs.map(function(s){ return s[0]; });
+    let names=null;
+    if(typeof surahs!=="undefined" && Array.isArray(surahs) && surahs.length>=114){
+      names=surahs.map(s=>s[0]);
     }
-    if(!names || names.length < 114){
-      names = [];
-      for(var oi = 0; oi < sel.options.length; oi++){
-        var op = sel.options[oi];
-        if(!op.value) continue;
-        names[parseInt(op.value, 10) - 1] = (op.textContent || "").replace(/^\d+\s*[-–—.]\s*/, "").trim();
+    if(!names || names.length<114){
+      names=[];
+      for(let oi=0;oi<sel.options.length;oi++){
+        const op=sel.options[oi]; if(!op.value) continue;
+        names[parseInt(op.value,10)-1]=(op.textContent||"").replace(/^\\d+\\s*[-–—.]\\s*/,"").trim();
       }
     }
-    /* أسماء احتياطية إن نقصت */
-    var fallbackNames = ["الفاتحة","البقرة","آل عمران","النساء","المائدة"];
-    for(var n = 1; n <= 114; n++){
-      var label = (names && names[n - 1]) ? names[n - 1] : (fallbackNames[n - 1] || ("سورة " + n));
-      var num = String(n);
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "popup-item" + (num === String(fallback) ? " glass-selected" : "");
-      btn.textContent = num + " - " + label;
-      btn.setAttribute("data-surah", num);
-      (function(surahNum){
-        btn.onclick = function(){
-          ensureSurahOptions();
-          sel.value = surahNum;
-          try{ sel.dispatchEvent(new Event("change", { bubbles: true })); }catch(e){}
-          syncSurahLabel();
-          closeOverlay($("surahPickerOverlay"));
-        };
-      })(num);
-      list.appendChild(btn);
+    const query=normalizeReaderSearch(search?search.value:"");
+    let visible=0;
+    for(let n=1;n<=114;n++){
+      const label=(names && names[n-1])?names[n-1]:("سورة "+n);
+      const num=String(n);
+      const normalizedName=normalizeReaderSearch(label);
+      if(query && !normalizedName.includes(query) && !num.includes(query.replace(/\\s/g,""))) continue;
+      const row=document.createElement("div");
+      row.className="reader-picker-row surah-picker-row"+(num===String(fallback)?" is-current":"");
+      row.setAttribute("data-surah",num);
+      const choose=document.createElement("button");
+      choose.type="button";
+      choose.className="reader-picker-choice";
+      choose.setAttribute("aria-label","اختيار سورة "+label);
+      const wrap=document.createElement("span");
+      wrap.className="reader-picker-name-wrap";
+      const nameEl=document.createElement("span");
+      nameEl.className="reader-picker-name";
+      nameEl.textContent=num+" - "+label;
+      wrap.appendChild(nameEl);
+      choose.appendChild(wrap);
+      choose.onclick=function(){
+        ensureSurahOptions();
+        sel.value=num;
+        try{sel.dispatchEvent(new Event("change",{bubbles:true}));}
+        catch(e){try{const ev=document.createEvent("HTMLEvents");ev.initEvent("change",true,false);sel.dispatchEvent(ev);}catch(e2){}}
+        syncSurahLabel();
+        closeOverlay($("surahPickerOverlay"));
+      };
+      row.appendChild(choose);
+      list.appendChild(row);
+      visible++;
     }
-    /* ابدأ من أعلى القائمة حتى تظهر الفاتحة */
-    list.scrollTop = 0;
+    if(!visible){
+      const empty=document.createElement("div");
+      empty.className="reader-picker-empty";
+      empty.textContent="لا توجد سورة بهذا الاسم أو الرقم";
+      list.appendChild(empty);
+    }
     requestAnimationFrame(function(){
-      list.scrollTop = 0;
-      try{
-        var first = list.querySelector('.popup-item[data-surah="1"]');
-        if(first) first.scrollIntoView({ block: "start" });
-        list.scrollTop = 0;
-      }catch(e){}
+      list.scrollTop=0;
+      const active=list.querySelector(".surah-picker-row.is-current");
+      if(active && !query){try{active.scrollIntoView({block:"nearest"});}catch(e){}}
     });
   }
 
@@ -255,6 +261,7 @@
     const rSel = $("readerSelect");
     const sSel = $("surahSelect");
     const readerSearch = $("readerPickerSearch");
+    const surahSearch = $("surahPickerSearch");
 
     if(rBtn) rBtn.onclick = function(){
       if(readerSearch) readerSearch.value = "";
@@ -262,6 +269,7 @@
       openOverlay(rOv);
     };
     if(sBtn) sBtn.onclick = function(){
+      if(surahSearch) surahSearch.value = "";
       buildSurahList();
       openOverlay(sOv);
     };
@@ -271,6 +279,7 @@
     if(sOv) sOv.addEventListener("click", function(e){ if(e.target === sOv) closeOverlay(sOv); });
 
     if(readerSearch) readerSearch.addEventListener("input", buildReaderList);
+    if(surahSearch) surahSearch.addEventListener("input", buildSurahList);
     if(rSel) rSel.addEventListener("change", syncReaderLabel);
     if(sSel) sSel.addEventListener("change", syncSurahLabel);
 
