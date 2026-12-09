@@ -46,10 +46,13 @@
     if(save){try{localStorage.setItem(KEY,style)}catch(e){}}
   }
   let saved='new';
+  let migrateClassic=false;
   try{
     const s=localStorage.getItem(KEY);
-    if(s==='old'||s==='new') saved=s;
+    if(s==='old') migrateClassic=true;
+    else if(s==='new') saved='new';
   }catch(e){}
   buttons.forEach(b=>b.addEventListener('click',()=>apply(b.dataset.interfaceStyle,true)));
-  apply(saved,false);
+  /* الخيار الكلاسيكي مخفي؛ ننقل من كان محفوظاً عليه إلى الزجاجي دون حذف وظائف التوافق القديمة. */
+  apply(saved,migrateClassic);
 })();
