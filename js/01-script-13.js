@@ -3359,6 +3359,8 @@ let ayaReaderSwitchToken = 0;
 
 readerSelect.onchange = async ()=>{
   const thisReaderSwitchToken = ++ayaReaderSwitchToken;
+  /* ألغِ أي انتقال صفحة ينتظر توقيت القارئ السابق قبل تبديل مصدر الصوت. */
+  audioPageToken++;
 
   /* احفظ موضع الصوت قبل أي انتظار، حتى نحدد الآية نفسها حتى لو كان التمييز مغلقاً */
   const wasPlaying = audio && !audio.paused;
