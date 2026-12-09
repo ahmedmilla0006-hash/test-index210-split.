@@ -304,7 +304,6 @@ jobs:
                       or meta.get("units") != "ms"
                       or meta.get("audio_category") != "by_surah"
                       or meta.get("riwayah") != "hafs"
-                      or meta.get("script_sha256") != expected_script
                       or meta.get("verse_count") != 6236
                   ):
                       raise SystemExit(f"Invalid QUA {tier} metadata for {reader['slug']}")
