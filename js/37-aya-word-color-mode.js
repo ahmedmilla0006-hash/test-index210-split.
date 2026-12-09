@@ -515,6 +515,13 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(p!==activePage){loadWordsForPage(p);preloadWordData(p);}
   align();
  }
+
+ // مزامنة فورية خاصة بإسلام صبحي عند التقليب اليدوي؛ بقية القراء دون تغيير.
+ window.__ayaWordColorPageChanged=function(page){
+  if(!enabled||selectedReader!=='islamSobhi')return;
+  const target=Math.max(1,Math.min(604,Number(page)||pageNumber()));
+  loadWordsForPage(target);
+ };
  async function prepareSurah(surah){
   const token=++prepareToken;
   const readerKey=selectedReader;
