@@ -1457,9 +1457,9 @@ const RECITERS = {
     name: "الشيخ محمد صديق المنشاوي",
     server: "https://server10.mp3quran.net/minsh/",
     timingId: 112,
-    complete: true
-,
-    quaWordTiming: true  },
+    complete: true,
+    quaWordTiming: true
+  },
   husary: {
     name: "الشيخ محمود خليل الحصري",
     server: "https://server13.mp3quran.net/husr/",
@@ -1470,9 +1470,9 @@ const RECITERS = {
     name: "أبو بكر الشاطري",
     server: "https://server11.mp3quran.net/shatri/",
     timingId: 4,
-    complete: true
-,
-    quaWordTiming: true  },
+    complete: true,
+    quaWordTiming: true
+  },
   idrees: {
     name: "إدريس أبكر",
     server: "https://cdn.mp3quran.net/audio/idrees-abkar/r1/",
@@ -1490,9 +1490,9 @@ const RECITERS = {
     name: "مشاري العفاسي",
     server: "https://server8.mp3quran.net/afs/",
     timingId: 123,
-    complete: true
-,
-    quaWordTiming: true  },
+    complete: true,
+    quaWordTiming: true
+  },
   yasser: {
     name: "الشيخ ياسر الدوسري",
     server: "https://audio-cdn.tarteel.ai/quran/surah/yasserAlDosari/murattal/mp3/",
@@ -1548,9 +1548,9 @@ const RECITERS = {
     name: "الشيخ سعود الشريم",
     server: "https://server7.mp3quran.net/shur/",
     timingId: 31,
-    complete: true
-,
-    quaWordTiming: true  },
+    complete: true,
+    quaWordTiming: true
+  },
   kurdi: {
     name: "الشيخ رعد الكردي",
     server: "https://server6.mp3quran.net/kurdi/",
