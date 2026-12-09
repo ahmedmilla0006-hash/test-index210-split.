@@ -626,8 +626,13 @@ function getSurahsOnPage(pageNumber){
 */
 let pageHitTiming = [];
 let pageHitTimingPage = 0;   /* رقم الصفحة التي بُني لها pageHitTiming */
-let pageHitTimingToken = 0;  /* لإلغاء نتائج الطلبات القديمة عند تغيير الصفحة بسرعة */
-let audioPageToken = 0;      /* لمنع سباق updateAudioSource عند قلب الصفحات بسرعة */
+let pageHitTimingToken = 0;  /* إلغاء نتائج الصفحات القديمة */
+let pageHitTimingReader = "";
+let pageHitTimingLoaded = false;
+let pageHitTimingPromise = null;
+let pageHitTimingPendingPage = 0;
+let pageHitTimingPendingReader = "";
+let audioPageToken = 0;      /* يمنع اعتماد انتقال صوت قديم بعد تقليب أحدث */
 
 /* وسم كل عنصر توقيت برقم سورته (_surah) لأن الـ API لا يعيد رقم السورة داخل العنصر */
 function tagTimingItems(items, surahNumber){
@@ -852,40 +857,83 @@ async function fetchTimingForSurah(surahNumber){
 */
 async function loadPageHitTiming(pageNumber){
   const p = Number(pageNumber) || currentPage;
-  const token = ++pageHitTimingToken;
-  const surahList = getSurahsOnPage(p);
+  const readerKey = String(selectedReader || "");
 
-  if(!surahList.length){
-    pageHitTiming = [];
-    pageHitTimingPage = p;
-    return [];
+  /* كل المستهلكين للصفحة والقارئ نفسيهما يشتركون في الطلب والنتيجة ذاتها. */
+  if(
+    pageHitTimingPage === p &&
+    pageHitTimingReader === readerKey &&
+    pageHitTimingLoaded
+  ){
+    return pageHitTiming;
   }
 
-  const parts = await Promise.all(
-    surahList.map(s => fetchTimingForSurah(s))
-  );
+  if(
+    pageHitTimingPromise &&
+    pageHitTimingPendingPage === p &&
+    pageHitTimingPendingReader === readerKey
+  ){
+    return pageHitTimingPromise;
+  }
 
-  /* تجاهل النتيجة إن تغيّرت الصفحة أثناء التحميل */
-  if(token !== pageHitTimingToken) return pageHitTiming;
+  const token = ++pageHitTimingToken;
+  pageHitTimingPendingPage = p;
+  pageHitTimingPendingReader = readerKey;
+  pageHitTimingLoaded = false;
 
-  const merged = [];
-  parts.forEach((list, idx)=>{
-    const surahNum = surahList[idx];
-    list.forEach(item=>{
-      const pg = pageFromTiming(item, item._surah || surahNum);
-      /*
-        نعتمد على حقل page من Timing API (مثال: بقية النبأ = 583.svg).
-        إن غاب page نُبقي الآية كاحتياط للسور القصيرة جداً.
-      */
-      if(pg === p || pg == null){
-        merged.push(item);
-      }
+  const task = (async ()=>{
+    const surahList = getSurahsOnPage(p);
+
+    if(!surahList.length){
+      if(token !== pageHitTimingToken || readerKey !== String(selectedReader || "")) return [];
+      pageHitTiming = [];
+      pageHitTimingPage = p;
+      pageHitTimingReader = readerKey;
+      pageHitTimingLoaded = true;
+      return [];
+    }
+
+    const parts = await Promise.all(
+      surahList.map(s => fetchTimingForSurah(s))
+    );
+
+    /* لا نعتمد بيانات صفحة أو قارئ تغيّرا أثناء الجلب. */
+    if(token !== pageHitTimingToken || readerKey !== String(selectedReader || "")){
+      return [];
+    }
+
+    const merged = [];
+    parts.forEach((list, idx)=>{
+      const surahNum = surahList[idx];
+      list.forEach(item=>{
+        const pg = pageFromTiming(item, item._surah || surahNum);
+        /*
+          بعض الصفحات تضم آخر آيات السورة السابقة وأول آيات التالية؛
+          لذلك نجلب السورتين ثم نحدد الآية العليا من مواضعها الفعلية.
+        */
+        if(pg === p || pg == null){
+          merged.push(item);
+        }
+      });
     });
-  });
 
-  pageHitTiming = merged;
-  pageHitTimingPage = p;
-  return pageHitTiming;
+    pageHitTiming = merged;
+    pageHitTimingPage = p;
+    pageHitTimingReader = readerKey;
+    pageHitTimingLoaded = true;
+    return merged;
+  })();
+
+  pageHitTimingPromise = task;
+  try{
+    return await task;
+  }finally{
+    if(pageHitTimingPromise === task){
+      pageHitTimingPromise = null;
+      pageHitTimingPendingPage = 0;
+      pageHitTimingPendingReader = "";
+    }
+  }
 }
 
 /*
@@ -3209,38 +3257,58 @@ function updateAudioSource(keepPosition = false, options = {}){
     let surahNum = 0;
 
     try{
-      /* آلية index168: احسب بداية الصفحة من توقيت السورة أولاً،
-         مع تصحيح حدّ الآية السابقة لتفادي البدء قبلها أو تكرارها. */
-      surahNum = Number(getSurahNumberForPage(targetPage)) || 0;
-      let surahTiming = [];
-      if(surahNum > 0 && typeof fetchTimingForSurah === "function"){
-        try{ surahTiming = await fetchTimingForSurah(surahNum); }catch(e){}
-      }
+      /*
+        مصدر القرار الوحيد لبداية الصفحة:
+        اجمع توقيت كل السور التي قد تظهر عليها، ثم اختر الآية الأعلى
+        بصرياً. لا نبدأ من getSurahNumberForPage لأن الصفحة قد تضم
+        نهاية سورة وبداية أخرى، وقد تعيد الدالة السورة السابقة.
+      */
+      const pageItems = await loadPageHitTiming(targetPage);
       if(pageToken !== audioPageToken || currentPage !== targetPage) return;
 
-      if(surahTiming.length && typeof seekMsForPageStart === "function"){
-        const calculated = seekMsForPageStart(surahTiming, targetPage, surahNum);
-        if(calculated != null && Number.isFinite(Number(calculated))){
-          seekMs = Number(calculated);
+      let top = getTopmostAyahItem(pageItems);
+
+      /*
+        إذا لم تتضمن بيانات التوقيت مضلعات، استخدم أول سورة لها آية
+        فعلية على الصفحة، بدلاً من تخمين السورة من رقم الصفحة وحده.
+      */
+      if(!top){
+        const candidates = getSurahsOnPage(targetPage);
+        for(const candidateSurah of candidates){
+          const candidateItems = pageItems.filter(item =>
+            Number(item && item._surah) === Number(candidateSurah)
+          );
+          top = getEarliestTimingOnPage(candidateItems, targetPage, candidateSurah);
+          if(top) break;
         }
       }
 
-      /* احتياط عند عدم توفر موضع صالح: افحص توقيتات جميع سور الصفحة. */
-      if(seekMs == null){
-        const items = await loadPageHitTiming(targetPage);
+      if(top){
+        surahNum = Number(top._surah) || 0;
+        const timingKey = selectedReader + ":" + surahNum;
+        let surahTiming = timingCache[timingKey];
+        if(!surahTiming || !surahTiming.length){
+          surahTiming = await fetchTimingForSurah(surahNum);
+        }
         if(pageToken !== audioPageToken || currentPage !== targetPage) return;
-        const top = getTopmostAyahItem(items);
-        if(top){
-          if(top._surah) surahNum = Number(top._surah);
+
+        if(surahTiming.length && typeof seekMsForPageStart === "function"){
+          const calculated = seekMsForPageStart(surahTiming, targetPage, surahNum);
+          if(calculated != null && Number.isFinite(Number(calculated))){
+            seekMs = Number(calculated);
+          }
+        }
+
+        /* إن لم يوجد توقيت صالح في السورة، استخدم توقيت الآية العليا نفسها. */
+        if(seekMs == null){
           const st = Number(top.start_time);
+          if(Number.isFinite(st)) seekMs = st;
           if(Number(top.ayah) === 1 && typeof surahs !== "undefined" &&
              surahs[surahNum - 1] && Number(surahs[surahNum - 1][1]) === targetPage){
             const introMs = typeof getAudioIntroOffsetMs === "function"
               ? getAudioIntroOffsetMs(selectedReader, surahNum)
               : 0;
             seekMs = introMs > 0 ? introMs : 0;
-          }else if(Number.isFinite(st)){
-            seekMs = st;
           }
         }
       }
@@ -3248,7 +3316,25 @@ function updateAudioSource(keepPosition = false, options = {}){
 
     if(pageToken !== audioPageToken || currentPage !== targetPage) return;
 
-    /* احتياط عند عدم توفر بيانات آية الصفحة. */
+    /*
+      احتياط أخير عند انقطاع التوقيت بالكامل: جرّب السور الفعلية
+      على الصفحة بالترتيب، ولا تعتمد على أول رقم سورة افتراضي.
+    */
+    if(!surahNum){
+      const candidates = getSurahsOnPage(targetPage);
+      for(const candidateSurah of candidates){
+        let list = [];
+        try{ list = await fetchTimingForSurah(candidateSurah); }catch(e){}
+        if(pageToken !== audioPageToken || currentPage !== targetPage) return;
+        const first = getEarliestTimingOnPage(list, targetPage, candidateSurah);
+        if(!first) continue;
+        surahNum = Number(candidateSurah);
+        const calculated = seekMsForPageStart(list, targetPage, surahNum);
+        seekMs = calculated != null ? Number(calculated) : Number(first.start_time);
+        break;
+      }
+    }
+
     if(!surahNum){
       surahNum = Number(getSurahNumberForPage(targetPage)) || 1;
     }
