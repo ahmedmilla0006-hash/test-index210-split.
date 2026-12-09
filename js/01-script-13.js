@@ -1607,27 +1607,24 @@ if(
 }
 
 function getSurahNumberForPage(pageNumber){
-  /*
-    اختر آخر سورة بدأَت في الصفحة الحالية أو قبلها.
-    لا نستخدم getSurahsOnPage()[0] هنا؛ فهذه القائمة تضم أحياناً
-    السورة السابقة التي تمتد آخر آياتها إلى صفحة بداية السورة الجديدة،
-    وهذا يجعل الصوت يعود إلى السورة السابقة عند التقليب بين السور
-    القصيرة، خصوصاً في الجزء الثلاثين.
-  */
-  const p = Number(pageNumber) || 1;
-  let matchedSurah = 1;
+  if(typeof getSurahsOnPage === "function"){
+    const list = getSurahsOnPage(pageNumber);
+    if(list && list.length) return list[0];
+  }
 
   for(let i = 0; i < surahs.length; i++){
     const startPage = Number(surahs[i][1]);
-    if(!Number.isFinite(startPage)) continue;
-    if(startPage <= p){
-      matchedSurah = i + 1;
-    }else{
-      break;
+    const nextStart =
+      i < surahs.length - 1
+        ? Number(surahs[i + 1][1])
+        : TOTAL_PAGES + 1;
+
+    if(pageNumber >= startPage && pageNumber < nextStart){
+      return i + 1;
     }
   }
 
-  return matchedSurah;
+  return 1;
 }
 
 function getAudioUrl(readerKey, pageNumber, explicitSurah = null){
@@ -3201,55 +3198,52 @@ function updateAudioSource(keepPosition = false, options = {}){
     return;
   }
 
-  /* قلب صفحة: ابدأ من أعلى الصفحة (مع منع سباق القلب السريع) */
+  /* قلب صفحة: ابدأ دائماً من أول آية ظاهرة أعلى الصفحة الجديدة،
+     مع تحديد السورة من بيانات الآية نفسها، وليس من تخمين رقم السورة للصفحة.
+     هذا يعمل أيضاً عندما تحتوي الصفحة على نهاية سورة وبداية سورة أخرى. */
   const pageToken = ++audioPageToken;
   const targetPage = currentPage;
 
-  /* حدّث اسم السورة في واجهة المشغّل فوراً حسب الصفحة الحالية،
-     ثم اجلب التوقيت وحدد موضع البداية قبل تحميل ملف الصوت الجديد. */
-  let initialPageSurah = getSurahNumberForPage(targetPage);
-  currentAudioSurah = Number(initialPageSurah) || currentAudioSurah;
-  try{
-    if(typeof syncPlayerSurahUI === "function" && currentAudioSurah){
-      syncPlayerSurahUI(currentAudioSurah);
-    }
-  }catch(e){}
-
   const startFromTop = async ()=>{
     let seekMs = null;
-    let surahNum = initialPageSurah;
+    let surahNum = 0;
 
     try{
-      let list = [];
-      try{ list = await fetchTimingForSurah(surahNum); }catch(e){}
+      /* هذه الدالة تجمع توقيتات جميع السور الموجودة على الصفحة. */
+      const items = await loadPageHitTiming(targetPage);
       if(pageToken !== audioPageToken || currentPage !== targetPage) return;
 
-      if(list && list.length && typeof seekMsForPageStart === "function"){
-        const ms = seekMsForPageStart(list, targetPage, surahNum);
-        if(ms != null && Number.isFinite(ms)) seekMs = ms;
-      }
+      const top = getTopmostAyahItem(items);
+      if(top){
+        surahNum = Number(top._surah) || 0;
+        const st = Number(top.start_time);
 
-      if(seekMs == null){
-        const items = await loadPageHitTiming(targetPage);
-        if(pageToken !== audioPageToken || currentPage !== targetPage) return;
-        const top = getTopmostAyahItem(items);
-        if(top){
-          if(top._surah) surahNum = Number(top._surah);
-          const st = Number(top.start_time);
-          if(Number(top.ayah) === 1 && typeof surahs !== "undefined" && surahs[surahNum - 1] &&
-             Number(surahs[surahNum - 1][1]) === targetPage){
-            const introMs = typeof getAudioIntroOffsetMs === "function"
-              ? getAudioIntroOffsetMs(selectedReader, surahNum)
-              : 0;
-            seekMs = introMs > 0 ? introMs : 0;
-          }else if(Number.isFinite(st)) seekMs = st;
+        if(surahNum > 0 && Number(top.ayah) === 1 &&
+           typeof surahs !== "undefined" && surahs[surahNum - 1] &&
+           Number(surahs[surahNum - 1][1]) === targetPage){
+          const introMs = typeof getAudioIntroOffsetMs === "function"
+            ? getAudioIntroOffsetMs(selectedReader, surahNum)
+            : 0;
+          seekMs = introMs > 0 ? introMs : 0;
+        }else if(Number.isFinite(st)){
+          seekMs = st;
         }
       }
     }catch(e){}
 
-    if(pageToken !== audioPageToken || currentPage !== targetPage){
-      return;
+    if(pageToken !== audioPageToken || currentPage !== targetPage) return;
+
+    /* احتياط عند عدم توفر بيانات آية الصفحة. */
+    if(!surahNum){
+      surahNum = Number(getSurahNumberForPage(targetPage)) || 1;
     }
+
+    currentAudioSurah = surahNum;
+    try{
+      if(typeof syncPlayerSurahUI === "function"){
+        syncPlayerSurahUI(currentAudioSurah);
+      }
+    }catch(e){}
 
     applySource(surahNum, seekMs);
   };
