@@ -211,7 +211,11 @@
      if(!markRe.test(a[k]))break;
     }
     let nextIndex=m.next;
-    while(nextIndex<a.length && markRe.test(a[nextIndex]))nextIndex++;
+    while(nextIndex<a.length){
+     const cp=a[nextIndex].codePointAt(0);
+     if((cp>=0x064B&&cp<=0x065F)||cp===0x0670||(cp>=0x06D6&&cp<=0x06ED)||cp===0x0640){nextIndex++;continue;}
+     break;
+    }
     nextLetter=a[nextIndex]||'';
     if(nextLetter)nextMarks=marksAfter(a,nextIndex).marks;
     const afterKasraWithIsti3la=prevHaraka==='ِ'&&ISTI3LA.includes(nextLetter)&&!nextMarks.includes('ِ');
