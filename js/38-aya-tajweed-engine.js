@@ -173,6 +173,62 @@
   }
   return out;
  }
+
+ // Ghunnah: explicit shaddah on noon/meem; contextual nasal rules are linked
+ // by analyzeWords to the corresponding noon/meem rule candidates.
+ function classifyGhunna(word){
+  const a=Array.from(String(word||'')),out=[];
+  for(let i=0;i<a.length;i++){
+   if(a[i]==='ن'||a[i]==='م'){
+    const m=marksAfter(a,i).marks;
+    if(m.includes('ّ'))out.push({rule:'ghunnah_mushaddadah',letter:a[i],index:i,source:'explicit_shaddah'});
+   }
+  }
+  return out;
+ }
+ const ISTI3LA=['خ','ص','ض','غ','ط','ق','ظ'];
+ function classifyTafkhimLetters(word){
+  const a=Array.from(String(word||'')),out=[];
+  for(let i=0;i<a.length;i++)if(ISTI3LA.includes(a[i]))
+   out.push({rule:'tafkhim_letter',letter:a[i],index:i,source:'isti3la_letter'});
+  return out;
+ }
+ function classifyRa(word,options){
+  const a=Array.from(String(word||'')),out=[],opt=options||{};
+  for(let i=0;i<a.length;i++){
+   if(a[i]!=='ر')continue;
+   const m=marksAfter(a,i).marks;
+   let state=null,reason='';
+   if(m.includes('َ')||m.includes('ً')||m.includes('ُ')||m.includes('ٌ')){
+    state='tafkhim';reason='ra_fatha_or_damma';
+   } else if(m.includes('ِ')||m.includes('ٍ')){
+    state='tarqiq';reason='ra_kasra';
+   } else if(m.includes('ْ')||m.includes('ۡ')){
+    let prevHaraka='',nextLetter='';
+    for(let k=i-1;k>=0;k--){if(/[َُِ]/.test(a[k])){prevHaraka=a[k];break;}if(!/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/.test(a[k]))break;}
+    for(let k=m.next;k<a.length;k++)if(/[ء-ي]/.test(a[k])){nextLetter=a[k];break;}
+    if(prevHaraka==='ِ'&&!ISTI3LA.includes(nextLetter)){state='tarqiq';reason=' sakin_ra_after_kasra_no_isti3la';}
+    else if(prevHaraka==='َ'||prevHaraka==='ُ'||ISTI3LA.includes(nextLetter)){state='tafkhim';reason='sakin_ra_context_candidate';}
+   }
+   if(state)out.push({rule:'ra_'+state,letter:'ر',index:i,reason,source:'orthographic_candidate'});
+  }
+  return out;
+ }
+ function classifyLafzAllah(previousWord,word){
+  const s=clean(word||'');
+  if(!(s==='الله'||s==='اللهم'||s.startsWith('الله')))return null;
+  const p=String(previousWord||'');
+  const last=Array.from(p).reverse().find(ch=>/[ء-ي]/.test(ch));
+  let haraka='';
+  if(last){const a=Array.from(p),idx=a.lastIndexOf(last);for(let k=idx+1;k<a.length;k++){if(/[َُِ]/.test(a[k])){haraka=a[k];break;}}}
+  return {rule:haraka==='ِ'?'lafz_allah_tarqiq':'lafz_allah_tafkhim',source:haraka==='ِ'?'preceding_kasra':'default_or_non_kasra'};
+ }
+ function classifyInitialHamza(word){
+  const a=Array.from(String(word||'')),first=a.find(ch=>!/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/.test(ch));
+  if(first==='ٱ'||first==='ا')return {rule:'hamzat_wasl',letter:first,index:a.indexOf(first)};
+  if(['أ','إ','ؤ','ئ','ء'].includes(first))return {rule:'hamzat_qat',letter:first,index:a.indexOf(first)};
+  return null;
+ }
  function analyzeWords(words){
   const out=[];
   for(let i=0;i<words.length;i++){
@@ -193,7 +249,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.6.0-madd-candidates',
+  version:'0.7.0-ghunna-ra-hamza',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
@@ -222,7 +278,7 @@
    madd_badal:'مد البدل',
    madd_lazim:'المد اللازم',
    madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',
-   madd_leen:'مد اللين (يتطلب الوقف)'
+   madd_leen:'مد اللين (يتطلب الوقف)',\n   ghunnah_mushaddadah:'الغنة في النون والميم المشددتين',\n   tafkhim_letter:'حروف الاستعلاء (التفخيم)',\n   ra_tafkhim:'تفخيم الراء',\n   ra_tarqiq:'ترقيق الراء',\n   lafz_allah_tafkhim:'تفخيم لام لفظ الجلالة',\n   lafz_allah_tarqiq:'ترقيق لام لفظ الجلالة',\n   hamzat_wasl:'همزة الوصل',\n   hamzat_qat:'همزة القطع'
   })
  });
 })();
