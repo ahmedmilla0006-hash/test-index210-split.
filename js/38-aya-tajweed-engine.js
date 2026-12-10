@@ -340,7 +340,7 @@
   lam_shamsiyyah:'lam',lam_qamariyyah:'lam',
   madd_tabii:'index',madd_wajib_muttasil:'index',madd_jaiz_munfasil:'index',
   madd_badal:'index',madd_lazim:'index',madd_arid_lissukun:'index',
-  madd_leen:'index',madd_silah_qasirah:'index',madd_silah_tawilah:'index',
+  madd_leen:'index',madd_silah_qasirah:'index',madd_silah_tawilah:'index',qalqalah:'index',
   ghunnah_mushaddadah:'index',tafkhim_letter:'index',ra_tafkhim:'index',
   ra_tarqiq:'index',hamzat_wasl:'index',hamzat_qat:'index',
   lafz_allah_tafkhim:'allah',lafz_allah_tarqiq:'allah'
