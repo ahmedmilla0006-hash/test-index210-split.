@@ -6,7 +6,7 @@
  const audio=document.getElementById('audio');
  if(!pageArea||!madinahLayer||!audio)return;
 
- const QURAN_COM_RECITER_IDS=Object.freeze({shatri:4,minshawi:9,afasy:7,sudais:3,hani:5,husary:6,abdulbasitMujawwad:1,shuraim:10,yasser:174});
+ const QURAN_COM_RECITER_IDS=Object.freeze({shatri:4,minshawi:9,afasy:7,sudais:3,hani:5,husary:6,abdulbasitMujawwad:1,shuraim:10,yasser:174,luhaidan:0});
  const QUA_WORD_TIMING_READERS=Object.freeze({
   afasyCaliforniaTrial:{slug:'mishary_rashid_al_afasy_2008_qdc',wordUrl:'data/qua/afasy-california/word_timestamps.json',verseUrl:'data/qua/afasy-california/verse_timestamps.json'},
   khalidJalil:{slug:'khalid_al_jaleel_mp3quran',wordUrl:'data/qua/khalid-jalil/word_timestamps.json',verseUrl:'data/qua/khalid-jalil/verse_timestamps.json'},
@@ -156,15 +156,24 @@ const madinahSvg=madinahLayer.querySelector('svg');
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
   const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
   if(recitationCache.has(key))return recitationCache.get(key);
-  const task=fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
-   .then(async res=>{
-    if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
-    const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
-    const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
-    // وجود التسجيل يكفي لتوقيت الآيات؛ توقيت الكلمات ميزة إضافية قد لا يوفرها Quran.com لكل سورة.
-    if(!file.audio_url)throw new Error('لا يوجد رابط صوت لهذا التسجيل');
-    return {url:file.audio_url,timestamps,hasWordSegments,readerKey,reciterId,audioFileId:file.id||null};
-   })
+  const sourcePromise=readerKey==='luhaidan'
+   ?fetch('https://cdn.jsdelivr.net/gh/its3li/quran-word-timings@v1.0.0/data/muhammad-al-luhaidan/quran-com/'+String(s).padStart(3,'0')+'.json',{headers:{Accept:'application/json'},cache:'force-cache'})
+     .then(async res=>{
+      if(!res.ok)throw new Error('تعذر تحميل توقيتات محمد اللحيدان للسورة '+s);
+      const data=await res.json(),timestamps=Array.isArray(data.verse_timings)?data.verse_timings:[];
+      const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
+      if(!data.audio_url||!timestamps.length||!hasWordSegments)throw new Error('ملف توقيت محمد اللحيدان غير مكتمل للسورة '+s);
+      return {url:data.audio_url,timestamps,hasWordSegments,readerKey,reciterId:null,audioFileId:null};
+     })
+   :fetch('https://api.quran.com/api/v4/chapter_recitations/'+reciterId+'/'+s+'?segments=true',{headers:{Accept:'application/json'},cache:'no-store'})
+     .then(async res=>{
+      if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
+      const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
+      const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&segmentedWord(seg));
+      if(!file.audio_url)throw new Error('لا يوجد رابط صوت لهذا التسجيل');
+      return {url:file.audio_url,timestamps,hasWordSegments,readerKey,reciterId,audioFileId:file.id||null};
+     });
+  const task=sourcePromise
    .then(data=>{recitationCache.set(key,data);try{const urls=window.__ayaQuranComAudioUrls||(window.__ayaQuranComAudioUrls=Object.create(null));urls[recitationCacheKey(readerKey,s)]=data.url;}catch(e){}return data;})
    .catch(err=>{recitationCache.delete(key);throw err;});
   recitationCache.set(key,task);return task;
