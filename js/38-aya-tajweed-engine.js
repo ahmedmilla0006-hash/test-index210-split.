@@ -140,11 +140,11 @@
  function marksAfter(a,i){let j=i+1,m=[];while(j<a.length&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[j])){m.push(a[j]);j++;}return {next:j,marks:m};}
  function classifyMaddWord(word,nextWord,options){
   const a=Array.from(String(word||'')),b=Array.from(String(nextWord||'')),opt=options||{},out=[];
-  const baseHaraka=(i)=>{for(let k=i-1;k>=0;k--){if(/[\u064B-\u065F]/.test(a[k]))return a[k];if(!/[\u0670\u06D6-\u06ED\u0640]/.test(a[k]))break;}return '';};
+  const baseHaraka=(i)=>{for(let k=i-1;k>=0;k--){if(/[َُِ]/.test(a[k]))return a[k];if(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/.test(a[k]))continue;break;}return '';};
   for(let i=0;i<a.length;i++){
    const ch=a[i],m=marksAfter(a,i),prev=baseHaraka(i);
    const dagger=ch==='ٰ';
-   const carrier=(ch==='ا'&&prev==='َ')||(ch==='و'&&prev==='ُ'&&m.marks.includes('ْ'))||(ch==='ي'&&prev==='ِ'&&m.marks.includes('ْ'))||dagger||m.marks.includes('ٓ');
+   const carrier=(ch==='ا'&&(prev==='َ'||(i>0&&isHamza(a[i-1]))))||(ch==='و'&&prev==='ُ'&&m.marks.includes('ْ'))||(ch==='ي'&&prev==='ِ'&&m.marks.includes('ْ'))||dagger||m.marks.includes('ٓ');
    if(!carrier)continue;
    let rule='madd_tabii',trigger='natural';
    // Madd lazim: a permanent sukun/shadda follows the madd letter in the same word.
