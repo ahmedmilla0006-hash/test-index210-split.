@@ -1,0 +1,9 @@
+/* Optional synchronized auto-scroll mode */
+#ayaAutoScrollToggle{position:absolute;right:14px;top:72px;z-index:24;border:1px solid rgba(255,255,255,.28);border-radius:18px;padding:8px 12px;background:rgba(25,105,65,.92);color:#fff;font:600 12px Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0003;cursor:pointer}
+#ayaAutoScrollToggle[aria-pressed="true"]{background:#185caa}
+#pageArea.aya-auto-scroll-mode{position:relative;display:block;overflow-y:auto;overflow-x:hidden;scroll-behavior:auto;overscroll-behavior:contain}
+#pageArea.aya-auto-scroll-mode>#ayaAutoScrollTrack{position:relative;display:block;width:100%;flex:none}
+#pageArea.aya-auto-scroll-mode .aya-auto-scroll-page{position:relative;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff}
+#pageArea.aya-auto-scroll-mode .aya-auto-scroll-page>img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;transform:none!important;pointer-events:none}
+#pageArea.aya-auto-scroll-mode .aya-auto-scroll-highlight{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#pageArea.aya-auto-scroll-mode>#ayahHighlightLayer{visibility:hidden!important}
