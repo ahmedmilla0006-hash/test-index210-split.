@@ -320,7 +320,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.11.0-qalqalah-stop',
+  version:'0.12.0-idgham-silah',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
