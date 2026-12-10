@@ -138,7 +138,7 @@
   const a=Array.from(String(word||'')),next=nextBase(nextWord,0),out=[];
   // The final ه in the divine name الله is not the pronoun هاء الصلة.
   const plainWord=clean(word);
-  if(plainWord==='الله'||plainWord==='ٱلله'||plainWord==='اللهم'||plainWord==='ٱللهم')return out;
+  if(['الله','ٱلله','اللهم','ٱللهم','لله','والله','فالله','بالله','تالله','فلله','ولله'].includes(plainWord))return out;
   let i=a.length-1;
   while(i>=0&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[i]))i--;
   if(i<0||a[i]!=='ه'||!next)return out;
@@ -425,7 +425,7 @@
     if(nextLetter)targets.push({role:'trigger',wordIndex:result.nextWordIndex,wordKey:nextKey,qpcOffset:nextOffset,letterIndex:Number(nextLetter.getAttribute('data-index')),letterText:nextLetter.getAttribute('data-text')});
    }
   }
-  return {status:targets.length===((Number.isInteger(result.nextWordIndex))?2:1)?'mapped':'partially_mapped',rule:result.rule,targets};
+  const expectedTargets=1+(Number.isInteger(result.triggerIndex)?1:0)+(Number.isInteger(result.nextWordIndex)?1:0);\n  return {status:targets.length===expectedTargets?'mapped':'partially_mapped',rule:result.rule,targets};
  }
  function mapAll(results,words,svgRoot){
   return (results||[]).map(r=>mapOne(r,words,svgRoot));
