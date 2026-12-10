@@ -2,7 +2,7 @@
 <style>body{font:16px system-ui;padding:18px;background:#f6f6f6;color:#222}h2{margin-top:0}table{border-collapse:collapse;width:100%;background:white}td,th{border:1px solid #bbb;padding:9px;text-align:right}.pass{color:#087b32}.fail{color:#b00020}.note{background:#fff4d6;padding:12px;border-radius:8px;margin:12px 0}</style>
 <h2>اختبار محرك التجويد — حفص</h2><p>هذه صفحة اختبار مستقلة؛ لا تغيّر المصحف ولا تلوّن صفحاته.</p>
 <div class="note" id="summary">جارٍ الاختبار…</div><table><thead><tr><th>المثال</th><th>المتوقع</th><th>الناتج</th><th>النتيجة</th></tr></thead><tbody id="rows"></tbody></table>
-<script src="js/38-aya-tajweed-engine.js?v=ra-context-madd-fix-20261210-2"></script><script>
+<script src="js/38-aya-tajweed-engine.js?v=lafzallah-hamza-20261210-4"></script><script>
 (function(){
  const E=window.AyaTajweedEngine, cases=[
   ['مِنْ','آمَنَ','izhar_halq','الإظهار مع الهمزة'],
@@ -123,6 +123,8 @@
   ['لام الجلالة بعد فتح: وَقَالَ اللَّهُ',()=>E.classifyLafzAllah('وَقَالَ','اللَّهُ').rule==='lafz_allah_tafkhim'],
   ['لام الجلالة بعد كسر: بِسْمِ اللَّهِ',()=>E.classifyLafzAllah('بِسْمِ','اللَّهِ').rule==='lafz_allah_tarqiq'],
   ['همزة وصل: ٱهْدِنَا',()=>E.classifyInitialHamza('ٱهْدِنَا').rule==='hamzat_wasl'],
+  ['الألف العارية لا تُصنّف بالتخمين: اَلْحَمْدُ',()=>E.classifyInitialHamza('اَلْحَمْدُ')===null],
+  ['لام الجلالة عند الابتداء: اللَّهُ',()=>E.classifyLafzAllah('','اللَّهُ').rule==='lafz_allah_tafkhim'],
   ['همزة قطع: أَنْعَمْتَ',()=>E.classifyInitialHamza('أَنْعَمْتَ').rule==='hamzat_qat'],
   ['حروف الاستعلاء: صِرَاطَ',()=>E.classifyTafkhimLetters('صِرَاطَ').map(x=>x.letter).join('')==='صط']
  ];
