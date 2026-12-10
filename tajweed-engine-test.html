@@ -2,7 +2,7 @@
 <style>body{font:16px system-ui;padding:18px;background:#f6f6f6;color:#222}h2{margin-top:0}table{border-collapse:collapse;width:100%;background:white}td,th{border:1px solid #bbb;padding:9px;text-align:right}.pass{color:#087b32}.fail{color:#b00020}.note{background:#fff4d6;padding:12px;border-radius:8px;margin:12px 0}</style>
 <h2>اختبار محرك التجويد — حفص</h2><p>هذه صفحة اختبار مستقلة؛ لا تغيّر المصحف ولا تلوّن صفحاته.</p>
 <div class="note" id="summary">جارٍ الاختبار…</div><table><thead><tr><th>المثال</th><th>المتوقع</th><th>الناتج</th><th>النتيجة</th></tr></thead><tbody id="rows"></tbody></table>
-<script src="js/38-aya-tajweed-engine.js?v=intra-noon-meem-20261210-2"></script><script>
+<script src="js/38-aya-tajweed-engine.js?v=qalqalah-explicit-20261210-3"></script><script>
 (function(){
  const E=window.AyaTajweedEngine, cases=[
   ['مِنْ','آمَنَ','izhar_halq','الإظهار مع الهمزة'],
@@ -58,11 +58,22 @@
   [word,w,actual,ok?'ناجح':'فشل — '+label].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=ok?'pass':'fail';tr.appendChild(td)});
   body.appendChild(tr);
  }
+ const qalqalahCases=[
+  ['يَجْعَلُونَ',1,'يَجْعَلُونَ — جيم ساكنة'],
+  ['يَقْطَعُونَ',1,'يَقْطَعُونَ — قاف ساكنة'],
+  ['الْفَلَقِ',0,'الْفَلَقِ — القاف متحركة في الوصل']
+ ];
+ for(const [word,count,label] of qalqalahCases){
+  const got=E.classifyQalqalah(word),ok=got.length===count;if(ok)pass++;
+  const tr=document.createElement('tr');
+  [word,'عدد مواضع القلقلة: '+count,'عدد المواضع: '+got.length,ok?'ناجح':'فشل — '+label].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=ok?'pass':'fail';tr.appendChild(td)});
+  body.appendChild(tr);
+ }
  // Regression: a noon inside the word must not be misread as word-final before the next word.
  const boundary=E.classifyNoonOrTanwin('أَنْعَمْتَ','مِنْ');
  const boundaryOk=boundary===null;if(boundaryOk)pass++;
  const regression=document.createElement('tr');
  ['أَنْعَمْتَ + مِنْ','لا حكم بين الكلمتين بسبب النون الداخلية',boundary?boundary.rule:'null',boundaryOk?'ناجح':'فشل'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=boundaryOk?'pass':'fail';regression.appendChild(td)});body.appendChild(regression);
- document.getElementById('summary').textContent='النتيجة: '+pass+' من '+(cases.length+innerCases.length+innerMeemCases.length+1)+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ويشمل الآن النون والميم داخل الكلمة واختبار منع الخلط بين النون الداخلية وحدود الكلمات؛ ولا يثبت دقة تطبيق الحروف على SVG.';
+ document.getElementById('summary').textContent='النتيجة: '+pass+' من '+(cases.length+innerCases.length+innerMeemCases.length+qalqalahCases.length+1)+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ويشمل الآن النون والميم داخل الكلمة والقلقلة عند السكون الصريح واختبار منع الخلط بين النون الداخلية وحدود الكلمات؛ ولا يثبت دقة تطبيق الحروف على SVG.';
 })();
 </script></html>
