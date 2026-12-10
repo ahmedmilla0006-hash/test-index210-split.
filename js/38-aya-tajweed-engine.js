@@ -97,20 +97,27 @@
   }
   return null;
  }
- function classifyQalqalah(word){
-  const a=Array.from(String(word||''));
-  const marks=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
-  const sukun=/[\u0652\u06E1]/;
-  const out=[];
+ function classifyQalqalah(word,options){
+  const a=Array.from(String(word||'')),opt=options||{};
+  const marks=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
+  const sukun=/[\\u0652\\u06E1]/,out=[];
+  let lastBase=-1;
+  for(let i=a.length-1;i>=0;i--)if(!marks.test(a[i])){lastBase=i;break;}
   for(let i=0;i<a.length;i++){
    if(!AR.qalqalah.includes(a[i]))continue;
    let j=i+1,hasSukun=false,hasShadda=false;
-   while(j<a.length && marks.test(a[j])){
+   while(j<a.length&&marks.test(a[j])){
     if(sukun.test(a[j]))hasSukun=true;
     if(a[j]==='ّ')hasShadda=true;
     j++;
    }
-   if(hasSukun)out.push({rule:'qalqalah',letter:a[i],index:i,source:'explicit_sukun',strength:hasShadda?'akbar':'sughra_explicit'});
+   if(hasSukun){
+    const isStoppedFinal=opt.stop===true&&i===lastBase;
+    out.push({rule:'qalqalah',letter:a[i],index:i,source:isStoppedFinal?'explicit_sukun_and_stop':'explicit_sukun',
+     strength:isStoppedFinal?(hasShadda?'akbar':'kubra'):(hasShadda?'akbar':'sughra_explicit')});
+   } else if(opt.stop===true&&i===lastBase){
+    out.push({rule:'qalqalah',letter:a[i],index:i,source:'explicit_stop_context',strength:hasShadda?'akbar':'kubra'});
+   }
   }
   return out;
  }
@@ -284,7 +291,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.10.0-madd-boundary',
+  version:'0.11.0-qalqalah-stop',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
