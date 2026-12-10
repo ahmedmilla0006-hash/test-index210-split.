@@ -107,6 +107,46 @@ const aboutClose =
 let currentAudioSurah = null;
 let pageHitTimingPrefetchTimer = null;
 
+/* موضع مستقل لكل قارئ وسورة؛ يُستخدم عند فتح التطبيق فقط، لا عند تقليب الصفحات. */
+const AYA_PLAYBACK_POSITION_PREFIX = "ayaPlaybackPosition:";
+let ayaStartupResumePending = true;
+let ayaLastPositionSavedAt = 0;
+function ayaPlaybackPositionKey(readerKey, surahNumber){
+  return AYA_PLAYBACK_POSITION_PREFIX + encodeURIComponent(String(readerKey || "")) + ":" + String(Number(surahNumber) || 0);
+}
+function saveAyaPlaybackPosition(force){
+  try{
+    if(!audio || !selectedReader || window.__ayaAudioSourceSwitching || audio.seeking) return false;
+    const surahNumber = Number(currentAudioSurah || getSurahNumberForPage(currentPage)) || 0;
+    const seconds = Number(audio.currentTime);
+    if(!surahNumber || !Number.isFinite(seconds) || seconds <= 0) return false;
+    const now = Date.now();
+    if(!force && now - ayaLastPositionSavedAt < 900) return false;
+    const record = {
+      reader: String(selectedReader),
+      surah: surahNumber,
+      page: Number(currentPage) || 1,
+      seconds: seconds,
+      savedAt: now
+    };
+    localStorage.setItem(ayaPlaybackPositionKey(selectedReader, surahNumber), JSON.stringify(record));
+    ayaLastPositionSavedAt = now;
+    return true;
+  }catch(e){ return false; }
+}
+function readAyaPlaybackPosition(readerKey, surahNumber){
+  try{
+    const raw = localStorage.getItem(ayaPlaybackPositionKey(readerKey, surahNumber));
+    if(!raw) return null;
+    const record = JSON.parse(raw);
+    if(!record || record.reader !== String(readerKey) ||
+       Number(record.surah) !== Number(surahNumber) ||
+       !Number.isFinite(Number(record.seconds)) || Number(record.seconds) <= 0) return null;
+    return record;
+  }catch(e){ return null; }
+}
+
+
 function schedulePageHitTiming(pageNumber){
   if(pageHitTimingPrefetchTimer){
     clearTimeout(pageHitTimingPrefetchTimer);
@@ -3322,6 +3362,11 @@ function updateAudioSource(keepPosition = false, options = {}){
   const startFromTop = async ()=>{
     let seekMs = null;
     let surahNum = 0;
+    const isInitialOpen = ayaStartupResumePending;
+    ayaStartupResumePending = false;
+    const startupSavedPosition = isInitialOpen
+      ? readAyaPlaybackPosition(selectedReader, currentAudioSurah || getSurahNumberForPage(targetPage))
+      : null;
 
     try{
       /*
@@ -3406,6 +3451,15 @@ function updateAudioSource(keepPosition = false, options = {}){
 
     if(!surahNum){
       surahNum = Number(getSurahNumberForPage(targetPage)) || 1;
+    }
+
+    /* عند فتح التطبيق فقط: استعد الثواني الدقيقة للقارئ/السورة نفسيهما.
+       لا نشتق الموضع من بداية الآية، لأن فروق توقيتات القراء كانت تسبب القفز. */
+    if(startupSavedPosition &&
+       Number(startupSavedPosition.page) === Number(targetPage) &&
+       Number(startupSavedPosition.surah) === Number(surahNum) &&
+       Number(startupSavedPosition.seconds) > 0){
+      seekMs = Number(startupSavedPosition.seconds) * 1000;
     }
 
     currentAudioSurah = surahNum;
@@ -3726,6 +3780,7 @@ audio.addEventListener(
       currentTime.textContent = fmt(audio.currentTime);
       progress.value = audio.duration ? audio.currentTime / audio.duration * 100 : 0;
     }
+    saveAyaPlaybackPosition(false);
     syncHighlight();
     /* أبقِ اسم السورة في المشغّل متزامناً مع التلاوة */
     try{
