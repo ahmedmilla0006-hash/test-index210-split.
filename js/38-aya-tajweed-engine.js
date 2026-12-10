@@ -186,8 +186,8 @@
   for(let i=0;i<a.length;i++){
    const ch=a[i],m=marksAfter(a,i),prev=baseHaraka(i);
    const carrier=(ch==='آ'||(ch==='ا'&&prev==='َ')||
-    (ch==='و'&&prev==='ُ'&&(m.marks.includes('ْ')||m.marks.includes('ۡ')))||
-    (ch==='ي'&&prev==='ِ'&&(m.marks.includes('ْ')||m.marks.includes('ۡ')))||
+    (ch==='و'&&prev==='ُ'&&!m.marks.some(x=>['َ','ُ','ِ','ً','ٌ','ٍ'].includes(x)))||
+    (ch==='ي'&&prev==='ِ'&&!m.marks.some(x=>['َ','ُ','ِ','ً','ٌ','ٍ'].includes(x)))||
     ch==='ٰ'||m.marks.includes('ٓ');
    if(!carrier)continue;
    let rule=ch==='آ'?'madd_badal':'madd_tabii',trigger=ch==='آ'?'hamza_madda':'natural';
