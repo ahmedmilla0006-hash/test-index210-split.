@@ -99,8 +99,8 @@
  }
  function classifyQalqalah(word,options){
   const a=Array.from(String(word||'')),opt=options||{};
-  const marks=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
-  const sukun=/[\\u0652\\u06E1]/,out=[];
+  const marks=/[ً-ٰٟۖ-ۭـ]/;
+  const sukun=/[ْۡ]/,out=[];
   let lastBase=-1;
   for(let i=a.length-1;i>=0;i--)if(!marks.test(a[i])){lastBase=i;break;}
   for(let i=0;i<a.length;i++){
