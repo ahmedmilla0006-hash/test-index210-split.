@@ -1653,8 +1653,7 @@ const RECITERS = {
   luhaidan: {
     name: "الشيخ محمد اللحيدان",
     server: "https://server8.mp3quran.net/lhdan/",
-    complete: true,
-    listenOnly: true
+    complete: true
   },
   jibreen: {
     name: "الشيخ إبراهيم الجبرين",
