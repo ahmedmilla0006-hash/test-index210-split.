@@ -218,7 +218,8 @@
     }
     nextLetter=a[nextIndex]||'';
     if(nextLetter)nextMarks=marksAfter(a,nextIndex).marks;
-    const afterKasraWithIsti3la=prevHaraka==='ِ'&&ISTI3LA.includes(nextLetter)&&!nextMarks.includes('ِ');
+    const immediateAfterRa=a[i+2]||'';
+    const afterKasraWithIsti3la=prevHaraka==='ِ'&&(ISTI3LA.includes(immediateAfterRa)||ISTI3LA.includes(nextLetter))&&!nextMarks.includes('ِ');
     if(afterKasraWithIsti3la){state='tafkhim';reason='sakin_ra_after_kasra_followed_by_isti3la';}
     else if(prevHaraka==='ِ'){state='tarqiq';reason='sakin_ra_after_kasra';}
     else if(prevHaraka==='َ'||prevHaraka==='ُ'||ISTI3LA.includes(nextLetter)){
