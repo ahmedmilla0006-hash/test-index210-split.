@@ -121,6 +121,32 @@
   }
   return out;
  }
+ function classifyIdghamLetters(left,right){
+  const a=Array.from(String(left||'')),r=nextBase(right,0);
+  let i=a.length-1;
+  while(i>=0&&/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/.test(a[i]))i--;
+  if(i<0||!r)return null;
+  const from=a[i],to=r.char;
+  const mutajanis=[['ت','د'],['ت','ط'],['د','ت'],['د','ط'],['ط','ت'],['ط','د'],['ث','ذ'],['ذ','ظ'],['ب','م']];
+  if(mutajanis.some(p=>p[0]===from&&p[1]===to))return {rule:'idgham_mutajanisayn',from,to,source:'hafs_mutajanis_pair'};
+  if((from==='ل'&&to==='ر')||(from==='ق'&&to==='ك'))return {rule:'idgham_mutaqaribayn',from,to,source:'hafs_mutaqarib_pair'};
+  return null;
+ }
+ function classifySilah(word,nextWord){
+  const a=Array.from(String(word||'')),next=nextBase(nextWord,0),out=[];
+  let i=a.length-1;
+  while(i>=0&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[i]))i--;
+  if(i<0||a[i]!=='ه'||!next)return out;
+  const hm=marksAfter(a,i).marks;
+  if(!hm.includes('ُ')&&!hm.includes('ِ'))return out;
+  let p=i-1;
+  while(p>=0&&/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/.test(a[p]))p--;
+  if(p<0)return out;
+  const pm=marksAfter(a,p).marks;
+  if(!pm.some(x=>['َ','ُ','ِ','ً','ٌ','ٍ'].includes(x)))return out;
+  out.push({rule:isHamza(next.char)?'madd_silah_tawilah':'madd_silah_qasirah',letter:'ه',index:i,source:'pronoun_ha_candidate'});
+  return out;
+ }
  function classifyMeemSakin(left,right){
   const s=String(left||'');
   if(!/مْ(?:[\u06D6-\u06ED]|[\u0640])*$/.test(s))return null;
@@ -276,6 +302,9 @@
    if(innerMeem)out.push({rule:innerMeem.rule,wordIndex:i,source:innerMeem.source,trigger:innerMeem.letter,charIndex:innerMeem.index,triggerIndex:innerMeem.triggerIndex});
    const meem=classifyMeemSakin(w,next);
    if(meem)out.push({rule:meem.rule,wordIndex:i,nextWordIndex:i+1,trigger:meem.letter});
+   const idgham=classifyIdghamLetters(w,next);
+   if(idgham)out.push({...idgham,wordIndex:i,nextWordIndex:i+1});
+   for(const silah of classifySilah(w,next))out.push({...silah,wordIndex:i,nextWordIndex:i+1});
    for(const q of classifyQalqalah(w))out.push({...q,wordIndex:i});
    const lam=classifyLamArticle(w);
    if(lam)out.push({...lam,wordIndex:i});
@@ -300,6 +329,8 @@
   classifyQalqalah,
   classifyLamArticle,
   classifyMeemSakin,
+  classifyIdghamLetters,
+  classifySilah,
   classifyMaddWord,
   classifyGhunna,
   classifyTafkhimLetters,
@@ -311,6 +342,8 @@
    izhar_mutlaq:'الإظهار المطلق',
    idgham_ghunnah:'الإدغام بغنة',
    idgham_without_ghunnah:'الإدغام بغير غنة',
+   idgham_mutajanisayn:'إدغام المتجانسين',
+   idgham_mutaqaribayn:'إدغام المتقاربين',
    iqlab:'الإقلاب',
    ikhfa_haqiqi:'الإخفاء الحقيقي',
    izhar_shafawi:'الإظهار الشفوي',
@@ -326,6 +359,8 @@
    madd_lazim:'المد اللازم',
    madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',
    madd_leen:'مد اللين (يتطلب الوقف)',
+   madd_silah_qasirah:'مد الصلة الصغرى (مرشح لهاء الضمير)',
+   madd_silah_tawilah:'مد الصلة الكبرى (مرشح لهاء الضمير قبل الهمز)',
    ghunnah_mushaddadah:'الغنة في النون والميم المشددتين',
    tafkhim_letter:'حروف الاستعلاء (التفخيم)',
    ra_tafkhim:'تفخيم الراء',
