@@ -30,7 +30,7 @@
  const recitationCache=new Map(), pageCache=new Map();
  const quaWordRowsCache=new Map(),quaWordPromises=new Map();
  const quaVerseRowsCache=new Map(),quaVersePromises=new Map();
- let enabled=false, timingHooksInstalled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='';
+ let enabled=false, timingHooksInstalled=false, activeSurah=0, activePage=0, wordRanges=new Map(), activeWord='', activeAyah='';
  let pageToken=0, prepareToken=0, originalGetAudioUrl=null, originalUpdateAudioSource=null;
  let originalFetchTiming=null, originalLoadTiming=null, originalSyncHighlight=null;
 
@@ -39,7 +39,7 @@ const layer=document.createElement('div');
  layer.setAttribute('aria-hidden','true');
  pageArea.appendChild(layer);
  const style=document.createElement('style');
- style.textContent='html.aya-word-only-mode #ayahHighlightLayer{display:none!important;visibility:hidden!important}#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:visible;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer svg path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word:not(.aya-word-active) path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,transparent)!important;stroke:transparent!important;stroke-width:0!important}#ayaWordColorLayer g.word.aya-word-active{filter:drop-shadow(0 0 1.2px rgba(20,105,230,.95)) drop-shadow(0 0 2.4px rgba(20,105,230,.55))}';
+ style.textContent='html.aya-word-only-mode #ayahHighlightLayer{display:none!important;visibility:hidden!important}#ayaWordColorLayer{position:absolute;z-index:11;display:none;pointer-events:none;overflow:visible;background:transparent;mix-blend-mode:normal}#ayaWordColorLayer.active{display:block}#ayaWordColorLayer>svg{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;background:transparent}#ayaWordColorLayer svg path{fill:transparent!important;stroke:transparent!important}#ayaWordColorLayer g.word.aya-ayah-active path,#ayaWordColorLayer g.word.aya-word-active path{fill:var(--aya-word-fill,currentColor)!important;stroke:transparent!important;stroke-width:0!important}';
  document.head.appendChild(style);
 
  function syncWordOnlyLayerMode(){
@@ -168,7 +168,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    if(token===pageToken&&enabled&&layer.classList.contains('active'))align();
   },delay));
  }
- function clearWord(){layer.querySelectorAll('.aya-word-active').forEach(e=>e.classList.remove('aya-word-active'));activeWord=''}
+ function clearWord(){layer.querySelectorAll('.aya-word-active,.aya-ayah-active').forEach(e=>{e.classList.remove('aya-word-active','aya-ayah-active');e.style.removeProperty('--aya-word-fill')});activeWord='';activeAyah=''}
  async function getRecitation(surah,readerKey=selectedReader){
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
   const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
@@ -453,41 +453,43 @@ const madinahSvg=madinahLayer.querySelector('svg');
   }
  };
  function syncWord(){
-  if(!enabled||!isWordColorReader(selectedReader))return;
-  const mode=typeof highlightMode!=='undefined'?highlightMode:'word-color';
-  // تمييز الكلمة يعمل مع التلوين والتظليل ووضع الكلمة فقط.
-  // يتوقف فقط عند اختيار «بدون تمييز».
-  if(!wordHighlightEnabled||audio.paused||!wordRanges.size){clearWord();return;}
-  const t=audio.currentTime*1000-150;let found='',latestStart=-1;
-  // صفحات أواخر المصحف تضم عدة سور قصيرة؛ أزمنة كل سورة تبدأ من الصفر،
-  // لذلك لا نسمح بمقارنة توقيتات سور مختلفة أثناء تشغيل سورة واحدة.
-  const playingSurah=Number(currentAudioSurah||timingSurahLoaded||0);
-  if(!playingSurah){clearWord();return;}
-  for(const [key,ranges] of wordRanges){
-   for(const r of ranges){
-    if(Number(r[2])!==playingSurah)continue;
-    if(t>=r[0]&&t<r[1]&&r[0]>=latestStart){latestStart=r[0];found=key;}
+   if(!enabled||!isWordColorReader(selectedReader))return;
+   if(!wordHighlightEnabled||audio.paused||!wordRanges.size){clearWord();return;}
+   const t=audio.currentTime*1000-150;let found='',latestStart=-1;
+   const playingSurah=Number(currentAudioSurah||timingSurahLoaded||0);
+   if(!playingSurah){clearWord();return;}
+   for(const [key,ranges] of wordRanges){
+    for(const r of ranges){
+     if(Number(r[2])!==playingSurah)continue;
+     if(t>=r[0]&&t<r[1]&&r[0]>=latestStart){latestStart=r[0];found=key;}
+    }
    }
-  }
-  if(found!==activeWord){
-   const previousWord=activeWord;
-   clearWord();activeWord=found;
-  }
-  if(found){
+   if(!found){if(activeWord||activeAyah)clearWord();return;}
+   const ayahKey=found.split(':').slice(0,2).join(':');
+   let wordColor='#168443';
+   try{wordColor=(typeof getAyahDisplayColor==='function'?getAyahDisplayColor():null)||localStorage.getItem('highlightColor')||'#168443';}catch(e){}
+   if(activeAyah!==ayahKey){
+    clearWord();
+    activeAyah=ayahKey;
+    const prefix=ayahKey+':';
+    layer.querySelectorAll('g.word[data-word-key]').forEach(el=>{
+     if(String(el.getAttribute('data-word-key')||'').startsWith(prefix)){
+      el.style.setProperty('--aya-word-fill',wordColor);
+      el.classList.add('aya-ayah-active');
+     }
+    });
+   }
+   if(activeWord!==found){
+    layer.querySelectorAll('.aya-word-active').forEach(el=>el.classList.remove('aya-word-active'));
+    activeWord=found;
+   }
    const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
    if(el){
-    let wordColor='transparent';
-    try{
-     if(mode==='word-only')wordColor=typeof highlightColor!=='undefined'?highlightColor:(localStorage.getItem('highlightColor')||'transparent');
-     else if(typeof getAyahDisplayColor==='function')wordColor=getAyahDisplayColor()||localStorage.getItem('highlightColor')||'transparent';
-    }catch(e){}
-    // Preserve the original word appearance: existing fill with the blue outline.
     el.style.setProperty('--aya-word-fill',wordColor);
     el.classList.add('aya-word-active');
    }
   }
- }
- let wordFrame=0;
+  let wordFrame=0;
  function trackWordFrame(){
   if(!enabled||audio.paused){wordFrame=0;return;}
   syncWord();wordFrame=requestAnimationFrame(trackWordFrame);
