@@ -48,7 +48,7 @@
  function positionOverlay(box){
   const g=imageGeometry(box),svg=box&&box.querySelector('svg');if(!g||!svg)return;
   svg.style.left=g.left+'px';svg.style.top=g.top+'px';svg.style.width=g.width+'px';svg.style.height=g.height+'px';
-  /* Keep exactly one Quran-line-sized breathing space between consecutive pages. */
+  /* The page wrapper itself is fitted to the rendered SVG, not the viewport height. */
   box.style.marginBottom=(g.height/18)+'px';
  }
  async function rebuild(centerOverride){
@@ -56,10 +56,14 @@
   const token=++generation,center=clampPage(centerOverride||(activePage(currentItem())|| (typeof currentPage!=='undefined'?currentPage:1))),h=pageHeight();
   const pages=[center-1,center,center+1].filter(n=>n>=1&&n<=604),next=document.createElement('div');next.id='ayaAutoScrollTrack';
   for(const n of pages){
-   const box=document.createElement('div');box.className='aya-auto-scroll-page';box.dataset.page=String(n);box.style.height=h+'px';
+   const box=document.createElement('div');box.className='aya-auto-scroll-page';box.dataset.page=String(n);
    const img=document.createElement('img');img.alt='صفحة '+n;img.draggable=false;img.src=pageUrl(n);box.appendChild(img);
    try{box.dataset.viewBox=await viewBoxFor(n);}catch(e){box.dataset.viewBox='0 0 456 672';}
    if(token!==generation)return;
+   const vb=parseBox(box.dataset.viewBox),availableWidth=area.clientWidth||456,availableHeight=h;
+   const fitScale=Math.min(availableWidth/vb.w,availableHeight/vb.h);
+   const renderedHeight=vb.h*fitScale;
+   box.style.height=renderedHeight+'px';
    const overlay=document.createElementNS('http://www.w3.org/2000/svg','svg');overlay.setAttribute('viewBox',box.dataset.viewBox);overlay.setAttribute('preserveAspectRatio','none');overlay.classList.add('aya-auto-scroll-highlight');box.appendChild(overlay);
    img.addEventListener('load',()=>positionOverlay(box),{once:true});
    next.appendChild(box);
