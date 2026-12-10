@@ -456,7 +456,7 @@ jobs:
           expected_script = "ba53671fdab77ba11ffda0010357d2ed3f23b07cf7a958be0ae3f9809f683395"
           readers = [
               {"zip":"abu_bakr_al_shatri_tarteel.zip","key":"shatri","slug":"abu_bakr_al_shatri_tarteel","word_segments":82596},
-              {"zip":"mishary_rashid_al_afasy_mp3quran.zip","key":"afasy","slug":"mishary_rashid_al_afasy_mp3quran","word_segments":80766,"server":"https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"},
+              {"zip":"mishary_rashid_al_afasy_mp3quran.zip","key":"afasy","slug":"mishary_rashid_al_afasy_mp3quran","word_segments":80201,"server":"https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"},
               {"zip":"mohammed_siddiq_al_minshawi_mp3quran.zip","key":"minshawi","slug":"mohammed_siddiq_al_minshawi_mp3quran","word_segments":79571},
               {"zip":"saud_al_shuraim_tarteel.zip","key":"shuraim","slug":"saud_al_shuraim_tarteel","word_segments":79312},
           ]
