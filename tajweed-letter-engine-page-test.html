@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار ربط أحكام التجويد بحروف المصحف</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f1eb;color:#202820;font:15px system-ui,sans-serif}
+header{background:#175f38;color:white;padding:14px;text-align:center}main{max-width:850px;margin:auto;padding:12px}
+.panel{background:white;border-radius:10px;padding:12px;margin:10px 0;box-shadow:0 1px 5px #0001}
+.controls{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+input,button{font:inherit;padding:9px 12px;border:1px solid #aaa;border-radius:8px;background:white}
+button{background:#176b3a;color:white;border:0}#status{white-space:pre-wrap;line-height:1.8;text-align:center}
+#page{max-width:480px;margin:12px auto;background:white;padding:8px;border:1px solid #ddd}#page svg{display:block;width:100%;height:auto}
+table{width:100%;border-collapse:collapse;background:white;font-size:13px}td,th{border:1px solid #ddd;padding:7px;text-align:right}
+.ok{color:#087b32}.bad{color:#b00020}.warn{color:#946200}
+small{color:#555}
+</style></head><body>
+<header><h2 style="margin:0">محرك ربط أحكام التجويد بحروف SVG</h2><small style="color:#e7eee8">اختبار مستقل — لا يلوّن المصحف ولا يعدّل التطبيق</small></header>
+<main>
+<section class="panel"><div class="controls"><label>رقم الصفحة <input id="pageNo" type="number" min="1" max="604" value="1" style="width:85px"></label><button id="run">فحص الصفحة</button></div><p id="status">حمّل صفحة لاختبار اكتشاف الأحكام وربط مواضعها بحروفها.</p></section>
+<div class="panel"><strong>نتيجة التحليل والربط</strong><div id="stats">لم يبدأ الفحص.</div></div>
+<div class="panel"><strong>صفحة المصحف الأصلية (عرض فقط)</strong><div id="page"></div></div>
+<div class="panel"><strong>تفاصيل المرشحات</strong><div style="overflow:auto"><table><thead><tr><th>الحكم</th><th>الكلمة</th><th>موضع الحرف</th><th>حالة الربط</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</main>
+<script src="js/38-aya-tajweed-engine.js"></script><script src="js/39-aya-tajweed-letter-mapper.js"></script>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id),BASE='https://cdn.quran.ws/svg/elements/v2.0.0/letters/';
+ const names=window.AyaTajweedEngine.rules;
+ const label=r=>names[r]||r;
+ function addRow(result,mapped,words){
+  const tr=document.createElement('tr'),rec=words[result.wordIndex]||{},target=mapped.targets&&mapped.targets[0];
+  const vals=[label(result.rule),rec.qpc||rec.rasm_uthmani||rec.word_key||'—',target?(target.letterText+' · index '+target.letterIndex+' · qpc '+target.qpcOffset):'—',mapped.status];
+  vals.forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=mapped.status==='mapped'?'ok':mapped.status==='partially_mapped'?'warn':'bad';tr.appendChild(td)});
+  $('rows').appendChild(tr);
+ }
+ async function run(){
+  const n=Number($('pageNo').value);if(!Number.isInteger(n)||n<1||n>604){$('status').textContent='رقم الصفحة من 1 إلى 604.';return}
+  $('run').disabled=true;$('rows').textContent='';$('stats').textContent='جارٍ التحميل والتحليل…';$('status').textContent='تحميل SVG وفهرس الكلمات للصفحة '+n+'…';
+  try{
+   const id=String(n).padStart(3,'0');
+   const [sr,ir]=await Promise.all([fetch(BASE+'pages/'+id+'.svg'),fetch(BASE+'index/by-page/'+id+'.json')]);
+   if(!sr.ok||!ir.ok)throw Error('HTTP '+(!sr.ok?sr.status:ir.status)+' — تعذر تحميل حزمة الحروف أو فهرس الصفحة.');
+   const [svgText,index]=await Promise.all([sr.text(),ir.json()]);
+   const parsed=new DOMParser().parseFromString(svgText,'image/svg+xml');
+   if(parsed.querySelector('parsererror'))throw Error('ملف SVG غير صالح.');
+   const svg=parsed.documentElement;
+   if(svg.getAttribute('data-decomposition')!=='letter')throw Error('الملف ليس من حزمة letter decomposition.');
+   const words=(index.words||[]).map(w=>({...w,text:w.qpc||w.rasm_uthmani||''}));
+   if(!words.length)throw Error('لم أجد words في فهرس الصفحة.');
+   const candidates=window.AyaTajweedEngine.analyzeWords(words);
+   const mapped=window.AyaTajweedLetterMapper.mapAll(candidates,words,svg);
+   $('page').replaceChildren(document.importNode(svg,true));
+   $('rows').textContent='';
+   candidates.forEach((r,i)=>addRow(r,mapped[i],words));
+   const counts={mapped:0,partial:0,unresolved:0};
+   mapped.forEach(x=>{if(x.status==='mapped')counts.mapped++;else if(x.status==='partially_mapped')counts.partial++;else counts.unresolved++});
+   $('stats').innerHTML='<p>الكلمات: <b>'+words.length+'</b> · مرشحات الأحكام: <b>'+candidates.length+'</b></p><p class="ok">ربط كامل: '+counts.mapped+'</p><p class="warn">ربط جزئي: '+counts.partial+'</p><p class="bad">غير مربوط/غير محسوم: '+counts.unresolved+'</p><p><small>هذه مرشحات تحليل آلي وليست اعتمادًا فقهيًا نهائيًا. الربط يثبت وجود حرف SVG مطابق لإزاحة QPC فقط؛ لا يوجد تلوين.</small></p>';
+   $('status').textContent='اكتمل الفحص البنيوي للصفحة '+n+'. راجع الحالات غير المربوطة قبل اعتماد أي حكم.';
+  }catch(e){$('status').textContent='تعذر إكمال الفحص: '+e.message;$('stats').textContent='لم تكتمل النتائج.'}
+  finally{$('run').disabled=false}
+ }
+ $('run').addEventListener('click',run);run();
+})();
+</script></body></html>
