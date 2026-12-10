@@ -33,9 +33,18 @@
   const ys=pts.map(p=>p[1]);return(Math.min(...ys)+Math.max(...ys))/2;
  }
  function button(){
-  let b=document.getElementById('ayaAutoScrollToggle');if(b)return b;
-  b=document.createElement('button');b.id='ayaAutoScrollToggle';b.type='button';b.textContent='التمرير التلقائي: إيقاف';b.setAttribute('aria-pressed','false');
-  b.addEventListener('click',()=>setEnabled(!enabled));area.appendChild(b);return b;
+  let b=document.getElementById('ayaAutoScrollToggle');
+  if(!b){
+   b=document.createElement('button');b.id='ayaAutoScrollToggle';b.type='button';
+   b.setAttribute('aria-label','التمرير التلقائي');b.title='تشغيل أو إيقاف التمرير التلقائي';
+   b.setAttribute('aria-pressed','false');
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3v8m0 0L3.5 7.5M7 11l3.5-3.5M17 3v8m0 0l-3.5-3.5M17 11l3.5-3.5M12 13v8m0 0-4-4m4 4 4-4" /></svg>';
+   b.addEventListener('click',()=>setEnabled(!enabled));
+  }
+  const badge=document.getElementById('audioSourceIndicator');
+  if(badge&&badge.parentNode){if(badge.nextElementSibling!==b)badge.insertAdjacentElement('afterend',b);}
+  else {const row=document.querySelector('.reader-row');if(row&&b.parentNode!==row)row.appendChild(b);}
+  return b;
  }
  function currentItem(){try{return typeof getActiveTiming==='function'?getActiveTiming():null;}catch(e){return null;}}
  function activePage(item){const n=item&&typeof pageFromTiming==='function'?Number(pageFromTiming(item)):0;return n>=1&&n<=604?n:0;}
