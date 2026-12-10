@@ -116,7 +116,8 @@
   classifyIntraWordNoon,
   classifyMeemSakin,
   rules:Object.freeze({
-   izhar_halq:'الإظهار الحلقي',\n   izhar_mutlaq:'الإظهار المطلق',
+   izhar_halq:'الإظهار الحلقي',
+   izhar_mutlaq:'الإظهار المطلق',
    idgham_ghunnah:'الإدغام بغنة',
    idgham_without_ghunnah:'الإدغام بغير غنة',
    iqlab:'الإقلاب',
