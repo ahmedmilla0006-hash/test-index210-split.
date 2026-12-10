@@ -425,7 +425,8 @@
     if(nextLetter)targets.push({role:'trigger',wordIndex:result.nextWordIndex,wordKey:nextKey,qpcOffset:nextOffset,letterIndex:Number(nextLetter.getAttribute('data-index')),letterText:nextLetter.getAttribute('data-text')});
    }
   }
-  const expectedTargets=1+(Number.isInteger(result.triggerIndex)?1:0)+(Number.isInteger(result.nextWordIndex)?1:0);\n  return {status:targets.length===expectedTargets?'mapped':'partially_mapped',rule:result.rule,targets};
+  const expectedTargets=1+(Number.isInteger(result.triggerIndex)?1:0)+(Number.isInteger(result.nextWordIndex)?1:0);
+  return {status:targets.length===expectedTargets?'mapped':'partially_mapped',rule:result.rule,targets};
  }
  function mapAll(results,words,svgRoot){
   return (results||[]).map(r=>mapOne(r,words,svgRoot));
