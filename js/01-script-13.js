@@ -145,6 +145,16 @@ function readAyaPlaybackPosition(readerKey, surahNumber){
     return record;
   }catch(e){ return null; }
 }
+function readAyaPlaybackPositionForPage(readerKey, pageNumber){
+  try{
+    const candidates = typeof getSurahsOnPage === "function" ? getSurahsOnPage(pageNumber) : [];
+    for(const surahNumber of candidates){
+      const record = readAyaPlaybackPosition(readerKey, surahNumber);
+      if(record && Number(record.page) === Number(pageNumber)) return record;
+    }
+  }catch(e){}
+  return null;
+}
 
 
 function schedulePageHitTiming(pageNumber){
@@ -3365,7 +3375,7 @@ function updateAudioSource(keepPosition = false, options = {}){
     const isInitialOpen = ayaStartupResumePending;
     ayaStartupResumePending = false;
     const startupSavedPosition = isInitialOpen
-      ? readAyaPlaybackPosition(selectedReader, currentAudioSurah || getSurahNumberForPage(targetPage))
+      ? readAyaPlaybackPositionForPage(selectedReader, targetPage)
       : null;
 
     try{
@@ -3794,6 +3804,13 @@ audio.addEventListener(
     }catch(e){}
   }
 );
+
+/* احفظ آخر ثانية دقيقة عند الإيقاف أو مغادرة التطبيق، مع تجاهل pause الناتج عن تبديل المصدر. */
+audio.addEventListener("pause", ()=>saveAyaPlaybackPosition(true));
+window.addEventListener("pagehide", ()=>saveAyaPlaybackPosition(true));
+document.addEventListener("visibilitychange", ()=>{
+  if(document.visibilityState === "hidden") saveAyaPlaybackPosition(true);
+});
 
 audio.addEventListener(
   "error",
