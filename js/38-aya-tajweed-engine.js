@@ -82,14 +82,14 @@
  }
  function classifyIntraWordMeem(word){
   const a=Array.from(String(word||''));
-  const mark=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
-  const sukun=/[\\u0652\\u06E1]/;
+  const mark=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+  const sukun=/[\u0652\u06E1]/;
   for(let i=0;i<a.length;i++){
    if(a[i]!==AR.meem)continue;
    let j=i+1,hasSukun=false;
    while(j<a.length && mark.test(a[j])){if(sukun.test(a[j]))hasSukun=true;j++;}
    if(!hasSukun)continue;
-   while(j<a.length && /[\\u06D6-\\u06ED\\u0640\\s]/.test(a[j]))j++;
+   while(j<a.length && /[\u06D6-\u06ED\u0640\s]/.test(a[j]))j++;
    if(j>=a.length)continue;
    const c=a[j];
    const rule=c==='ب'?'ikhfa_shafawi':c==='م'?'idgham_shafawi':'izhar_shafawi';
@@ -112,6 +112,10 @@
    const next=String(words[i+1]&&words[i+1].text||words[i+1]||'');
    const noon=classifyNoonOrTanwin(w,next);
    if(noon)out.push({rule:noon.rule,wordIndex:i,nextWordIndex:i+1,source:noon.source,trigger:noon.letter});
+   const innerNoon=classifyIntraWordNoon(w);
+   if(innerNoon)out.push({rule:innerNoon.rule,wordIndex:i,source:innerNoon.source,trigger:innerNoon.letter,charIndex:innerNoon.index,triggerIndex:innerNoon.triggerIndex});
+   const innerMeem=classifyIntraWordMeem(w);
+   if(innerMeem)out.push({rule:innerMeem.rule,wordIndex:i,source:innerMeem.source,trigger:innerMeem.letter,charIndex:innerMeem.index,triggerIndex:innerMeem.triggerIndex});
    const meem=classifyMeemSakin(w,next);
    if(meem)out.push({rule:meem.rule,wordIndex:i,nextWordIndex:i+1,trigger:meem.letter});
    if(/(?:^|[^\u0621-\u064A])[ققطبجدد](?:ْ|\u0652)/.test(w))out.push({rule:'qalqalah_candidate',wordIndex:i,reviewRequired:true});
@@ -130,6 +134,7 @@
   analyzeWords,
   classifyNoonOrTanwin,
   classifyIntraWordNoon,
+  classifyIntraWordMeem,
   classifyMeemSakin,
   rules:Object.freeze({
    izhar_halq:'الإظهار الحلقي',
