@@ -65,7 +65,7 @@
    let j=i+1,hasSukun=false;
    while(j<a.length && mark.test(a[j])){if(sukun.test(a[j]))hasSukun=true;j++;}
    if(!hasSukun)continue;
-   while(j<a.length && /[\u06D6-\u06ED\u0640\\s]/.test(a[j]))j++;
+   while(j<a.length && /[\u06D6-\u06ED\u0640\s]/.test(a[j]))j++;
    if(j>=a.length)continue;
    const c=a[j];
    // Hafs: the four well-known words are izhar mutlaq, not idgham.
