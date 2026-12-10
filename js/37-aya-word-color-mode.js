@@ -449,7 +449,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
   const mode=typeof highlightMode!=='undefined'?highlightMode:'word-color';
   // تمييز الكلمة يعمل مع التلوين والتظليل ووضع الكلمة فقط.
   // يتوقف فقط عند اختيار «بدون تمييز».
-  if(!wordHighlightEnabled||audio.paused||!wordRanges.size){clearWord();return;}
+  if(!wordHighlightEnabled||!wordRanges.size){clearWord();return;}
   const t=audio.currentTime*1000-150;let found='',latestStart=-1;
   // صفحات أواخر المصحف تضم عدة سور قصيرة؛ أزمنة كل سورة تبدأ من الصفر،
   // لذلك لا نسمح بمقارنة توقيتات سور مختلفة أثناء تشغيل سورة واحدة.
