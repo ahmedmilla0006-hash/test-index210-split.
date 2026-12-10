@@ -134,6 +134,9 @@
  }
  function classifySilah(word,nextWord){
   const a=Array.from(String(word||'')),next=nextBase(nextWord,0),out=[];
+  // The final ه in the divine name الله is not the pronoun هاء الصلة.
+  const plainWord=clean(word);
+  if(plainWord==='الله'||plainWord==='ٱلله'||plainWord==='اللهم'||plainWord==='ٱللهم')return out;
   let i=a.length-1;
   while(i>=0&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[i]))i--;
   if(i<0||a[i]!=='ه'||!next)return out;
@@ -157,7 +160,7 @@
  }
  function classifyLamArticle(word){
   const plain=clean(word);
-  if(plain==='الله'||plain==='اللهم'||plain.startsWith('الله'))return null;
+  if(plain==='الله'||plain==='ٱلله'||plain==='اللهم'||plain==='ٱللهم'||plain.startsWith('الله')||plain.startsWith('ٱلله'))return null;
   if(!plain.startsWith('ال')&&!plain.startsWith('ٱل'))return null;
   const a=Array.from(plain),letter=a[2];
   if(!letter)return null;
@@ -187,7 +190,7 @@
     rule='madd_lazim';trigger='sukun_or_shadda_after_madd';
    } else if(isHamza(following)){
     rule='madd_wajib_muttasil';trigger='hamza_same_word';
-   } else if(isHamza(nextBase(nextWord,0)?.char||'')){
+   } else if((()=>{const followingWord=nextBase(nextWord,0)?.char||'';return isHamza(followingWord)&&followingWord!=='ٱ';})()){
     rule='madd_jaiz_munfasil';trigger='hamza_next_word';
    } else if(i>0&&isHamza(a[i-1])){
     rule='madd_badal';trigger='hamza_before_madd';
