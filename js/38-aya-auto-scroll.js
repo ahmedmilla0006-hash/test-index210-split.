@@ -33,12 +33,12 @@
   if(on&&isMadinah()){const b=button();b.textContent='غير متاح في مصحف المدينة حالياً';return;}
   enabled=!!on&&!isMadinah();const b=button();b.textContent=enabled?'التمرير التلقائي: تشغيل':'التمرير التلقائي: إيقاف';b.setAttribute('aria-pressed',String(enabled));
   area.classList.toggle('aya-auto-scroll-mode',enabled);
-  if(enabled){lastPage=0;rebuild().then(()=>{if(!audio.paused)start();else updateTarget(true);});}
+  if(enabled){lastPage=0;const active=currentItem();const activePage=active&&typeof pageFromTiming==='function'?pageFromTiming(active):null;rebuild(activePage).then(()=>{updateTarget(true);if(!audio.paused)start();});}
   else{stop();generation++;if(track){track.remove();track=null;}image.style.display='';if(baseLayer)baseLayer.style.visibility='';area.scrollTop=0;}
  }
- async function rebuild(){
+ async function rebuild(centerOverride){
   if(!enabled||isMadinah())return;
-  const token=++generation,center=clampPage(typeof currentPage!=='undefined'?currentPage:1),h=pageHeight();
+  const token=++generation,center=clampPage(centerOverride||(typeof currentPage!=='undefined'?currentPage:1)),h=pageHeight();
   const pages=[center-1,center,center+1].filter(n=>n>=1&&n<=604),next=document.createElement('div');next.id='ayaAutoScrollTrack';
   for(const n of pages){
    const box=document.createElement('div');box.className='aya-auto-scroll-page';box.dataset.page=String(n);
@@ -81,7 +81,7 @@
  function updateTarget(force){
   if(!enabled||!track||audio.paused||audio.seeking)return;const item=currentItem();if(!item)return;
   const pg=Number(typeof pageFromTiming==='function'?pageFromTiming(item):currentPage);
-  if(pg!==lastPage&&pg>=1){lastPage=pg;rebuild();return;}
+  if(pg!==lastPage&&pg>=1){rebuild(pg).then(()=>{if(enabled)updateTarget(true);});return;}
   const y=targetY(item);if(y==null)return;const desired=Math.max(0,y-pageHeight()*.42);
   if(force)area.scrollTop=desired;else{const d=desired-area.scrollTop,step=Math.max(1,(Number(audio.playbackRate)||1)*pageHeight()*.018);area.scrollTop+=Math.max(-step,Math.min(step,d));}
   paintActive();
