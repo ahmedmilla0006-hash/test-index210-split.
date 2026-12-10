@@ -73,10 +73,9 @@
     return {rule:'izhar_mutlaq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
    if(AR.throat.includes(c))return {rule:'izhar_halq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
    if(c==='ب')return {rule:'iqlab',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
-   if(AR.idghamGhunnah.includes(c)||AR.idghamNoGhunnah.includes(c)){
-    // Idgham does not occur inside one word in the standard Hafs cases.
-    return {rule:'izhar_mutlaq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
-   }
+   // Do not infer a rule for arbitrary intra-word ya/waw sequences; only the four
+   // established Hafs exception words above are classified as izhar mutlaq.
+   if(AR.idghamGhunnah.includes(c)||AR.idghamNoGhunnah.includes(c))continue;
    if(AR.ikhfa.includes(c))return {rule:'ikhfa_haqiqi',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
   }
   return null;
@@ -109,7 +108,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.1.0-foundation',
+  version:'0.2.0-intra-word-noon',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
