@@ -2,7 +2,7 @@
 <style>body{font:16px system-ui;padding:18px;background:#f6f6f6;color:#222}h2{margin-top:0}table{border-collapse:collapse;width:100%;background:white}td,th{border:1px solid #bbb;padding:9px;text-align:right}.pass{color:#087b32}.fail{color:#b00020}.note{background:#fff4d6;padding:12px;border-radius:8px;margin:12px 0}</style>
 <h2>اختبار محرك التجويد — حفص</h2><p>هذه صفحة اختبار مستقلة؛ لا تغيّر المصحف ولا تلوّن صفحاته.</p>
 <div class="note" id="summary">جارٍ الاختبار…</div><table><thead><tr><th>المثال</th><th>المتوقع</th><th>الناتج</th><th>النتيجة</th></tr></thead><tbody id="rows"></tbody></table>
-<script src="js/38-aya-tajweed-engine.js?v=madd-boundary-20261210-5"></script><script>
+<script src="js/38-aya-tajweed-engine.js?v=qalqalah-stop-20261210-6"></script><script>
 (function(){
  const E=window.AyaTajweedEngine, cases=[
   ['مِنْ','آمَنَ','izhar_halq','الإظهار مع الهمزة'],
@@ -127,7 +127,11 @@
   ['لام الجلالة عند الابتداء: اللَّهُ',()=>E.classifyLafzAllah('','اللَّهُ').rule==='lafz_allah_tafkhim'],
   ['همزة قطع: أَنْعَمْتَ',()=>E.classifyInitialHamza('أَنْعَمْتَ').rule==='hamzat_qat'],
   ['المد المنفصل مع بداية الكلمة: يَا أَيُّهَا',()=>E.classifyMaddWord('يَا',' أَيُّهَا').some(x=>x.rule==='madd_jaiz_munfasil')],
-  ['حروف الاستعلاء: صِرَاطَ',()=>E.classifyTafkhimLetters('صِرَاطَ').map(x=>x.letter).join('')==='صط']
+  ['القلقلة الصغرى: يَجْعَلُونَ',()=>E.classifyQalqalah('يَجْعَلُونَ').some(x=>x.strength==='sughra_explicit')],
+  ['القلقلة الكبرى عند الوقف: الْفَلَقِ',()=>E.classifyQalqalah('الْفَلَقِ',{stop:true}).some(x=>x.strength==='kubra')],
+  ['القلقلة لا تفترض الوقف: الْفَلَقِ',()=>E.classifyQalqalah('الْفَلَقِ').length===0],
+  ['القلقلة الأكبر مع التشديد: الْحَقُّ',()=>E.classifyQalqalah('الْحَقُّ',{stop:true}).some(x=>x.strength==='akbar')],
+    ['حروف الاستعلاء: صِرَاطَ',()=>E.classifyTafkhimLetters('صِرَاطَ').map(x=>x.letter).join('')==='صط']
  ];
  for(const [label,fn] of extraCases){
   let ok=false;try{ok=!!fn()}catch(e){}
