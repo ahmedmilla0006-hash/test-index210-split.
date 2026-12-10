@@ -194,7 +194,8 @@
   return out;
  }
  function classifyRa(word,options){
-  const a=Array.from(String(word||'')),out=[],opt=options||{};
+  const a=Array.from(String(word||'')),out=[];
+  const markRe=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
   for(let i=0;i<a.length;i++){
    if(a[i]!=='ر')continue;
    const m=marksAfter(a,i).marks;
@@ -204,11 +205,20 @@
    } else if(m.includes('ِ')||m.includes('ٍ')){
     state='tarqiq';reason='ra_kasra';
    } else if(m.includes('ْ')||m.includes('ۡ')){
-    let prevHaraka='',nextLetter='';
-    for(let k=i-1;k>=0;k--){if(/[َُِ]/.test(a[k])){prevHaraka=a[k];break;}if(!/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/.test(a[k]))break;}
-    for(let k=m.next;k<a.length;k++)if(/[ء-ي]/.test(a[k])){nextLetter=a[k];break;}
-    if(prevHaraka==='ِ'&&!ISTI3LA.includes(nextLetter)){state='tarqiq';reason=' sakin_ra_after_kasra_no_isti3la';}
-    else if(prevHaraka==='َ'||prevHaraka==='ُ'||ISTI3LA.includes(nextLetter)){state='tafkhim';reason='sakin_ra_context_candidate';}
+    let prevHaraka='',nextLetter='',nextMarks=[];
+    for(let k=i-1;k>=0;k--){
+     if(/[َُِ]/.test(a[k])){prevHaraka=a[k];break;}
+     if(!markRe.test(a[k]))break;
+    }
+    for(let k=m.next;k<a.length;k++){
+     if(/[ء-ي]/.test(a[k])){nextLetter=a[k];nextMarks=marksAfter(a,k).marks;break;}
+    }
+    const afterKasraWithIsti3la=prevHaraka==='ِ'&&ISTI3LA.includes(nextLetter)&&!nextMarks.includes('ِ');
+    if(afterKasraWithIsti3la){state='tafkhim';reason='sakin_ra_after_kasra_followed_by_isti3la';}
+    else if(prevHaraka==='ِ'){state='tarqiq';reason='sakin_ra_after_kasra';}
+    else if(prevHaraka==='َ'||prevHaraka==='ُ'||ISTI3LA.includes(nextLetter)){
+     state='tafkhim';reason='sakin_ra_after_fatha_damma_or_before_isti3la';
+    }
    }
    if(state)out.push({rule:'ra_'+state,letter:'ر',index:i,reason,source:'orthographic_candidate'});
   }
@@ -257,7 +267,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.7.0-ghunna-ra-hamza',
+  version:'0.8.0-ra-context-madd-fix',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
