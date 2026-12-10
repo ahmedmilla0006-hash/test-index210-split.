@@ -245,6 +245,13 @@
    for(const q of classifyQalqalah(w))out.push({...q,wordIndex:i});
    const lam=classifyLamArticle(w);
    if(lam)out.push({...lam,wordIndex:i});
+   for(const g of classifyGhunna(w))out.push({...g,wordIndex:i});
+   for(const t of classifyTafkhimLetters(w))out.push({...t,wordIndex:i});
+   for(const r of classifyRa(w))out.push({...r,wordIndex:i});
+   const allah=classifyLafzAllah(i?String(words[i-1].text||words[i-1]):'',w);
+   if(allah)out.push({...allah,wordIndex:i});
+   const hamza=classifyInitialHamza(w);
+   if(hamza)out.push({...hamza,wordIndex:i});
   }
   return out;
  }
@@ -259,6 +266,11 @@
   classifyLamArticle,
   classifyMeemSakin,
   classifyMaddWord,
+  classifyGhunna,
+  classifyTafkhimLetters,
+  classifyRa,
+  classifyLafzAllah,
+  classifyInitialHamza,
   rules:Object.freeze({
    izhar_halq:'الإظهار الحلقي',
    izhar_mutlaq:'الإظهار المطلق',
@@ -278,7 +290,15 @@
    madd_badal:'مد البدل',
    madd_lazim:'المد اللازم',
    madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',
-   madd_leen:'مد اللين (يتطلب الوقف)',\n   ghunnah_mushaddadah:'الغنة في النون والميم المشددتين',\n   tafkhim_letter:'حروف الاستعلاء (التفخيم)',\n   ra_tafkhim:'تفخيم الراء',\n   ra_tarqiq:'ترقيق الراء',\n   lafz_allah_tafkhim:'تفخيم لام لفظ الجلالة',\n   lafz_allah_tarqiq:'ترقيق لام لفظ الجلالة',\n   hamzat_wasl:'همزة الوصل',\n   hamzat_qat:'همزة القطع'
+   madd_leen:'مد اللين (يتطلب الوقف)',
+   ghunnah_mushaddadah:'الغنة في النون والميم المشددتين',
+   tafkhim_letter:'حروف الاستعلاء (التفخيم)',
+   ra_tafkhim:'تفخيم الراء',
+   ra_tarqiq:'ترقيق الراء',
+   lafz_allah_tafkhim:'تفخيم لام لفظ الجلالة',
+   lafz_allah_tarqiq:'ترقيق لام لفظ الجلالة',
+   hamzat_wasl:'همزة الوصل',
+   hamzat_qat:'همزة القطع'
   })
  });
 })();
