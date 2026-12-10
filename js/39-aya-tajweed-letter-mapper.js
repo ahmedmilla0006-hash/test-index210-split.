@@ -99,5 +99,5 @@
  function mapAll(results,words,svgRoot){
   return (results||[]).map(r=>mapOne(r,words,svgRoot));
  }
- root.AyaTajweedLetterMapper=Object.freeze({version:'1.0.0',mapOne,mapAll,rules:Object.freeze(Object.keys(RULE_SOURCE))});
+ root.AyaTajweedLetterMapper=Object.freeze({version:'1.0.1',mapOne,mapAll,rules:Object.freeze(Object.keys(RULE_SOURCE))});
 })(window);
