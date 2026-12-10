@@ -69,7 +69,7 @@
    if(j>=a.length)continue;
    const c=a[j];
    // Hafs: the four well-known words are izhar mutlaq, not idgham.
-   if((c==='ي'||c==='و') && ['الدنيا','بنيان','صنوان','قنوان'].includes(clean(word)))
+   if((c==='ي'||c==='و') && ['الدنيا','بنيان','صنوان','قنوان'].some(x=>clean(word).startsWith(x)))
     return {rule:'izhar_mutlaq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
    if(AR.throat.includes(c))return {rule:'izhar_halq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
    if(c==='ب')return {rule:'iqlab',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
