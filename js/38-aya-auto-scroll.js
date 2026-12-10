@@ -38,7 +38,7 @@
    b=document.createElement('button');b.id='ayaAutoScrollToggle';b.type='button';
    b.setAttribute('aria-label','التمرير التلقائي');b.title='تشغيل أو إيقاف التمرير التلقائي';
    b.setAttribute('aria-pressed','false');
-   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3v8m0 0L3.5 7.5M7 11l3.5-3.5M17 3v8m0 0l-3.5-3.5M17 11l3.5-3.5M12 13v8m0 0-4-4m4 4 4-4" /></svg>';
+   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 4.5 10 8l-6.5 3.5zM15 4v13m-4-4 4 4 4-4M15 10v9m-4-4 4 4 4-4" /></svg>';
    b.addEventListener('click',()=>setEnabled(!enabled));
   }
   const badge=document.getElementById('audioSourceIndicator');
