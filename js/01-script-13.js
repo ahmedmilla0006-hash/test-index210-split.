@@ -1488,8 +1488,7 @@ const RECITERS = {
     name: "مشاري العفاسي",
     server: "https://server8.mp3quran.net/afs/",
     timingId: 123,
-    complete: true,
-    quaWordTiming: true
+    complete: true
   },
   yasser: {
     name: "الشيخ ياسر الدوسري",
