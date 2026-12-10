@@ -9,7 +9,7 @@
  const clampPage=n=>Math.max(1,Math.min(604,Number(n)||1));
  const pageHeight=()=>Math.max(1,area.clientHeight);
  function isMadinah(){return area.classList.contains('aya-madinah-mode');}
- function pageUrl(n){return typeof quranPageSvgUrl==='function'?quranPageSvgUrl(n):'https://www.mp3quran.net/api/quran_pages_svg/'+String(n).padStart(3,'0')+'.svg';}
+ function pageUrl(n){return isMadinah()?'https://cdn.quran.ws/svg/pages/v1.1.1/hafs-kfqc/'+String(n).padStart(3,'0')+'.svg':(typeof quranPageSvgUrl==='function'?quranPageSvgUrl(n):'https://www.mp3quran.net/api/quran_pages_svg/'+String(n).padStart(3,'0')+'.svg');}
  async function viewBoxFor(n){
   if(svgCache.has(n))return svgCache.get(n);
   const task=fetch(pageUrl(n),{cache:'force-cache'}).then(r=>{if(!r.ok)throw Error('SVG '+r.status);return r.text();}).then(t=>{
@@ -82,7 +82,7 @@
   }
  }
  async function rebuild(centerOverride){
-  if(!enabled||isMadinah())return;
+  if(!enabled)return;
   const token=++generation,center=clampPage(centerOverride||(activePage(currentItem())|| (typeof currentPage!=='undefined'?currentPage:1))),h=pageHeight();
   const pages=Array.from({length:7},(_,i)=>center-2+i).filter(n=>n>=1&&n<=604),next=document.createElement('div');next.id='ayaAutoScrollTrack';
   for(const n of pages){
@@ -92,6 +92,7 @@
   if(token!==generation)return;
   if(track)track.remove();track=next;area.insertBefore(track,area.firstChild);
   image.style.display='none';if(baseLayer)baseLayer.style.visibility='hidden';
+  const madinahLayer=document.getElementById('ayaMadinahLayer');if(madinahLayer)madinahLayer.style.visibility='hidden';
   const centerBox=track.querySelector('[data-page="'+center+'"]');
   area.scrollTop=centerBox?centerBox.offsetTop:0;
   lastPage=center;lastFrameAt=0;
@@ -106,7 +107,7 @@
  function targetY(item){
   const list=typeof currentTiming!=='undefined'?currentTiming:[],i=list.indexOf(item),y1=itemY(item);if(y1==null)return null;
   /* Continue interpolation into the next timed word, including across page boundaries. */
-  const next=i>=0?list[i+1]:null,y2=next?itemY(next):null;
+  const next=i>=0?list[i+1]:null,y2=next&&(!isMadinah()||activePage(next)===activePage(item))?itemY(next):null;
   const st=Number(item.start_time),en=Number(item.end_time),now=audio.currentTime*1000;
   const fraction=Number.isFinite(st)&&Number.isFinite(en)&&en>st?Math.max(0,Math.min(1,(now-st)/(en-st))):0;
   return y2!=null?y1+(y2-y1)*fraction:y1;
@@ -157,14 +158,15 @@
   if(on&&isMadinah()){button();return;}
   enabled=!!on&&!isMadinah();const b=button();b.setAttribute('aria-pressed',String(enabled));
   area.classList.toggle('aya-auto-scroll-mode',enabled);
+  area.classList.toggle('aya-auto-scroll-madinah',enabled&&isMadinah());
   if(enabled){lastPage=0;const active=currentItem();rebuild(activePage(active)|| (typeof currentPage!=='undefined'?currentPage:1)).then(()=>{updateTarget(true,0);if(!audio.paused)start();});}
-  else{stop();generation++;if(track){track.remove();track=null;}lastPaintedOverlay=null;image.style.display='';if(baseLayer)baseLayer.style.visibility='';area.scrollTop=0;}
+  else{stop();generation++;if(track){track.remove();track=null;}lastPaintedOverlay=null;image.style.display='';if(baseLayer)baseLayer.style.visibility='';const ml=document.getElementById('ayaMadinahLayer');if(ml)ml.style.visibility='';area.classList.remove('aya-auto-scroll-madinah');area.scrollTop=0;}
  }
  audio.addEventListener('playing',start);audio.addEventListener('pause',stop);audio.addEventListener('ended',stop);
  audio.addEventListener('seeking',stop);audio.addEventListener('seeked',()=>{if(enabled){updateTarget(true,0);if(!audio.paused)start();}});
  audio.addEventListener('ratechange',()=>{if(enabled&&!audio.paused){stop();start();}});
  audio.addEventListener('timeupdate',()=>{if(enabled){if(!audio.paused)start();else updateTarget(true,0);}});
  window.addEventListener('resize',()=>{if(enabled){stop();const y=targetY(currentItem());if(y!=null)updateTarget(true,0);if(!audio.paused)start();}});
- const observer=new MutationObserver(()=>{if(enabled&&isMadinah())setEnabled(false);});observer.observe(area,{attributes:true,attributeFilter:['class']});
+ const observer=new MutationObserver(()=>{if(enabled&&isMadinah()&&!area.classList.contains('aya-auto-scroll-madinah')){stop();rebuild(activePage(currentItem())||1);area.classList.add('aya-auto-scroll-madinah');}else if(enabled&&!isMadinah()&&area.classList.contains('aya-auto-scroll-madinah')){stop();rebuild(activePage(currentItem())||1);area.classList.remove('aya-auto-scroll-madinah');}});observer.observe(area,{attributes:true,attributeFilter:['class']});
  button();
 })();
