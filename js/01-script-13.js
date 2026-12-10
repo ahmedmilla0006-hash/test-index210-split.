@@ -3467,8 +3467,10 @@ function updateAudioSource(keepPosition = false, options = {}){
        لا نشتق الموضع من بداية الآية، لأن فروق توقيتات القراء كانت تسبب القفز. */
     if(startupSavedPosition &&
        Number(startupSavedPosition.page) === Number(targetPage) &&
-       Number(startupSavedPosition.surah) === Number(surahNum) &&
-       Number(startupSavedPosition.seconds) > 0){
+       Number(startupSavedPosition.seconds) > 0 &&
+       (typeof getSurahsOnPage !== "function" ||
+        getSurahsOnPage(targetPage).some(s => Number(s) === Number(startupSavedPosition.surah)))){
+      surahNum = Number(startupSavedPosition.surah);
       seekMs = Number(startupSavedPosition.seconds) * 1000;
     }
 
