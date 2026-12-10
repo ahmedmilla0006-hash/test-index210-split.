@@ -20,7 +20,7 @@ small{color:#555}
 <div class="panel"><strong>صفحة المصحف الأصلية (عرض فقط)</strong><div id="page"></div></div>
 <div class="panel"><strong>تفاصيل المرشحات</strong><div style="overflow:auto"><table><thead><tr><th>الحكم</th><th>الكلمة</th><th>موضع الحرف</th><th>حالة الربط</th></tr></thead><tbody id="rows"></tbody></table></div></div>
 </main>
-<script src="js/38-aya-tajweed-engine.js"></script><script src="js/39-aya-tajweed-letter-mapper.js"></script>
+<script src="js/38-aya-tajweed-engine.js"></script>
 <script>
 (()=>{
  const $=id=>document.getElementById(id),BASE='https://cdn.quran.ws/svg/elements/v2.0.0/letters/';
@@ -47,7 +47,7 @@ small{color:#555}
    const words=(index.words||[]).map(w=>({...w,text:w.qpc||w.rasm_uthmani||''}));
    if(!words.length)throw Error('لم أجد words في فهرس الصفحة.');
    const candidates=window.AyaTajweedEngine.analyzeWords(words);
-   const mapped=window.AyaTajweedLetterMapper.mapAll(candidates,words,svg);
+   const mapped=window.AyaTajweedEngine.mapResultsToLetters(candidates,words,svg);
    $('page').replaceChildren(document.importNode(svg,true));
    $('rows').textContent='';
    candidates.forEach((r,i)=>addRow(r,mapped[i],words));
