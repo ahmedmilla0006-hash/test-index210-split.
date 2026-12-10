@@ -99,8 +99,8 @@
  }
  function classifyQalqalah(word){
   const a=Array.from(String(word||''));
-  const marks=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
-  const sukun=/[\\u0652\\u06E1]/;
+  const marks=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+  const sukun=/[\u0652\u06E1]/;
   const out=[];
   for(let i=0;i<a.length;i++){
    if(!AR.qalqalah.includes(a[i]))continue;
@@ -135,7 +135,7 @@
    if(innerMeem)out.push({rule:innerMeem.rule,wordIndex:i,source:innerMeem.source,trigger:innerMeem.letter,charIndex:innerMeem.index,triggerIndex:innerMeem.triggerIndex});
    const meem=classifyMeemSakin(w,next);
    if(meem)out.push({rule:meem.rule,wordIndex:i,nextWordIndex:i+1,trigger:meem.letter});
-   if(/(?:^|[^\u0621-\u064A])[ققطبجدد](?:ْ|\u0652)/.test(w))out.push({rule:'qalqalah_candidate',wordIndex:i,reviewRequired:true});
+   for(const q of classifyQalqalah(w))out.push({...q,wordIndex:i});
    const plain=clean(w);
    if(/^ال/.test(plain)){
     const after=Array.from(plain)[2];
@@ -152,6 +152,7 @@
   classifyNoonOrTanwin,
   classifyIntraWordNoon,
   classifyIntraWordMeem,
+  classifyQalqalah,
   classifyMeemSakin,
   rules:Object.freeze({
    izhar_halq:'الإظهار الحلقي',
