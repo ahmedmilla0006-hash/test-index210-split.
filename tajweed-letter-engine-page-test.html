@@ -24,7 +24,13 @@ small{color:#555}
 <script>
 (()=>{
  const $=id=>document.getElementById(id),BASE='https://cdn.quran.ws/svg/elements/v2.0.0/letters/';
- const names=window.AyaTajweedEngine.rules;
+ if(!window.AyaTajweedEngine || typeof window.AyaTajweedEngine.analyzeWords!=='function'){
+  $('status').textContent='توقف الفحص: ملف محرك التجويد 38 لم يُحمّل أو لم يُنفّذ. تحقق من تحميل js/38-aya-tajweed-engine.js.';
+  $('stats').textContent='المحرك غير متاح — لم يبدأ التحليل.';
+  $('run').disabled=false;
+  return;
+ }
+ const names=window.AyaTajweedEngine.rules||{};
  const label=r=>names[r]||r;
  function addRow(result,mapped,words){
   const tr=document.createElement('tr'),rec=words[result.wordIndex]||{},target=mapped.targets&&mapped.targets[0];
