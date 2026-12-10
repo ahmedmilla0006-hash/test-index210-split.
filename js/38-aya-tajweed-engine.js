@@ -202,6 +202,7 @@
   classifyQalqalah,
   classifyLamArticle,
   classifyMeemSakin,
+  classifyMaddWord,
   rules:Object.freeze({
    izhar_halq:'الإظهار الحلقي',
    izhar_mutlaq:'الإظهار المطلق',
