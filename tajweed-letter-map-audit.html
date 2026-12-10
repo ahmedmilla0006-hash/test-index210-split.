@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تدقيق ربط حروف التجويد — Quran SVG Elements v2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f1ec;color:#202820;font-family:system-ui,"Noto Naskh Arabic",sans-serif}
+header{background:#176b3a;color:white;padding:16px;text-align:center}h1{font-size:19px;margin:0}
+main{max-width:900px;margin:auto;padding:14px}.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px}
+button{border:0;border-radius:9px;background:#176b3a;color:white;padding:11px 16px;font-size:15px}
+button:disabled{opacity:.5}#status{white-space:pre-wrap;line-height:1.9;background:white;padding:12px;border-radius:10px;margin:12px 0}
+#summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.card{background:white;border-radius:9px;padding:10px;text-align:center}.num{font-size:22px;font-weight:700;display:block}
+#errors{direction:ltr;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-radius:9px;padding:12px;font:12px/1.6 monospace;max-height:360px;overflow:auto}
+.note{font-size:13px;line-height:1.8;color:#555}
+</style>
+</head>
+<body>
+<header><h1>تدقيق مطابقة الحروف مع نص QPC — الإصدار 2.0.0</h1></header>
+<main>
+<p class="note">اختبار مستقل لا يغيّر التطبيق ولا يلوّن المصحف. يفحص صفحات الحروف الـ604، ويربط كل مجموعة حرف بموضعها data-at داخل نص qpc في فهرس الصفحة.</p>
+<div class="row"><button id="run">بدء تدقيق الصفحات 1–604</button><button id="stop" disabled>إيقاف</button></div>
+<div id="status">جاهز. اضغط بدء التدقيق.</div>
+<div id="summary"></div>
+<h3>أول الأخطاء المكتشفة</h3><pre id="errors">لا توجد نتائج بعد.</pre>
+<script>
+(() => {
+'use strict';
+const BASE='https://cdn.quran.ws/svg/elements/v2.0.0/letters/';
+const status=document.getElementById('status'),summary=document.getElementById('summary'),errors=document.getElementById('errors');
+let cancelled=false,running=false;
+const totals={pages:0,words:0,letters:0,matched:0,badAt:0,badText:0,badIndex:0,missingWord:0,missingQpc:0,missingLetter:0};
+const problems=[];
+const pad=n=>String(n).padStart(3,'0');
+function addProblem(p){if(problems.length<100)problems.push(p)}
+function render(){
+ summary.innerHTML='';
+ for(const [label,key] of [['صفحات مفحوصة','pages'],['كلمات مفحوصة','words'],['حروف مفحوصة','letters'],['مطابقة سليمة','matched'],['data-at غير صالح','badAt'],['اختلاف نص الحرف','badText'],['خلل ترتيب الحروف','badIndex'],['كلمات غير موجودة','missingWord'],['QPC مفقود','missingQpc'],['كلمات بلا حروف','missingLetter']]){
+  const d=document.createElement('div');d.className='card';d.innerHTML='<span class="num">'+totals[key]+'</span>'+label;summary.appendChild(d);
+ }
+ errors.textContent=problems.length?problems.join('\n'):'لم تُسجل أخطاء حتى الآن.';
+}
+async function fetchText(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status+' — '+url);return r.text()}
+async function fetchJson(url){const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status+' — '+url);return r.json()}
+async function auditPage(n){
+ const id=pad(n);
+ const [svgText,index]=await Promise.all([
+  fetchText(BASE+'pages/'+id+'.svg'),
+  fetchJson(BASE+'index/by-page/'+id+'.json')
+ ]);
+ const xml=new DOMParser().parseFromString(svgText,'image/svg+xml');
+ if(xml.querySelector('parsererror'))throw new Error('SVG XML غير صالح في الصفحة '+n);
+ const words=[...xml.querySelectorAll('g.word[data-word-key]')];
+ const indexWords=Array.isArray(index.words)?index.words:[];
+ const byKey=new Map(indexWords.map(w=>[w.word_key,w]));
+ const seen=new Set();
+ for(const word of words){
+  const key=word.getAttribute('data-word-key');seen.add(key);totals.words++;
+  const side=byKey.get(key);
+  if(!side){totals.missingQpc++;addProblem('p'+n+' '+key+': لا يوجد سجل مطابق في index');continue}
+  const qpc=String(side.qpc||'');
+  if(!qpc){totals.missingQpc++;addProblem('p'+n+' '+key+': حقل qpc فارغ');continue}
+  const letters=[...word.querySelectorAll(':scope > g.letter')];
+  if(!letters.length){totals.missingLetter++;addProblem('p'+n+' '+key+': لا توجد مجموعات letter');continue}
+  let previous=-1;
+  for(const letter of letters){
+   totals.letters++;
+   const at=Number(letter.getAttribute('data-at'));
+   const idx=Number(letter.getAttribute('data-index'));
+   const text=letter.getAttribute('data-text')||'';
+   if(!Number.isInteger(at)||at<0||at>=Array.from(qpc).length){
+    totals.badAt++;addProblem('p'+n+' '+key+': data-at خارج نص QPC ('+letter.outerHTML.slice(0,180)+')');continue;
+   }
+   const expected=Array.from(qpc)[at];
+   if(text!==expected){
+    totals.badText++;addProblem('p'+n+' '+key+': data-text='+text+' لكن qpc['+at+']='+expected);
+   } else totals.matched++;
+   if(!Number.isInteger(idx)||idx!==previous+1){
+    totals.badIndex++;addProblem('p'+n+' '+key+': data-index المتوقع '+(previous+1)+' والموجود '+idx);
+   }
+   previous=idx;
+  }
+ }
+ for(const w of indexWords)if(!seen.has(w.word_key)){totals.missingWord++;addProblem('p'+n+' '+w.word_key+': موجود في الفهرس وغير موجود في SVG');}
+ totals.pages++;
+}
+async function run(){
+ if(running)return;running=true;cancelled=false;
+ document.getElementById('run').disabled=true;document.getElementById('stop').disabled=false;
+ for(let start=1;start<=604&&!cancelled;start+=4){
+  const batch=Array.from({length:Math.min(4,605-start)},(_,i)=>start+i);
+  const results=await Promise.allSettled(batch.map(auditPage));
+  for(let i=0;i<results.length;i++)if(results[i].status==='rejected')addProblem('p'+batch[i]+': '+results[i].reason.message);
+  render();status.textContent='تم تدقيق '+totals.pages+' من 604 صفحة. '+(cancelled?'تم الإيقاف بناءً على الطلب.':'جارٍ الفحص…');
+ }
+ running=false;document.getElementById('run').disabled=false;document.getElementById('stop').disabled=true;
+ status.textContent=(cancelled?'توقف الفحص.':'اكتمل فحص الصفحات الـ604.')+'\nمطابقة الحروف: '+totals.matched+' | اختلاف النص: '+totals.badText+' | أخطاء المواضع: '+totals.badAt+' | أخطاء الترتيب: '+totals.badIndex+' | مشاكل الكلمات: '+(totals.missingWord+totals.missingQpc+totals.missingLetter);
+}
+document.getElementById('run').addEventListener('click',run);
+document.getElementById('stop').addEventListener('click',()=>{cancelled=true});
+})();
+</script>
+</main>
+</body>
+</html>
