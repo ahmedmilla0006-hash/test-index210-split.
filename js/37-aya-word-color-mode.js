@@ -388,6 +388,9 @@ const madinahSvg=madinahLayer.querySelector('svg');
    if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
    align();
    layer.style.visibility='';
+   // بعد اكتمال تحميل SVG ونطاقات التوقيت، لوّن الكلمة المطابقة للوقت الحالي فوراً،
+   // حتى عند استعادة التطبيق وهو متوقف، ولا تنتظر أول timeupdate.
+   syncWord();
    scheduleOpeningAlignment(token);
   }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
  }
