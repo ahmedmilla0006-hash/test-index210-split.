@@ -319,10 +319,93 @@
   }
   return out;
  }
+
+ // SVG letter mapping is part of this engine (analysis only; no DOM styling).
+ const MAP_ROLE={
+  izhar_halq:'noon',idgham_ghunnah:'noon',idgham_without_ghunnah:'noon',
+  ikhfa_haqiqi:'noon',iqlab:'noon',izhar_mutlaq:'noon',
+  ikhfa_shafawi:'meem',idgham_shafawi:'meem',izhar_shafawi:'meem',
+  idgham_mutajanisayn:'boundary',idgham_mutaqaribayn:'boundary',
+  lam_shamsiyyah:'lam',lam_qamariyyah:'lam',
+  madd_tabii:'index',madd_wajib_muttasil:'index',madd_jaiz_munfasil:'index',
+  madd_badal:'index',madd_lazim:'index',madd_arid_lissukun:'index',
+  madd_leen:'index',madd_silah_qasirah:'index',madd_silah_tawilah:'index',
+  ghunnah_mushaddadah:'index',tafkhim_letter:'index',ra_tafkhim:'index',
+  ra_tarqiq:'index',hamzat_wasl:'index',hamzat_qat:'index',
+  lafz_allah_tafkhim:'allah',lafz_allah_tarqiq:'allah'
+ };
+ const MAP_MARK=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/;
+ const MAP_BASE=/[ء-يٱٰ]/;
+ function mapBaseOffset(qpc,fromEnd){
+  const a=Array.from(String(qpc||''));
+  if(fromEnd){for(let i=a.length-1;i>=0;i--)if(!MAP_MARK.test(a[i])&&MAP_BASE.test(a[i]))return i;}
+  else {for(let i=0;i<a.length;i++)if(!MAP_MARK.test(a[i])&&MAP_BASE.test(a[i]))return i;}
+  return -1;
+ }
+ function mapFindNoon(qpc){
+  const a=Array.from(String(qpc||''));
+  for(let i=a.length-1;i>=0;i--)if(a[i]==='ن'){
+   let j=i+1,sakin=false;
+   while(j<a.length&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[j])){if(a[j]==='ْ'||a[j]==='ۡ')sakin=true;j++;}
+   if(sakin||/[ًٌٍ]/.test(a.slice(i+1,j).join('')))return i;
+  }
+  return -1;
+ }
+ function mapFindMeem(qpc){
+  const a=Array.from(String(qpc||''));
+  for(let i=a.length-1;i>=0;i--)if(a[i]==='م'){
+   let j=i+1;
+   while(j<a.length&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[j])){if(a[j]==='ْ'||a[j]==='ۡ')return i;j++;}
+  }
+  return -1;
+ }
+ function mapWordRecord(words,index){
+  const w=words&&words[index];return !w?null:(typeof w==='string'?{qpc:w,text:w}:w);
+ }
+ function mapResolveOffset(result,record,role){
+  const qpc=record&&record.qpc;if(!qpc)return -1;
+  if(role==='index')return Number.isInteger(result.charIndex)?result.charIndex:(Number.isInteger(result.index)?result.index:-1);
+  if(role==='noon')return result.source==='tanwin'?mapBaseOffset(qpc,true):mapFindNoon(qpc);
+  if(role==='meem')return mapFindMeem(qpc);
+  if(role==='lam')return /^(?:ٱ|ا)ل/.test(qpc)?mapBaseOffset(qpc,false)+1:-1;
+  if(role==='boundary')return mapBaseOffset(qpc,true);
+  if(role==='allah')return mapBaseOffset(qpc,false)+2;
+  return -1;
+ }
+ function mapLetterGroup(wordGroup,offset){
+  if(!wordGroup||offset<0)return null;
+  const groups=Array.from(wordGroup.querySelectorAll('g.letter')).filter(g=>g.parentElement===wordGroup);
+  return groups.find(g=>Number(g.getAttribute('data-at'))===offset)||null;
+ }
+ function mapResultToLetters(result,words,svgRoot){
+  const role=MAP_ROLE[result&&result.rule];
+  if(!role)return {status:'unsupported_rule',rule:result&&result.rule,targets:[]};
+  const wi=Number.isInteger(result.wordIndex)?result.wordIndex:-1,record=mapWordRecord(words,wi);
+  if(!record)return {status:'missing_word_record',rule:result.rule,wordIndex:wi,targets:[]};
+  const key=record.word_key||record.wordKey;
+  if(!key||!svgRoot)return {status:'missing_word_key_or_svg',rule:result.rule,wordIndex:wi,wordKey:key||null,targets:[]};
+  const group=Array.from(svgRoot.querySelectorAll('g.word[data-word-key]')).find(g=>g.getAttribute('data-word-key')===String(key));
+  if(!group)return {status:'missing_svg_word',rule:result.rule,wordIndex:wi,wordKey:key,targets:[]};
+  const offset=mapResolveOffset(result,record,role);
+  if(offset<0)return {status:'unresolved_text_offset',rule:result.rule,wordIndex:wi,wordKey:key,targets:[]};
+  const letter=mapLetterGroup(group,offset);
+  if(!letter)return {status:'unresolved_svg_letter',rule:result.rule,wordIndex:wi,wordKey:key,qpcOffset:offset,targets:[]};
+  const targets=[{role:'source',wordIndex:wi,wordKey:key,qpcOffset:offset,letterIndex:Number(letter.getAttribute('data-index')),letterText:letter.getAttribute('data-text')}];
+  if(Number.isInteger(result.nextWordIndex)){
+   const next=mapWordRecord(words,result.nextWordIndex),nextKey=next&&(next.word_key||next.wordKey);
+   const nextGroup=nextKey&&Array.from(svgRoot.querySelectorAll('g.word[data-word-key]')).find(g=>g.getAttribute('data-word-key')===String(nextKey));
+   const nextOffset=next&&mapBaseOffset(next.qpc,false),nextLetter=nextGroup&&mapLetterGroup(nextGroup,nextOffset);
+   if(nextLetter)targets.push({role:'trigger',wordIndex:result.nextWordIndex,wordKey:nextKey,qpcOffset:nextOffset,letterIndex:Number(nextLetter.getAttribute('data-index')),letterText:nextLetter.getAttribute('data-text')});
+  }
+  return {status:targets.length===(Number.isInteger(result.nextWordIndex)?2:1)?'mapped':'partially_mapped',rule:result.rule,targets};
+ }
+ function mapResultsToLetters(results,words,svgRoot){return (results||[]).map(r=>mapResultToLetters(r,words,svgRoot));}
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.12.0-idgham-silah',
+  version:'0.13.0-integrated-svg-mapping',
   riwaya:'Hafs an Asim',
   analyzeWords,
+  mapResultToLetters,
+  mapResultsToLetters,
   classifyNoonOrTanwin,
   classifyIntraWordNoon,
   classifyIntraWordMeem,
