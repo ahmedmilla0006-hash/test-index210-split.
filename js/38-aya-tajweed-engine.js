@@ -192,10 +192,15 @@
    if(!carrier)continue;
    let rule=ch==='آ'?'madd_badal':'madd_tabii',trigger=ch==='آ'?'hamza_madda':'natural';
    const k=m.next,following=a[k]||'',fm=following?marksAfter(a,k).marks:[];
-   if(following&&(fm.includes('ْ')||fm.includes('ۡ')||fm.includes('ّ'))){
-    rule='madd_lazim';trigger='sukun_or_shadda_after_madd';
-   } else if(['ء','أ','إ','ؤ','ئ'].includes(following)){
+   // A madd-lazim trigger must be a following consonant carrying sukun/shaddah.
+   // Do not treat an orthographic alif (e.g. alif al-fariqah in كَفَرُواْ)
+   // or a hamza as the sukun-bearing consonant after the madd letter.
+   const isMaddLazimConsonant=!!following&&/[\\u0621-\\u064A]/.test(following)&&
+    !['ا','آ','ٱ','ى','ء','أ','إ','ؤ','ئ'].includes(following);
+   if(['ء','أ','إ','ؤ','ئ'].includes(following)){
     rule='madd_wajib_muttasil';trigger='hamza_same_word';
+   } else if(isMaddLazimConsonant&&(fm.includes('ْ')||fm.includes('ۡ')||fm.includes('ّ'))){
+    rule='madd_lazim';trigger='sukun_or_shadda_after_madd';
    } else if(i===lastBase&&nextIsHamzaQat){
     rule='madd_jaiz_munfasil';trigger='hamza_next_word';
    } else if(i>0&&['ء','أ','إ','ؤ','ئ'].includes(a[i-1])){
