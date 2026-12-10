@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اختبار حروف المصحف — الصفحة الأولى</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eee9dc;color:#25251f;font-family:system-ui,"Noto Naskh Arabic",sans-serif}
+header{background:#176b3a;color:#fff;padding:14px;text-align:center}h1{font-size:18px;margin:0}
+main{max-width:760px;margin:auto;padding:12px}.toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+button{border:0;border-radius:8px;background:#176b3a;color:#fff;padding:10px 14px;font-size:14px}
+#status,#details{background:white;border-radius:9px;padding:11px;margin:10px 0;line-height:1.8}
+#page{background:#fff;border:1px solid #c9c1ae;border-radius:8px;padding:5px;max-width:100%;overflow:hidden}
+#page svg{display:block;width:100%;height:auto;max-height:78vh}
+#page g.letter{cursor:pointer}
+#page g.letter.selected path{fill:#159447!important;stroke:#159447!important}
+#page g.letter.selected path[data-kind="mark"]{fill:#159447!important;stroke:#159447!important}
+.note{font-size:12px;color:#5b5b54;line-height:1.8}
+</style></head>
+<body>
+<header><h1>اختبار حروف الصفحة الأولى — Quran SVG Elements v2.0.0</h1></header>
+<main>
+<p class="note">هذه صفحة اختبار مستقلة. تحمّل رسم الصفحة الأولى وفهرسها مباشرة من المصدر، وتتيح اختيار حرف واحد لتلوين مساراته فقط. لا تعدّل ملفات التطبيق أو رسم المصحف الأصلي.</p>
+<div class="toolbar"><button id="load">تحميل الصفحة الأولى</button><button id="clear">إلغاء التحديد</button></div>
+<div id="status">لم يتم التحميل بعد.</div>
+<div id="page" aria-label="صفحة المصحف"></div>
+<div id="details">اضغط على حرف داخل المصحف لفحص بياناته.</div>
+<p class="note">ملاحظة فنية: تلوين هذه الطبقة اختبار لآلية استهداف الحرف بصريًا، وليس تفعيلًا لأحكام التجويد بعد.</p>
+<script>
+(() => {
+'use strict';
+const BASE='https://cdn.quran.ws/svg/elements/v2.0.0/letters/';
+const status=document.getElementById('status'),pageBox=document.getElementById('page'),details=document.getElementById('details');
+let svgRoot=null,sidecar=null,selected=null;
+const keyOf=w=>w?.getAttribute('data-word-key')||'';
+async function load(){
+ status.textContent='جارٍ تحميل SVG وفهرس الصفحة الأولى…';pageBox.replaceChildren();details.textContent='اضغط على حرف داخل المصحف لفحص بياناته.';
+ try{
+  const [svgRes,jsonRes]=await Promise.all([fetch(BASE+'pages/001.svg'),fetch(BASE+'index/by-page/001.json')]);
+  if(!svgRes.ok||!jsonRes.ok)throw new Error('تعذر جلب ملفات الصفحة: SVG '+svgRes.status+' / JSON '+jsonRes.status);
+  const [svgText,json]=await Promise.all([svgRes.text(),jsonRes.json()]);
+  const doc=new DOMParser().parseFromString(svgText,'image/svg+xml');
+  if(doc.querySelector('parsererror'))throw new Error('ملف SVG غير صالح');
+  svgRoot=document.importNode(doc.documentElement,true);sidecar=json;
+  svgRoot.removeAttribute('width');svgRoot.removeAttribute('height');
+  svgRoot.style.width='100%';svgRoot.style.height='auto';
+  pageBox.appendChild(svgRoot);
+  const words=[...svgRoot.querySelectorAll('g.word')],letters=[...svgRoot.querySelectorAll('g.word > g.letter')];
+  status.textContent='تم التحميل بنجاح. الصفحة: 1 | الكلمات: '+words.length+' | مجموعات الحروف: '+letters.length+' | سجل الفهرس: '+(json.words||[]).length;
+  svgRoot.addEventListener('click',onLetterClick);
+ }catch(e){status.textContent='فشل التحميل: '+e.message+' — قد يكون السبب حجب CORS أو عدم توفر CDN.'}
+}
+function onLetterClick(event){
+ const letter=event.target.closest('g.letter');if(!letter||!svgRoot.contains(letter))return;
+ if(selected)selected.classList.remove('selected');
+ selected=letter;selected.classList.add('selected');
+ const word=letter.closest('g.word'),key=keyOf(word),q=sidecar?.words?.find(x=>x.word_key===key);
+ const at=Number(letter.getAttribute('data-at')),qpc=String(q?.qpc||''),chars=Array.from(qpc);
+ details.textContent='الكلمة: '+key+' | نص الكلمة: '+(word?.getAttribute('data-rasm-uthmani')||'غير متاح')+
+ '\nالحرف: '+(letter.getAttribute('data-text')||'')+' | data-index: '+letter.getAttribute('data-index')+
+ ' | data-at: '+at+' | QPC عند الموضع: '+(Number.isInteger(at)?(chars[at]??'خارج النص'):'غير صالح')+
+ ' | تطابق الحرف: '+(chars[at]===letter.getAttribute('data-text')?'نعم':'لا');
+ details.style.whiteSpace='pre-wrap';
+}
+document.getElementById('load').addEventListener('click',load);
+document.getElementById('clear').addEventListener('click',()=>{if(selected)selected.classList.remove('selected');selected=null;details.textContent='تم إلغاء تحديد الحرف.'});
+})();
+</script></main></body></html>
