@@ -37,7 +37,8 @@
   ['الْمُنْذَرِينَ','ikhfa_haqiqi','الْمُنْذَرِينَ — إخفاء قبل الذال'],
   ['أَنْزَلْنَا','ikhfa_haqiqi','أَنْزَلْنَا — إخفاء قبل الزاي'],
   ['الدُّنْيَا','izhar_mutlaq','الدُّنْيَا — إظهار مطلق'],
-  ['صِنْوَانٌ','izhar_mutlaq','صِنْوَانٌ — إظهار مطلق'],\n  ['بُنْيَانَهُمْ','izhar_mutlaq','بُنْيَانَهُمْ — إظهار مطلق'],
+  ['صِنْوَانٌ','izhar_mutlaq','صِنْوَانٌ — إظهار مطلق'],
+  ['بُنْيَانَهُمْ','izhar_mutlaq','بُنْيَانَهُمْ — إظهار مطلق'],
   ['قِنْوَانٌ','izhar_mutlaq','قِنْوَانٌ — إظهار مطلق']
  ];
  for(const [word,w,label] of innerCases){
@@ -46,6 +47,11 @@
   [word,w,actual,ok?'ناجح':'فشل — '+label].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=ok?'pass':'fail';tr.appendChild(td)});
   body.appendChild(tr);
  }
- // Regression: a noon inside the word must not be misread as word-final before the next word.\n const boundary=E.classifyNoonOrTanwin('أَنْعَمْتَ','مِنْ');\n const boundaryOk=boundary===null;if(boundaryOk)pass++;\n const regression=document.createElement('tr');\n ['أَنْعَمْتَ + مِنْ','لا حكم بين الكلمتين بسبب النون الداخلية',boundary?boundary.rule:'null',boundaryOk?'ناجح':'فشل'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=boundaryOk?'pass':'fail';regression.appendChild(td)});body.appendChild(regression);\n document.getElementById('summary').textContent='النتيجة: '+pass+' من '+(cases.length+innerCases.length+1)+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ويشمل الآن حالات داخل الكلمة واختبار منع الخلط بين النون الداخلية وحدود الكلمات؛ ولا يثبت دقة تطبيق الحروف على SVG.';
+ // Regression: a noon inside the word must not be misread as word-final before the next word.
+ const boundary=E.classifyNoonOrTanwin('أَنْعَمْتَ','مِنْ');
+ const boundaryOk=boundary===null;if(boundaryOk)pass++;
+ const regression=document.createElement('tr');
+ ['أَنْعَمْتَ + مِنْ','لا حكم بين الكلمتين بسبب النون الداخلية',boundary?boundary.rule:'null',boundaryOk?'ناجح':'فشل'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=boundaryOk?'pass':'fail';regression.appendChild(td)});body.appendChild(regression);
+ document.getElementById('summary').textContent='النتيجة: '+pass+' من '+(cases.length+innerCases.length+1)+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ويشمل الآن حالات داخل الكلمة واختبار منع الخلط بين النون الداخلية وحدود الكلمات؛ ولا يثبت دقة تطبيق الحروف على SVG.';
 })();
 </script></html>
