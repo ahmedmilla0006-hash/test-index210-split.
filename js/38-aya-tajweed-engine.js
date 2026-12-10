@@ -99,8 +99,7 @@
  }
  function classifyQalqalah(word,options){
   const a=Array.from(String(word||'')),opt=options||{};
-  const marks=/[ً-ٰٟۖ-ۭـ]/;
-  const sukun=/[ْۡ]/,out=[];
+  const marks=/[ً-ٰٟۖ-ۭـ]/,sukun=/[ْۡ]/,out=[];
   let lastBase=-1;
   for(let i=a.length-1;i>=0;i--)if(!marks.test(a[i])){lastBase=i;break;}
   for(let i=0;i<a.length;i++){
@@ -111,12 +110,15 @@
     if(a[j]==='ّ')hasShadda=true;
     j++;
    }
+   const isStoppedFinal=opt.stop===true&&i===lastBase;
    if(hasSukun){
-    const isStoppedFinal=opt.stop===true&&i===lastBase;
-    out.push({rule:'qalqalah',letter:a[i],index:i,source:isStoppedFinal?'explicit_sukun_and_stop':'explicit_sukun',
-     strength:isStoppedFinal?(hasShadda?'akbar':'kubra'):(hasShadda?'akbar':'sughra_explicit')});
-   } else if(opt.stop===true&&i===lastBase){
-    out.push({rule:'qalqalah',letter:a[i],index:i,source:'explicit_stop_context',strength:hasShadda?'akbar':'kubra'});
+    out.push({rule:'qalqalah',letter:a[i],index:i,
+     source:isStoppedFinal?'explicit_sukun_and_stop':'explicit_sukun',
+     strength:isStoppedFinal?(hasShadda?'akbar':'kubra'):'sughra_explicit'});
+   } else if(isStoppedFinal){
+    // A final consonant becomes sakin only when the caller explicitly confirms waqf.
+    out.push({rule:'qalqalah',letter:a[i],index:i,source:'explicit_stop_context',
+     strength:hasShadda?'akbar':'kubra'});
    }
   }
   return out;
@@ -175,36 +177,39 @@
  const isSukunMark=c=>c==='ْ'||c==='ۡ';
  function marksAfter(a,i){let j=i+1,m=[];while(j<a.length&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[j])){m.push(a[j]);j++;}return {next:j,marks:m};}
  function classifyMaddWord(word,nextWord,options){
-  const a=Array.from(String(word||'')),b=Array.from(String(nextWord||'')),opt=options||{},out=[];
-  const baseHaraka=(i)=>{for(let k=i-1;k>=0;k--){if(/[َُِ]/.test(a[k]))return a[k];if(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/.test(a[k]))continue;break;}return '';};
+  const a=Array.from(String(word||'')),opt=options||{},out=[];
+  const markRe=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
+  const baseHaraka=(i)=>{for(let k=i-1;k>=0;k--){if(/[َُِ]/.test(a[k]))return a[k];if(markRe.test(a[k]))continue;break;}return '';};
+  const lastBase=(()=>{for(let k=a.length-1;k>=0;k--)if(!markRe.test(a[k]))return k;return -1;})();
+  const nextFirst=nextBase(nextWord,0);
+  const nextIsHamzaQat=!!nextFirst&&['ء','أ','إ','ؤ','ئ'].includes(nextFirst.char);
   for(let i=0;i<a.length;i++){
    const ch=a[i],m=marksAfter(a,i),prev=baseHaraka(i);
-   const dagger=ch==='ٰ';
-   const carrier=(ch==='آ'||(ch==='ا'&&(prev==='َ'||(i>0&&isHamza(a[i-1])))))||(ch==='و'&&prev==='ُ'&&m.marks.includes('ْ'))||(ch==='ي'&&prev==='ِ'&&m.marks.includes('ْ'))||dagger||m.marks.includes('ٓ');
+   const carrier=(ch==='آ'||(ch==='ا'&&prev==='َ')||
+    (ch==='و'&&prev==='ُ'&&(m.marks.includes('ْ')||m.marks.includes('ۡ')))||
+    (ch==='ي'&&prev==='ِ'&&(m.marks.includes('ْ')||m.marks.includes('ۡ')))||
+    ch==='ٰ'||m.marks.includes('ٓ');
    if(!carrier)continue;
    let rule=ch==='آ'?'madd_badal':'madd_tabii',trigger=ch==='آ'?'hamza_madda':'natural';
-   // Madd lazim: a permanent sukun/shadda follows the madd letter in the same word.
-   const k=m.next,following=a[k]||'';
-   const fm=marksAfter(a,k).marks;
-   if(following && (fm.includes('ْ')||fm.includes('ۡ')||fm.includes('ّ'))){
+   const k=m.next,following=a[k]||'',fm=following?marksAfter(a,k).marks:[];
+   if(following&&(fm.includes('ْ')||fm.includes('ۡ')||fm.includes('ّ'))){
     rule='madd_lazim';trigger='sukun_or_shadda_after_madd';
-   } else if(isHamza(following)){
+   } else if(['ء','أ','إ','ؤ','ئ'].includes(following)){
     rule='madd_wajib_muttasil';trigger='hamza_same_word';
-   } else if((()=>{const followingWord=nextBase(nextWord,0)?.char||'';return isHamza(followingWord)&&followingWord!=='ٱ';})()){
+   } else if(i===lastBase&&nextIsHamzaQat){
     rule='madd_jaiz_munfasil';trigger='hamza_next_word';
-   } else if(i>0&&isHamza(a[i-1])){
+   } else if(i>0&&['ء','أ','إ','ؤ','ئ'].includes(a[i-1])){
     rule='madd_badal';trigger='hamza_before_madd';
    }
    out.push({rule,letter:ch,index:i,trigger,source:'orthographic_candidate'});
   }
-  // Leen is context-dependent: waw/ya sakin preceded by fathah, lengthened at stop.
+  // Madd al-leen is only emitted when an explicit stop context is supplied.
   if(opt.stop){
    for(let i=0;i<a.length;i++){
-    if((a[i]==='و'||a[i]==='ي')&&marksAfter(a,i).marks.includes('ْ')&&baseHaraka(i)==='َ')
+    const mm=marksAfter(a,i).marks;
+    if((a[i]==='و'||a[i]==='ي')&&(mm.includes('ْ')||mm.includes('ۡ'))&&baseHaraka(i)==='َ')
      out.push({rule:'madd_leen',letter:a[i],index:i,trigger:'stop',source:'stop_context'});
    }
-   // A final madd letter before a temporary stop-sukun is not inferable from a
-   // bare word; caller must explicitly supply stop=true and the actual stop form.
    if(opt.aridSukun)out.push({rule:'madd_arid_lissukun',source:'explicit_stop_context'});
   }
   return out;
