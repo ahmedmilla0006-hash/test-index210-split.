@@ -55,7 +55,7 @@
   const qpc=record&&record.qpc;
   if(!qpc)return -1;
   if(role==='index')return Number.isInteger(result.charIndex)?result.charIndex:(Number.isInteger(result.index)?result.index:-1);
-  if(role==='noon')return findNoon(qpc);
+  if(role==='noon')return result.source==='tanwin'?baseAt(qpc,true):findNoon(qpc);
   if(role==='meem')return findMeem(qpc);
   if(role==='lam')return /^(?:ٱ|ا)ل/.test(qpc)?baseAt(qpc,false)+1:-1;
   if(role==='boundary')return baseAt(qpc,true);
@@ -79,7 +79,7 @@
   const record=getWordRecord(words,wi);
   if(!record)return {status:'missing_word_record',rule:result.rule,wordIndex:wi,targets:[]};
   const key=record.word_key||record.wordKey;
-  const group=key&&svgRoot?svgRoot.querySelector('g.word[data-word-key="'+CSS.escape(key)+'"]'):null;
+  const group=key&&svgRoot?Array.from(svgRoot.querySelectorAll('g.word[data-word-key]')).find(g=>g.getAttribute('data-word-key')===key):null;
   if(!group)return {status:'missing_svg_word',rule:result.rule,wordIndex:wi,wordKey:key||null,targets:[]};
   const offset=resolveOffset(result,record,role);
   if(offset<0)return {status:'unresolved_text_offset',rule:result.rule,wordIndex:wi,wordKey:key,targets:[]};
@@ -88,7 +88,7 @@
   const targets=[{role:'source',wordIndex:wi,wordKey:key,qpcOffset:offset,letterIndex:Number(letter.getAttribute('data-index')),letterText:letter.getAttribute('data-text')}];
   if(Number.isInteger(result.nextWordIndex)){
    const next=getWordRecord(words,result.nextWordIndex),nextKey=next&&(next.word_key||next.wordKey);
-   const nextGroup=nextKey&&svgRoot.querySelector('g.word[data-word-key="'+CSS.escape(nextKey)+'"]');
+   const nextGroup=nextKey&&Array.from(svgRoot.querySelectorAll('g.word[data-word-key]')).find(g=>g.getAttribute('data-word-key')===nextKey);
    if(nextGroup){
     const nextOffset=baseAt(next.qpc,false),nextLetter=letterAt(nextGroup,nextOffset);
     if(nextLetter)targets.push({role:'trigger',wordIndex:result.nextWordIndex,wordKey:nextKey,qpcOffset:nextOffset,letterIndex:Number(nextLetter.getAttribute('data-index')),letterText:nextLetter.getAttribute('data-text')});
