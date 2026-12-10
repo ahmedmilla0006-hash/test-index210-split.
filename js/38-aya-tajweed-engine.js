@@ -154,7 +154,7 @@
     rule='madd_lazim';trigger='sukun_or_shadda_after_madd';
    } else if(isHamza(following)){
     rule='madd_wajib_muttasil';trigger='hamza_same_word';
-   } else if(isHamza(b.find(x=>!/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\\s]/.test(x))||'')){
+   } else if(isHamza(nextBase(nextWord,0)?.char||'')){
     rule='madd_jaiz_munfasil';trigger='hamza_next_word';
    } else if(i>0&&isHamza(a[i-1])){
     rule='madd_badal';trigger='hamza_before_madd';
@@ -284,7 +284,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.9.0-lafzallah-hamza-context',
+  version:'0.10.0-madd-boundary',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
