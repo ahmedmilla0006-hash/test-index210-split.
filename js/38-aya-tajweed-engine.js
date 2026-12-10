@@ -132,6 +132,47 @@
   if(AR.qamari.includes(letter))return {rule:'lam_qamariyyah',letter,index:2};
   return null;
  }
+
+ // Madd analysis for Hafs. Offsets refer to Unicode code points in the supplied
+ // Uthmani word. Stop-dependent madd is emitted only when options.stop is true.
+ const isHamza=c=>['ء','أ','إ','ؤ','ئ','ٱ'].includes(c);
+ const isSukunMark=c=>c==='ْ'||c==='ۡ';
+ function marksAfter(a,i){let j=i+1,m=[];while(j<a.length&&/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/.test(a[j])){m.push(a[j]);j++;}return {next:j,marks:m};}
+ function classifyMaddWord(word,nextWord,options){
+  const a=Array.from(String(word||'')),b=Array.from(String(nextWord||'')),opt=options||{},out=[];
+  const baseHaraka=(i)=>{for(let k=i-1;k>=0;k--){if(/[\\u064B-\\u065F]/.test(a[k]))return a[k];if(!/[\\u0670\\u06D6-\\u06ED\\u0640]/.test(a[k]))break;}return '';};
+  for(let i=0;i<a.length;i++){
+   const ch=a[i],m=marksAfter(a,i),prev=baseHaraka(i);
+   const dagger=ch==='ٰ';
+   const carrier=(ch==='ا'&&prev==='َ')||(ch==='و'&&prev==='ُ'&&m.marks.includes('ْ'))||(ch==='ي'&&prev==='ِ'&&m.marks.includes('ْ'))||dagger||m.marks.includes('ٓ');
+   if(!carrier)continue;
+   let rule='madd_tabii',trigger='natural';
+   // Madd lazim: a permanent sukun/shadda follows the madd letter in the same word.
+   const k=m.next,following=a[k]||'';
+   const fm=marksAfter(a,k).marks;
+   if(following && (fm.includes('ْ')||fm.includes('ۡ')||fm.includes('ّ'))){
+    rule='madd_lazim';trigger='sukun_or_shadda_after_madd';
+   } else if(isHamza(following)){
+    rule='madd_wajib_muttasil';trigger='hamza_same_word';
+   } else if(isHamza(b.find(x=>!/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\s]/.test(x))||'')){
+    rule='madd_jaiz_munfasil';trigger='hamza_next_word';
+   } else if(i>0&&isHamza(a[i-1])){
+    rule='madd_bad al'.replace(' ','_');trigger='hamza_before_madd';
+   }
+   out.push({rule,letter:ch,index:i,trigger,source:'orthographic_candidate'});
+  }
+  // Leen is context-dependent: waw/ya sakin preceded by fathah, lengthened at stop.
+  if(opt.stop){
+   for(let i=0;i<a.length;i++){
+    if((a[i]==='و'||a[i]==='ي')&&marksAfter(a,i).marks.includes('ْ')&&baseHaraka(i)==='َ')
+     out.push({rule:'madd_leen',letter:a[i],index:i,trigger:'stop',source:'stop_context'});
+   }
+   // A final madd letter before a temporary stop-sukun is not inferable from a
+   // bare word; caller must explicitly supply stop=true and the actual stop form.
+   if(opt.aridSukun)out.push({rule:'madd_arid_lissukun',source:'explicit_stop_context'});
+  }
+  return out;
+ }
  function analyzeWords(words){
   const out=[];
   for(let i=0;i<words.length;i++){
@@ -152,7 +193,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.5.0-lam-article',
+  version:'0.6.0-madd-candidates',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
@@ -173,7 +214,7 @@
    ikhfa_shafawi:'الإخفاء الشفوي',
    qalqalah:'القلقلة — عند السكون الصريح',
    lam_shamsiyyah:'اللام الشمسية',
-   lam_qamariyyah:'اللام القمرية'
+   lam_qamariyyah:'اللام القمرية',\n   madd_tabii:'المد الطبيعي (مرشح يحتاج ضبط الرسم)',\n   madd_wajib_muttasil:'المد الواجب المتصل',\n   madd_jaiz_munfasil:'المد الجائز المنفصل',\n   madd_bad_al:'مد البدل',\n   madd_lazim:'المد اللازم',\n   madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',\n   madd_leen:'مد اللين (يتطلب الوقف)'
   })
  });
 })();
