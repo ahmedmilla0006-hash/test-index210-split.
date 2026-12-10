@@ -97,6 +97,23 @@
   }
   return null;
  }
+ function classifyQalqalah(word){
+  const a=Array.from(String(word||''));
+  const marks=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
+  const sukun=/[\\u0652\\u06E1]/;
+  const out=[];
+  for(let i=0;i<a.length;i++){
+   if(!AR.qalqalah.includes(a[i]))continue;
+   let j=i+1,hasSukun=false,hasShadda=false;
+   while(j<a.length && marks.test(a[j])){
+    if(sukun.test(a[j]))hasSukun=true;
+    if(a[j]==='ّ')hasShadda=true;
+    j++;
+   }
+   if(hasSukun)out.push({rule:'qalqalah',letter:a[i],index:i,source:'explicit_sukun',strength:hasShadda?'strong':'minor'});
+  }
+  return out;
+ }
  function classifyMeemSakin(left,right){
   const s=String(left||'');
   if(!/مْ(?:[\u06D6-\u06ED]|[\u0640])*$/.test(s))return null;
@@ -129,7 +146,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.3.0-intra-word-noon-meem',
+  version:'0.4.0-qalqalah-explicit-sukun',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
@@ -146,7 +163,7 @@
    izhar_shafawi:'الإظهار الشفوي',
    idgham_shafawi:'الإدغام الشفوي',
    ikhfa_shafawi:'الإخفاء الشفوي',
-   qalqalah_candidate:'مرشح القلقلة — يحتاج مراجعة السياق',
+   qalqalah:'القلقلة — عند السكون الصريح',
    lam_shamsiyyah:'اللام الشمسية',
    lam_qamariyyah:'اللام القمرية'
   })
