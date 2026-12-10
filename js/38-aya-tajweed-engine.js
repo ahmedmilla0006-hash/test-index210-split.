@@ -210,9 +210,10 @@
      if(/[َُِ]/.test(a[k])){prevHaraka=a[k];break;}
      if(!markRe.test(a[k]))break;
     }
-    for(let k=m.next;k<a.length;k++){
-     if(/[ء-ي]/.test(a[k])){nextLetter=a[k];nextMarks=marksAfter(a,k).marks;break;}
-    }
+    let nextIndex=m.next;
+    while(nextIndex<a.length && /[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/.test(a[nextIndex]))nextIndex++;
+    nextLetter=a[nextIndex]||'';
+    if(nextLetter)nextMarks=marksAfter(a,nextIndex).marks;
     const afterKasraWithIsti3la=prevHaraka==='ِ'&&ISTI3LA.includes(nextLetter)&&!nextMarks.includes('ِ');
     if(afterKasraWithIsti3la){state='tafkhim';reason='sakin_ra_after_kasra_followed_by_isti3la';}
     else if(prevHaraka==='ِ'){state='tarqiq';reason='sakin_ra_after_kasra';}
