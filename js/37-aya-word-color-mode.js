@@ -168,7 +168,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    if(token===pageToken&&enabled&&layer.classList.contains('active'))align();
   },delay));
  }
- function clearWord(){layer.querySelectorAll('.aya-word-active,.aya-ayah-active').forEach(e=>{e.classList.remove('aya-word-active','aya-ayah-active');e.style.removeProperty('--aya-word-fill')});activeWord='';activeAyah=''}
+ function clearWord(){layer.querySelectorAll('.aya-word-active,.aya-ayah-active').forEach(e=>{e.classList.remove('aya-word-active','aya-ayah-active');e.style.removeProperty('--aya-word-fill');e.querySelectorAll('path').forEach(p=>{p.style.removeProperty('fill');p.style.removeProperty('fill-opacity')})});activeWord='';activeAyah=''}
  async function getRecitation(surah,readerKey=selectedReader){
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
   const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
@@ -475,6 +475,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
     layer.querySelectorAll('g.word[data-word-key]').forEach(el=>{
      if(String(el.getAttribute('data-word-key')||'').startsWith(prefix)){
       el.style.setProperty('--aya-word-fill',wordColor);
+      el.querySelectorAll('path').forEach(path=>{path.style.setProperty('fill',wordColor,'important');path.style.setProperty('fill-opacity','1','important')});
       el.classList.add('aya-ayah-active');
      }
     });
@@ -486,6 +487,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
    if(el){
     el.style.setProperty('--aya-word-fill',wordColor);
+    el.querySelectorAll('path').forEach(path=>{path.style.setProperty('fill',wordColor,'important');path.style.setProperty('fill-opacity','1','important')});
     el.classList.add('aya-word-active');
    }
   }
