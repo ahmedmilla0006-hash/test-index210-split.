@@ -487,6 +487,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    const ns='http://www.w3.org/2000/svg';let defs=pageSvg.querySelector(':scope > defs');
    if(!defs){defs=document.createElementNS(ns,'defs');pageSvg.insertBefore(defs,pageSvg.firstChild);}
    const id='ayaAutoWordInk'+pageNo;
+   [id+'Ayah',id+'Word',id+'Filter'].forEach(key=>{const oldNode=defs.querySelector('#'+key);if(oldNode)oldNode.remove();});
    const clipAyah=document.createElementNS(ns,'clipPath');clipAyah.setAttribute('id',id+'Ayah');clipAyah.setAttribute('clipPathUnits','userSpaceOnUse');
    const ayahShape=document.createElementNS(ns,'path');ayahShape.setAttribute('d',polygon.getAttribute('d')||'');clipAyah.appendChild(ayahShape);defs.appendChild(clipAyah);
    const clipWord=document.createElementNS(ns,'clipPath');clipWord.setAttribute('id',id+'Word');clipWord.setAttribute('clipPathUnits','userSpaceOnUse');
