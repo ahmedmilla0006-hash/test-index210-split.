@@ -2,7 +2,7 @@
 <style>body{font:16px system-ui;padding:18px;background:#f6f6f6;color:#222}h2{margin-top:0}table{border-collapse:collapse;width:100%;background:white}td,th{border:1px solid #bbb;padding:9px;text-align:right}.pass{color:#087b32}.fail{color:#b00020}.note{background:#fff4d6;padding:12px;border-radius:8px;margin:12px 0}</style>
 <h2>اختبار محرك التجويد — حفص</h2><p>هذه صفحة اختبار مستقلة؛ لا تغيّر المصحف ولا تلوّن صفحاته.</p>
 <div class="note" id="summary">جارٍ الاختبار…</div><table><thead><tr><th>المثال</th><th>المتوقع</th><th>الناتج</th><th>النتيجة</th></tr></thead><tbody id="rows"></tbody></table>
-<script src="js/38-aya-tajweed-engine.js?v=qalqalah-stop-20261210-6"></script><script>
+<script src="js/38-aya-tajweed-engine.js?v=qalqalah-stop-20261210-7"></script><script>
 (function(){
  const E=window.AyaTajweedEngine, cases=[
   ['مِنْ','آمَنَ','izhar_halq','الإظهار مع الهمزة'],
@@ -113,6 +113,11 @@
  
 
  const extraCases=[
+  ['إدغام المتجانسين: قَدْ تَبَيَّنَ',()=>E.classifyIdghamLetters('قَدْ','تَبَيَّنَ')?.rule==='idgham_mutajanisayn'],
+  ['إدغام المتقاربين: قُلْ رَبِّ',()=>E.classifyIdghamLetters('قُلْ','رَبِّ')?.rule==='idgham_mutaqaribayn'],
+  ['مد الصلة الصغرى: بِهِۦ مِنْ',()=>E.classifySilah('بِهِۦ','مِنْ').some(x=>x.rule==='madd_silah_qasirah')],
+  ['مد الصلة الكبرى: بِهِۦ أَحَدٌ',()=>E.classifySilah('بِهِۦ','أَحَدٌ').some(x=>x.rule==='madd_silah_tawilah')],
+
   ['غنة مشددة: إِنَّ',()=>E.classifyGhunna('إِنَّ').some(x=>x.rule==='ghunnah_mushaddadah')],
   ['غنة مشددة: ثُمَّ',()=>E.classifyGhunna('ثُمَّ').some(x=>x.rule==='ghunnah_mushaddadah')],
   ['الراء مفتوحة: رَبِّ',()=>E.classifyRa('رَبِّ').some(x=>x.rule==='ra_tafkhim')],
