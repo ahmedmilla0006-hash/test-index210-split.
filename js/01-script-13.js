@@ -5156,7 +5156,23 @@ async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
   if(typeof resetRepeat === "function") resetRepeat();
   if(typeof clearAyahHighlight === "function") clearAyahHighlight();
 
-  // الانتقال المرئي لا ينتظر استجابة توقيت الآيات.
+  // رقم صفحة المصحف يُؤخذ من مرجع الآية نفسه، لا من بيانات توقيت القارئ.
+  // نستخدم صفحة نتيجة البحث كاحتياط فقط إذا تعذر الوصول إلى المرجع الرسمي.
+  try{
+    const pageResponse = await fetch(
+      "https://api.alquran.cloud/v1/ayah/" + encodeURIComponent(surah + ":" + ayah),
+      {method:"GET",headers:{"Accept":"application/json"},cache:"force-cache"}
+    );
+    if(pageResponse.ok){
+      const pageJson = await pageResponse.json();
+      const officialPage = Number(pageJson && pageJson.data && pageJson.data.page);
+      if(Number.isInteger(officialPage) && officialPage >= 1 && officialPage <= TOTAL_PAGES){
+        pageNum = officialPage;
+      }
+    }
+  }catch(e){}
+
+  if(token!==searchNavigateToken) return;
   if(typeof loadPage === "function"){
     loadPage(pageNum, {surahNumber:surah,autoContinue:false});
   }
@@ -5170,13 +5186,7 @@ async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
     (item._surah==null||Number(item._surah)===surah)
   );
 
-  if(match){
-    const timingPage=pageFromTiming(match,surah);
-    if(timingPage&&timingPage>=1&&timingPage<=TOTAL_PAGES&&timingPage!==pageNum){
-      pageNum=timingPage;
-      loadPage(pageNum,{surahNumber:surah,autoContinue:false});
-    }
-  }else{
+  if(!match){
     // عند غياب بيانات التوقيت، لا نترك المستخدم على صفحة صامتة.
     loadPage(pageNum,{surahNumber:surah,autoContinue:true});
     return;
