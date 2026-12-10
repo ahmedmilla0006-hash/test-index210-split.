@@ -54,6 +54,33 @@
   if(AR.ikhfa.includes(c))return {rule:'ikhfa_haqiqi',letter:c,source:isTanwin?'tanwin':'noon_sakin'};
   return null;
  }
+ // Scan a single word for a written noon with sukun followed by a rule letter.
+ // The returned offsets are Unicode code-point offsets in the original word.
+ function classifyIntraWordNoon(word){
+  const a=Array.from(String(word||''));
+  const mark=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
+  const sukun=/[\\u0652\\u06E1]/;
+  for(let i=0;i<a.length;i++){
+   if(a[i]!==AR.noon)continue;
+   let j=i+1,hasSukun=false;
+   while(j<a.length && mark.test(a[j])){if(sukun.test(a[j]))hasSukun=true;j++;}
+   if(!hasSukun)continue;
+   while(j<a.length && /[\\u06D6-\\u06ED\\u0640\\s]/.test(a[j]))j++;
+   if(j>=a.length)continue;
+   const c=a[j];
+   // Hafs: the four well-known words are izhar mutlaq, not idgham.
+   if((c==='ي'||c==='و') && ['الدنيا','بنيان','صنوان','قنوان'].includes(clean(word)))
+    return {rule:'izhar_mutlaq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
+   if(AR.throat.includes(c))return {rule:'izhar_halq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
+   if(c==='ب')return {rule:'iqlab',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
+   if(AR.idghamGhunnah.includes(c)||AR.idghamNoGhunnah.includes(c)){
+    // Idgham does not occur inside one word in the standard Hafs cases.
+    return {rule:'izhar_mutlaq',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
+   }
+   if(AR.ikhfa.includes(c))return {rule:'ikhfa_haqiqi',letter:c,source:'noon_sakin_in_word',index:i,triggerIndex:j};
+  }
+  return null;
+ }
  function classifyMeemSakin(left,right){
   const s=String(left||'');
   if(!/مْ(?:[\u06D6-\u06ED]|[\u0640])*$/.test(s))return null;
@@ -88,7 +115,7 @@
   classifyNoonOrTanwin,
   classifyMeemSakin,
   rules:Object.freeze({
-   izhar_halq:'الإظهار الحلقي',
+   izhar_halq:'الإظهار الحلقي',\n   izhar_mutlaq:'الإظهار المطلق',
    idgham_ghunnah:'الإدغام بغنة',
    idgham_without_ghunnah:'الإدغام بغير غنة',
    iqlab:'الإقلاب',
