@@ -5,7 +5,7 @@
 (function (root) {
  'use strict';
  if (root.AyaTajweedLetterMapper) return;
- const MARK_RE=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\s]/;
+ const MARK_RE=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\\s]/;
  const BASE_RE=/[ء-يٱٰ]/;
  const RULE_SOURCE={
   izhar_halq:'noon',idgham_ghunnah:'noon',idgham_without_ghunnah:'noon',
@@ -32,7 +32,7 @@
   for(let i=a.length-1;i>=0;i--){
    if(a[i]!=='ن')continue;
    let j=i+1,sukun=false;
-   while(j<a.length&&/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/.test(a[j])){if(a[j]==='ْ'||a[j]==='ۡ')sukun=true;j++;}
+   while(j<a.length&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[j])){if(a[j]==='ْ'||a[j]==='ۡ')sukun=true;j++;}
    if(sukun||/[ًٌٍ]/.test(a.slice(i+1,j).join('')))return i;
   }
   return -1;
@@ -42,7 +42,7 @@
   for(let i=a.length-1;i>=0;i--){
    if(a[i]!=='م')continue;
    let j=i+1;
-   while(j<a.length&&/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/.test(a[j])){if(a[j]==='ْ'||a[j]==='ۡ')return i;j++;}
+   while(j<a.length&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[j])){if(a[j]==='ْ'||a[j]==='ۡ')return i;j++;}
   }
   return -1;
  }
