@@ -429,26 +429,16 @@ body.interface-old.night-mode #quranExplorerOverlay .qe-note{color:#d0d0d0 !impo
   }
   async function goToStoryAyah(surah,ayah){
     try{
-      if(typeof fetchTimingForSurah!=='function'||typeof loadPage!=='function')return;
-      const items=await fetchTimingForSurah(surah);
-      const match=Array.isArray(items)?items.find(x=>Number(x.ayah)===Number(ayah)):null;
-      const targetPage=match&&typeof pageFromTiming==='function'?Number(pageFromTiming(match,surah)):0;
-      if(!targetPage){alert('تعذر تحديد صفحة الآية حاليًا. تحقق من الاتصال ثم حاول مجددًا.');return;}
-      /* مرّر السورة والآية إلى مشغل الصوت أيضًا؛ keepAudio كان يمنع تحديث مصدر/موضع الصوت. */
-      loadPage(targetPage,{surahNumber:Number(surah),startAyah:Number(ayah),autoContinue:true});
-      close();
-      if(match){
-        let tries=0;
-        const timer=setInterval(()=>{
-          tries++;
-          try{
-            if(typeof currentPage!=='undefined'&&Number(currentPage)===targetPage&&page&&page.complete){
-              clearInterval(timer);drawAyahHighlight(match);return;
-            }
-          }catch(e){}
-          if(tries>=40)clearInterval(timer);
-        },150);
+      const navigate=window.goToAyahFromSearch;
+      if(typeof navigate!=='function'){
+        alert('تعذر تشغيل الانتقال إلى الآية حاليًا. أعد تحميل التطبيق وحاول مجددًا.');
+        return;
       }
+      /* استخدم مسار الانتقال الموحد نفسه المستخدم في نتائج البحث:
+         يحدد الصفحة الرسمية، ويحمّل توقيت القارئ الفعّال (ومنها QUA المحلية)،
+         ثم يبدأ الصوت من الآية ويُظهر تمييزها في المصحف. */
+      close();
+      navigate(1,Number(surah),Number(ayah));
     }catch(e){alert('تعذر الوصول إلى موضع الآية. حاول مرة أخرى.');}
   }
   const journeyDetails=[
