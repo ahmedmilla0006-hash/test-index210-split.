@@ -144,9 +144,9 @@
   for(let i=0;i<a.length;i++){
    const ch=a[i],m=marksAfter(a,i),prev=baseHaraka(i);
    const dagger=ch==='ٰ';
-   const carrier=(ch==='ا'&&(prev==='َ'||(i>0&&isHamza(a[i-1]))))||(ch==='و'&&prev==='ُ'&&m.marks.includes('ْ'))||(ch==='ي'&&prev==='ِ'&&m.marks.includes('ْ'))||dagger||m.marks.includes('ٓ');
+   const carrier=(ch==='آ'||(ch==='ا'&&(prev==='َ'||(i>0&&isHamza(a[i-1])))))||(ch==='و'&&prev==='ُ'&&m.marks.includes('ْ'))||(ch==='ي'&&prev==='ِ'&&m.marks.includes('ْ'))||dagger||m.marks.includes('ٓ');
    if(!carrier)continue;
-   let rule='madd_tabii',trigger='natural';
+   let rule=ch==='آ'?'madd_badal':'madd_tabii',trigger=ch==='آ'?'hamza_madda':'natural';
    // Madd lazim: a permanent sukun/shadda follows the madd letter in the same word.
    const k=m.next,following=a[k]||'';
    const fm=marksAfter(a,k).marks;
