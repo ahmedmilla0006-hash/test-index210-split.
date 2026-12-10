@@ -608,6 +608,8 @@ const madinahSvg=madinahLayer.querySelector('svg');
      if(typeof loadPageHitTiming==='function')loadPageHitTiming(currentPage);
      if(typeof positionHighlightLayer==='function')positionHighlightLayer();
      if(typeof syncHighlight==='function')syncHighlight();
+     // اربط الآية الأولى المستعادة بتوقيت QUA المحلي حتى قبل بدء الصوت.
+     if(typeof drawRestoredPageAyahHighlight==='function')drawRestoredPageAyahHighlight();
     }catch(e){
      if(token===quranTimingLoadToken){currentTiming=[];console.warn('[Aya QUA current verse timing]',e);}
     }finally{
