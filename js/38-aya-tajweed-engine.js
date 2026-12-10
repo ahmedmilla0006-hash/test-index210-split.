@@ -230,19 +230,30 @@
   }
   return out;
  }
- function classifyLafzAllah(previousWord,word){
+ function classifyLafzAllah(previousWord,word,options){
   const s=clean(word||'');
   if(!(s==='الله'||s==='اللهم'||s.startsWith('الله')))return null;
-  const p=String(previousWord||'');
-  const last=Array.from(p).reverse().find(ch=>/[ء-ي]/.test(ch));
-  let haraka='';
-  if(last){const a=Array.from(p),idx=a.lastIndexOf(last);for(let k=idx+1;k<a.length;k++){if(/[َُِ]/.test(a[k])){haraka=a[k];break;}}}
-  return {rule:haraka==='ِ'?'lafz_allah_tarqiq':'lafz_allah_tafkhim',source:haraka==='ِ'?'preceding_kasra':'default_or_non_kasra'};
+  const p=Array.from(String(previousWord||''));
+  let lastIndex=-1,haraka='';
+  for(let i=p.length-1;i>=0;i--)if(/[ء-ي]/.test(p[i])){lastIndex=i;break;}
+  if(lastIndex>=0){
+   for(let i=lastIndex+1;i<p.length;i++){
+    if(p[i]==='ِ'){haraka='ِ';break;}
+    if(/[ًٌٍَُ]/.test(p[i]))break;
+   }
+  }
+  const tarqiq=lastIndex>=0&&haraka==='ِ';
+  return {rule:tarqiq?'lafz_allah_tarqiq':'lafz_allah_tafkhim',
+   source:tarqiq?'preceding_word_final_kasra':lastIndex>=0?'preceding_word_not_kasra':'ibtida_default_tafkhim',
+   context:options&&options.stop?'ibtida':'wasl_or_default'};
  }
  function classifyInitialHamza(word){
-  const a=Array.from(String(word||'')),first=a.find(ch=>!/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/.test(ch));
-  if(first==='ٱ'||first==='ا')return {rule:'hamzat_wasl',letter:first,index:a.indexOf(first)};
-  if(['أ','إ','ؤ','ئ','ء'].includes(first))return {rule:'hamzat_qat',letter:first,index:a.indexOf(first)};
+  const a=Array.from(String(word||''));
+  const firstIndex=a.findIndex(ch=>!/[ً-ٰٟۖ-ۭـ]/.test(ch));
+  const first=a[firstIndex];
+  // Bare alif is ambiguous without lexical/morphological context; do not guess.
+  if(first==='ٱ')return {rule:'hamzat_wasl',letter:first,index:firstIndex,source:'explicit_wasla_sign'};
+  if(['أ','إ','ؤ','ئ','ء'].includes(first))return {rule:'hamzat_qat',letter:first,index:firstIndex,source:'explicit_hamza_sign'};
   return null;
  }
  function analyzeWords(words){
@@ -273,7 +284,7 @@
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.8.0-ra-context-madd-fix',
+  version:'0.9.0-lafzallah-hamza-context',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
