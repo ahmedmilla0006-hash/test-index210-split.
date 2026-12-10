@@ -113,6 +113,7 @@
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
+  classifyIntraWordNoon,
   classifyMeemSakin,
   rules:Object.freeze({
    izhar_halq:'الإظهار الحلقي',\n   izhar_mutlaq:'الإظهار المطلق',
