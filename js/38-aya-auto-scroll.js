@@ -51,26 +51,22 @@
   /* The page wrapper itself is fitted to the rendered SVG, not the viewport height. */
   box.style.marginBottom=(g.height/18)+'px';
  }
- async function makePage(n,token){
-  const box=document.createElement('div');box.className='aya-auto-scroll-page';box.dataset.page=String(n);
-  const img=document.createElement('img');img.alt='صفحة '+n;img.draggable=false;img.src=pageUrl(n);box.appendChild(img);
-  try{box.dataset.viewBox=await viewBoxFor(n);}catch(e){box.dataset.viewBox='0 0 456 672';}
-  if(token!==generation)return null;
-  const vb=parseBox(box.dataset.viewBox),availableWidth=area.clientWidth||456,availableHeight=pageHeight();
-  const fitScale=Math.min(availableWidth/vb.w,availableHeight/vb.h);
-  box.style.height=(vb.h*fitScale)+'px';
-  const overlay=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  overlay.setAttribute('viewBox',box.dataset.viewBox);overlay.setAttribute('preserveAspectRatio','none');
-  overlay.classList.add('aya-auto-scroll-highlight');box.appendChild(overlay);
-  img.addEventListener('load',()=>positionOverlay(box),{once:true});
-  return box;
- }
  async function rebuild(centerOverride){
   if(!enabled||isMadinah())return;
-  const token=++generation,center=clampPage(centerOverride||(activePage(currentItem())|| (typeof currentPage!=='undefined'?currentPage:1)));
+  const token=++generation,center=clampPage(centerOverride||(activePage(currentItem())|| (typeof currentPage!=='undefined'?currentPage:1))),h=pageHeight();
   const pages=[center-1,center,center+1].filter(n=>n>=1&&n<=604),next=document.createElement('div');next.id='ayaAutoScrollTrack';
   for(const n of pages){
-   const box=await makePage(n,token);if(!box||token!==generation)return;next.appendChild(box);
+   const box=document.createElement('div');box.className='aya-auto-scroll-page';box.dataset.page=String(n);
+   const img=document.createElement('img');img.alt='صفحة '+n;img.draggable=false;img.src=pageUrl(n);box.appendChild(img);
+   try{box.dataset.viewBox=await viewBoxFor(n);}catch(e){box.dataset.viewBox='0 0 456 672';}
+   if(token!==generation)return;
+   const vb=parseBox(box.dataset.viewBox),availableWidth=area.clientWidth||456,availableHeight=h;
+   const fitScale=Math.min(availableWidth/vb.w,availableHeight/vb.h);
+   const renderedHeight=vb.h*fitScale;
+   box.style.height=renderedHeight+'px';
+   const overlay=document.createElementNS('http://www.w3.org/2000/svg','svg');overlay.setAttribute('viewBox',box.dataset.viewBox);overlay.setAttribute('preserveAspectRatio','none');overlay.classList.add('aya-auto-scroll-highlight');box.appendChild(overlay);
+   img.addEventListener('load',()=>positionOverlay(box),{once:true});
+   next.appendChild(box);
   }
   if(token!==generation)return;
   if(track)track.remove();track=next;area.insertBefore(track,area.firstChild);
@@ -80,33 +76,6 @@
   lastPage=center;lastFrameAt=0;
   track.querySelectorAll('.aya-auto-scroll-page').forEach(positionOverlay);
   paintActive();
- }
- let shifting=false;
- async function advanceWindow(newCenter){
-  if(!enabled||!track||shifting)return;
-  const boxes=Array.from(track.children),first=boxes[0],last=boxes[boxes.length-1];
-  if(!first||!last)return;
-  const firstPage=Number(first.dataset.page),lastPageInTrack=Number(last.dataset.page);
-  if(newCenter===lastPageInTrack&&firstPage<lastPageInTrack){
-   shifting=true;const token=generation,following=lastPageInTrack+1;
-   const added=following<=604?await makePage(following,token):null;
-   if(token===generation&&enabled&&added){
-    track.appendChild(added);positionOverlay(added);
-    const removed=track.firstElementChild,delta=removed.offsetHeight+(parseFloat(getComputedStyle(removed).marginBottom)||0);
-    removed.remove();area.scrollTop=Math.max(0,area.scrollTop-delta);
-   }
-   shifting=false;
-  }else if(newCenter===firstPage&&firstPage>1){
-   shifting=true;const token=generation,preceding=firstPage-1;
-   const added=await makePage(preceding,token);
-   if(token===generation&&enabled&&added){
-    positionOverlay(added);track.insertBefore(added,track.firstChild);
-    const delta=added.offsetHeight+(parseFloat(getComputedStyle(added).marginBottom)||0);
-    area.scrollTop+=delta;
-    const removed=track.lastElementChild;removed&&removed.remove();
-   }
-   shifting=false;
-  }
  }
  function itemY(item){
   const pg=activePage(item),box=track&&track.querySelector('[data-page="'+pg+'"]');if(!box)return null;
@@ -133,11 +102,7 @@
   if(!enabled||!track||audio.paused||audio.seeking)return;
   const item=currentItem();if(!item)return;
   const pg=activePage(item);
-  if(pg&&pg!==lastPage){
-   const visible=track.querySelector('[data-page="'+pg+'"]');
-   if(visible){lastPage=pg;advanceWindow(pg);}
-   else{rebuild(pg).then(()=>{if(enabled)updateTarget(true,0);});return;}
-  }
+  if(pg&&pg!==lastPage){rebuild(pg).then(()=>{if(enabled)updateTarget(true,0);});return;}
   const y=targetY(item);if(y==null)return;
   const desired=Math.max(0,y-pageHeight()*.42);
   if(force){area.scrollTop=desired;}
