@@ -404,7 +404,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    await waitForPageLayout();
    if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
    align();
-   layer.style.visibility='';
+   layer.style.visibility=autoScrollMadinah?'hidden':'';
    scheduleOpeningAlignment(token);
   }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
  }
