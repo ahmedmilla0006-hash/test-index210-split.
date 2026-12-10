@@ -110,6 +110,7 @@
  const aridOk=arid.some(x=>x.rule==='madd_arid_lissukun');if(aridOk)pass++;
  const aridRow=document.createElement('tr');
  ['الْعَالَمِينَ (سياق وقف مصرح به)','madd_arid_lissukun',arid.map(x=>x.rule).join(', ')||'لا يوجد',aridOk?'ناجح':'فشل'].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=aridOk?'pass':'fail';aridRow.appendChild(td)});body.appendChild(aridRow);
-\n document.getElementById('summary').textContent='النتيجة: '+pass+' من '+(cases.length+innerCases.length+innerMeemCases.length+qalqalahCases.length+lamCases.length+1+maddCases.length+1)+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ويشمل الآن النون والميم داخل الكلمة والقلقلة واللام الشمسية والقمرية واختبار منع الخلط بين النون الداخلية وحدود الكلمات؛ ولا يثبت دقة تطبيق الحروف على SVG.';
+ 
+ document.getElementById('summary').textContent='النتيجة: '+pass+' من '+(cases.length+innerCases.length+innerMeemCases.length+qalqalahCases.length+lamCases.length+1+maddCases.length+1)+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ويشمل الآن النون والميم داخل الكلمة والقلقلة واللام الشمسية والقمرية واختبار منع الخلط بين النون الداخلية وحدود الكلمات؛ ولا يثبت دقة تطبيق الحروف على SVG.';
 })();
 </script></html>
