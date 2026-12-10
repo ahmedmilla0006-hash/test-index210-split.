@@ -375,8 +375,8 @@
   const qpc=record&&record.qpc;
   if(!qpc)return -1;
   if(role==='index')return Number.isInteger(result.charIndex)?result.charIndex:(Number.isInteger(result.index)?result.index:-1);
-  if(role==='noon')return result.source==='tanwin'?baseAt(qpc,true):findNoon(qpc);
-  if(role==='meem')return findMeem(qpc);
+  if(role==='noon')return Number.isInteger(result.charIndex)?result.charIndex:(result.source==='tanwin'?baseAt(qpc,true):findNoon(qpc));
+  if(role==='meem')return Number.isInteger(result.charIndex)?result.charIndex:findMeem(qpc);
   if(role==='lam')return /^(?:ٱ|ا)ل/.test(qpc)?baseAt(qpc,false)+1:-1;
   if(role==='boundary')return baseAt(qpc,true);
   if(role==='allah')return baseAt(qpc,false)+2;
@@ -406,6 +406,12 @@
   const letter=letterAt(group,offset);
   if(!letter)return {status:'unresolved_svg_letter',rule:result.rule,wordIndex:wi,wordKey:key,qpcOffset:offset,targets:[]};
   const targets=[{role:'source',wordIndex:wi,wordKey:key,qpcOffset:offset,letterIndex:Number(letter.getAttribute('data-index')),letterText:letter.getAttribute('data-text')}];
+  // Intra-word rules (for example noon/meem sakin inside one word) can identify
+  // the following trigger letter explicitly; map it in the same SVG word too.
+  if(Number.isInteger(result.triggerIndex)){
+   const triggerLetter=letterAt(group,result.triggerIndex);
+   if(triggerLetter)targets.push({role:'trigger',wordIndex:wi,wordKey:key,qpcOffset:result.triggerIndex,letterIndex:Number(triggerLetter.getAttribute('data-index')),letterText:triggerLetter.getAttribute('data-text')});
+  }
   if(Number.isInteger(result.nextWordIndex)){
    const next=getWordRecord(words,result.nextWordIndex),nextKey=next&&(next.word_key||next.wordKey);
    const nextGroup=nextKey&&Array.from(svgRoot.querySelectorAll('g.word[data-word-key]')).find(g=>g.getAttribute('data-word-key')===nextKey);
