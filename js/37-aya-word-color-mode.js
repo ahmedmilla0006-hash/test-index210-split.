@@ -19,7 +19,7 @@
   shuraim:{slug:'saud_al_shuraim_tarteel',wordUrl:'data/qua/shuraim/word_timestamps.json',verseUrl:'data/qua/shuraim/verse_timestamps.json'}
  });
  // هؤلاء القراء يعودون بالكامل إلى مصادر الصوت وتوقيت الآيات والتلوين الأصلية في التطبيق.
- const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser','shatri','minshawi','shuraim']);
+ const WORD_COLOR_EXCLUDED_READERS=new Set(['hani','sudais','abdulbasitMujawwad','yasser','shatri','afasy','minshawi','shuraim']);
  function isQuranComReader(readerKey){return Object.prototype.hasOwnProperty.call(QURAN_COM_RECITER_IDS,readerKey)&&!WORD_COLOR_EXCLUDED_READERS.has(readerKey);}
  function isQuaWordTimingReader(readerKey){return Object.prototype.hasOwnProperty.call(QUA_WORD_TIMING_READERS,readerKey);}
  function isWordColorReader(readerKey){return isQuranComReader(readerKey)||isQuaWordTimingReader(readerKey);}
