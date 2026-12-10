@@ -195,7 +195,7 @@
    // A madd-lazim trigger must be a following consonant carrying sukun/shaddah.
    // Do not treat an orthographic alif (e.g. alif al-fariqah in كَفَرُواْ)
    // or a hamza as the sukun-bearing consonant after the madd letter.
-   const isMaddLazimConsonant=!!following&&/[\\u0621-\\u064A]/.test(following)&&
+   const isMaddLazimConsonant=!!following&&/[\u0621-\u064A]/.test(following)&&
     !['ا','آ','ٱ','ى','ء','أ','إ','ؤ','ئ'].includes(following);
    if(['ء','أ','إ','ؤ','ئ'].includes(following)){
     rule='madd_wajib_muttasil';trigger='hamza_same_word';
