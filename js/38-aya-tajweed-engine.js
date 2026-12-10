@@ -8,7 +8,7 @@
  if(window.AyaTajweedEngine) return;
  const AR={
   noon:'ن', meem:'م', tanwin:['ً','ٌ','ٍ'],
-  throat:['ء','ه','ع','ح','غ','خ'],
+  throat:['ء','أ','إ','آ','ٱ','ه','ع','ح','غ','خ'],
   idghamGhunnah:['ي','ن','م','و'],
   idghamNoGhunnah:['ل','ر'],
   ikhfa:['ت','ث','ج','د','ذ','ز','س','ش','ص','ض','ط','ظ','ف','ق','ك'],
