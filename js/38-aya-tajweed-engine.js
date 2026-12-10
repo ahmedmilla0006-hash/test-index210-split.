@@ -122,6 +122,16 @@
   if(first.char==='م')return {rule:'idgham_shafawi',letter:'م'};
   return {rule:'izhar_shafawi',letter:first.char};
  }
+ function classifyLamArticle(word){
+  const plain=clean(word);
+  if(plain==='الله'||plain==='اللهم'||plain.startsWith('الله'))return null;
+  if(!plain.startsWith('ال')&&!plain.startsWith('ٱل'))return null;
+  const a=Array.from(plain),letter=a[2];
+  if(!letter)return null;
+  if(AR.shamsi.includes(letter))return {rule:'lam_shamsiyyah',letter,index:2};
+  if(AR.qamari.includes(letter))return {rule:'lam_qamariyyah',letter,index:2};
+  return null;
+ }
  function analyzeWords(words){
   const out=[];
   for(let i=0;i<words.length;i++){
@@ -136,23 +146,20 @@
    const meem=classifyMeemSakin(w,next);
    if(meem)out.push({rule:meem.rule,wordIndex:i,nextWordIndex:i+1,trigger:meem.letter});
    for(const q of classifyQalqalah(w))out.push({...q,wordIndex:i});
-   const plain=clean(w);
-   if(/^ال/.test(plain)){
-    const after=Array.from(plain)[2];
-    if(after&&AR.shamsi.includes(after))out.push({rule:'lam_shamsiyyah',wordIndex:i,trigger:after});
-    else if(after&&AR.qamari.includes(after))out.push({rule:'lam_qamariyyah',wordIndex:i,trigger:after});
-   }
+   const lam=classifyLamArticle(w);
+   if(lam)out.push({...lam,wordIndex:i});
   }
   return out;
  }
  window.AyaTajweedEngine=Object.freeze({
-  version:'0.4.0-qalqalah-explicit-sukun',
+  version:'0.5.0-lam-article',
   riwaya:'Hafs an Asim',
   analyzeWords,
   classifyNoonOrTanwin,
   classifyIntraWordNoon,
   classifyIntraWordMeem,
   classifyQalqalah,
+  classifyLamArticle,
   classifyMeemSakin,
   rules:Object.freeze({
    izhar_halq:'الإظهار الحلقي',
