@@ -1199,18 +1199,15 @@ function seekToAyahItem(item, options = {}){
   if(playButton) playButton.textContent = "▶";
   if(typeof clearAyahHighlight === "function") clearAyahHighlight();
 
-  /* حمّل توقيت السورة الجديدة للتمييز أثناء التشغيل */
-  const cacheKey = selectedReader + ":" + targetSurah;
-  if(timingCache[cacheKey]){
-    currentTiming = tagTimingItems(timingCache[cacheKey], targetSurah);
+  /* حمّل توقيت السورة عبر الدالة الفعالة؛ فقد تعيد توقيتات QUA المحلية
+     المحوّلة، ولا يجوز تجاوزها بكاش التوقيت الخام الخاص بالمصدر الأساسي. */
+  const timingReaderKey = selectedReader;
+  fetchTimingForSurah(targetSurah).then(list=>{
+    if(selectedReader !== timingReaderKey || Number(currentAudioSurah) !== targetSurah) return;
+    currentTiming = tagTimingItems(list, targetSurah);
     timingSurahLoaded = targetSurah;
-  }else{
-    fetchTimingForSurah(targetSurah).then(list=>{
-      currentTiming = list;
-      timingSurahLoaded = targetSurah;
-      if(typeof syncHighlight === "function") syncHighlight();
-    });
-  }
+    if(typeof syncHighlight === "function") syncHighlight();
+  }).catch(()=>{});
 
   let seekApplied = false;
   const onReady = function(){
@@ -5192,7 +5189,7 @@ async function goToAyahFromSearch(pageNumber, surahNumber, ayahNumber){
     return;
   }
 
-  currentTiming=tagTimingItems(timingCache[selectedReader+":"+surah]||items,surah);
+  currentTiming=tagTimingItems(items,surah); // اعتمد النتيجة المحوّلة من مصدر القارئ، ولا تستبدلها بكاش التوقيت الخام.
   timingSurahLoaded=surah;
   currentAudioSurah=surah;
   if(typeof positionHighlightLayer==="function") positionHighlightLayer();
