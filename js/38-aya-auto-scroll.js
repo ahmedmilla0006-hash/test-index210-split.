@@ -59,10 +59,16 @@
   return Array.from(track.children).indexOf(box)*pageHeight()+((cy-vb.y)/vb.h)*pageHeight();
  }
  function targetY(item){
-  const list=typeof currentTiming!=='undefined'?currentTiming:[],i=list.indexOf(item),y1=itemY(item);if(y1==null)return null;
-  const next=i>=0?list[i+1]:null,y2=next?itemY(next):null,st=Number(item.start_time),en=Number(item.end_time),now=audio.currentTime*1000;
-  const f=Number.isFinite(st)&&Number.isFinite(en)&&en>st?Math.max(0,Math.min(1,(now-st)/(en-st))):0;
-  return y2!=null?y1+(y2-y1)*f:y1;
+  const list=typeof currentTiming!=='undefined'?currentTiming:[],i=list.indexOf(item);
+  const y1=itemY(item);if(y1==null)return null;
+  const thisPage=Number(typeof pageFromTiming==='function'?pageFromTiming(item):currentPage);
+  const next=i>=0?list[i+1]:null;
+  /* لا نستبق الصفحة التالية: الاستيفاء مسموح بين موضعين داخل الصفحة نفسها فقط. */
+  const nextPage=next?Number(typeof pageFromTiming==='function'?pageFromTiming(next):thisPage):0;
+  const y2=next&&nextPage===thisPage?itemY(next):null;
+  const st=Number(item.start_time),en=Number(item.end_time),now=audio.currentTime*1000;
+  const fraction=Number.isFinite(st)&&Number.isFinite(en)&&en>st?Math.max(0,Math.min(1,(now-st)/(en-st))):0;
+  return y2!=null?y1+(y2-y1)*fraction:y1;
  }
  function paintActive(){
   if(!track)return;const item=currentItem();if(!item)return;
