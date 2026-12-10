@@ -3375,11 +3375,8 @@ function updateAudioSource(keepPosition = false, options = {}){
   const startFromTop = async ()=>{
     let seekMs = null;
     let surahNum = 0;
-    const isInitialOpen = ayaStartupResumePending;
+    /* عند بدء التطبيق نبدأ من أول آية في الصفحة المحفوظة، لجميع القراء. */
     ayaStartupResumePending = false;
-    const startupSavedPosition = isInitialOpen
-      ? readAyaPlaybackPositionForPage(selectedReader, targetPage)
-      : null;
 
     try{
       /*
@@ -3466,16 +3463,7 @@ function updateAudioSource(keepPosition = false, options = {}){
       surahNum = Number(getSurahNumberForPage(targetPage)) || 1;
     }
 
-    /* عند فتح التطبيق فقط: استعد الثواني الدقيقة للقارئ/السورة نفسيهما.
-       لا نشتق الموضع من بداية الآية، لأن فروق توقيتات القراء كانت تسبب القفز. */
-    if(startupSavedPosition &&
-       Number(startupSavedPosition.page) === Number(targetPage) &&
-       Number(startupSavedPosition.seconds) > 0 &&
-       (typeof getSurahsOnPage !== "function" ||
-        getSurahsOnPage(targetPage).some(s => Number(s) === Number(startupSavedPosition.surah)))){
-      surahNum = Number(startupSavedPosition.surah);
-      seekMs = Number(startupSavedPosition.seconds) * 1000;
-    }
+    /* لا نستعيد ثانية قديمة خاصة بالقارئ؛ نلتزم ببداية الصفحة المحسوبة أعلاه. */
 
     currentAudioSurah = surahNum;
     try{
