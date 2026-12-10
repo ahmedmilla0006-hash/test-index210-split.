@@ -43,8 +43,8 @@
   const rightFirst=nextBase(right,0);
   if(!rightFirst) return null;
   const s=String(left||'');
-  const isTanwin=finalTanwin(s)||hasTanwin(s);
-  const isNoon=finalSakinNoon(s)||hasSakinNoon(s);
+  const isTanwin=finalTanwin(s);
+  const isNoon=finalSakinNoon(s);
   if(!isTanwin&&!isNoon)return null;
   const c=rightFirst.char;
   if(AR.throat.includes(c))return {rule:'izhar_halq',letter:c,source:isTanwin?'tanwin':'noon_sakin'};
