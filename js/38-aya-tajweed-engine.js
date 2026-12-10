@@ -188,7 +188,7 @@
    const carrier=(ch==='آ'||(ch==='ا'&&prev==='َ')||
     (ch==='و'&&prev==='ُ'&&!m.marks.some(x=>['َ','ُ','ِ','ً','ٌ','ٍ'].includes(x)))||
     (ch==='ي'&&prev==='ِ'&&!m.marks.some(x=>['َ','ُ','ِ','ً','ٌ','ٍ'].includes(x)))||
-    ch==='ٰ'||m.marks.includes('ٓ');
+    ch==='ٰ'||m.marks.includes('ٓ'));
    if(!carrier)continue;
    let rule=ch==='آ'?'madd_badal':'madd_tabii',trigger=ch==='آ'?'hamza_madda':'natural';
    const k=m.next,following=a[k]||'',fm=following?marksAfter(a,k).marks:[];
