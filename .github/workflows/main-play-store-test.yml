@@ -439,8 +439,8 @@ jobs:
           mkdir -p /tmp/qua-four
           curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/abu_bakr_al_shatri_tarteel.zip" --output /tmp/qua-four/abu_bakr_al_shatri_tarteel.zip
           echo "557b4fe85c3199710bc1ed1ca1486f33597ae21d7f0555304d34f94c7aed4673  /tmp/qua-four/abu_bakr_al_shatri_tarteel.zip" | sha256sum --check -
-          curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_2008_qdc.zip" --output /tmp/qua-four/mishary_rashid_al_afasy_2008_qdc.zip
-          echo "79e23fa04ce964bb9ac50678e6b4f26f2de562b95c47b961ce3615593bfb36ac  /tmp/qua-four/mishary_rashid_al_afasy_2008_qdc.zip" | sha256sum --check -
+          curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mishary_rashid_al_afasy_mp3quran.zip" --output /tmp/qua-four/mishary_rashid_al_afasy_mp3quran.zip
+          echo "e63bd8e97d46288983cb1a658c7267a5a7bf8ef2b578e9d6473cc35f4666cfbe  /tmp/qua-four/mishary_rashid_al_afasy_mp3quran.zip" | sha256sum --check -
           curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/mohammed_siddiq_al_minshawi_mp3quran.zip" --output /tmp/qua-four/mohammed_siddiq_al_minshawi_mp3quran.zip
           echo "4bc6ef35220bdc3f24834e901f2f66bc92345bdf44361af3eea6b511df964763  /tmp/qua-four/mohammed_siddiq_al_minshawi_mp3quran.zip" | sha256sum --check -
           curl --fail --location --retry 3 --retry-delay 2 "https://github.com/QUD-Technologies/quranic-universal-audio/releases/download/v5.1.0/saud_al_shuraim_tarteel.zip" --output /tmp/qua-four/saud_al_shuraim_tarteel.zip
@@ -456,7 +456,7 @@ jobs:
           expected_script = "ba53671fdab77ba11ffda0010357d2ed3f23b07cf7a958be0ae3f9809f683395"
           readers = [
               {"zip":"abu_bakr_al_shatri_tarteel.zip","key":"shatri","slug":"abu_bakr_al_shatri_tarteel","word_segments":82596},
-              {"zip":"mishary_rashid_al_afasy_2008_qdc.zip","key":"afasy","slug":"mishary_rashid_al_afasy_2008_qdc","word_segments":80766},
+              {"zip":"mishary_rashid_al_afasy_mp3quran.zip","key":"afasy","slug":"mishary_rashid_al_afasy_mp3quran","word_segments":80766,"server":"https://server8.mp3quran.net/afs/"},
               {"zip":"mohammed_siddiq_al_minshawi_mp3quran.zip","key":"minshawi","slug":"mohammed_siddiq_al_minshawi_mp3quran","word_segments":79571},
               {"zip":"saud_al_shuraim_tarteel.zip","key":"shuraim","slug":"saud_al_shuraim_tarteel","word_segments":79312},
           ]
@@ -496,6 +496,8 @@ jobs:
                       parsed = urlparse(url)
                       if parsed.scheme != "https" or not parsed.netloc or not parsed.path.endswith(".mp3"):
                           raise SystemExit(f"Invalid audio URL for {reader['slug']} chapter {chapter}: {url}")
+                      if reader.get("server") and not url.startswith(reader["server"]):
+                          raise SystemExit(f"Audio source mismatch for {reader['slug']} chapter {chapter}: {url}")
                   audio_url_map[reader["key"]] = chapter_urls
                   word_data = read_gzip_json(bundle,"word_timestamps.json.gz")
                   verse_data = read_gzip_json(bundle,"verse_timestamps.json.gz")
