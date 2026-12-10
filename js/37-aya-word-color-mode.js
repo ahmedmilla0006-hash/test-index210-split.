@@ -107,11 +107,16 @@ const madinahSvg=madinahLayer.querySelector('svg');
    wordsSvg.style.maxWidth='none';
    wordsSvg.style.maxHeight='none';
    wordsSvg.style.transition='none';
-   if(isMadinahActive()&&madinahSvg){
-    // في مصحف المدينة: انسخ تحويل صفحة المدينة كما هو.
+   if(isMadinahActive()&&madinahSvg&&!pageArea.classList.contains('aya-auto-scroll-mode')){
+    // في العرض الثابت انسخ تحويل صفحة المدينة كما هو.
     wordsSvg.style.transform=madinahSvg.style.transform||'';
     wordsSvg.style.transformOrigin=madinahSvg.style.transformOrigin||'center top';
     wordsSvg.style.transformBox=madinahSvg.style.transformBox||'';
+   }else if(isMadinahActive()&&pageArea.classList.contains('aya-auto-scroll-mode')){
+    // صفحات التمرير لها تحجيمها المستقل؛ لا نرث تكبير طبقة المدينة المخفية.
+    wordsSvg.style.transform='none';
+    wordsSvg.style.transformOrigin='center top';
+    wordsSvg.style.transformBox='view-box';
    }else if(openingStandardPage&&pageNumber()===1){
     // تكبير طبقة الكلمات رأسيًا حول السطر السابع مع تثبيته في مكانه.
     wordsSvg.style.transform='translate(0.6%, -0.25%) scale(1.47, 2.35)';
@@ -390,7 +395,10 @@ const madinahSvg=madinahLayer.querySelector('svg');
    // نمدّد الطبقة لتملأ إطار الصفحة (none) حتى تتطابق نسب مواضع الأسطر المتقاربة.
    // بقية الصفحات تشترك في 345×550 فنبقي meet.
    const openingStandard=!isMadinahActive()&&n<=2;
-   svg.setAttribute('preserveAspectRatio', openingStandard ? 'none' : 'xMidYMid meet');
+   // صفحات المدينة داخل مسار التمرير تُرسم بإطار الصفحة الأصلي؛ نمدّ طبقة
+   // مسارات الكلمات إلى الإطار نفسه حتى تتطابق إحداثياتها مع SVG المدينة.
+   const autoScrollMadinah=isMadinahActive()&&pageArea.classList.contains('aya-auto-scroll-mode');
+   svg.setAttribute('preserveAspectRatio', (openingStandard||autoScrollMadinah) ? 'none' : 'xMidYMid meet');
    layer.replaceChildren(svg);
    await waitForPageLayout();
    if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
