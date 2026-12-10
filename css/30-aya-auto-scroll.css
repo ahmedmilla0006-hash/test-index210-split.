@@ -1,6 +1,8 @@
 /* Optional synchronized auto-scroll */
-#ayaAutoScrollToggle{position:absolute;right:14px;top:72px;z-index:24;border:1px solid rgba(255,255,255,.28);border-radius:18px;padding:8px 12px;background:rgba(25,105,65,.92);color:#fff;font:600 12px Tahoma,Arial,sans-serif;box-shadow:0 2px 8px #0003;cursor:pointer}
-#ayaAutoScrollToggle[aria-pressed="true"]{background:#185caa}
+#ayaAutoScrollToggle{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:25px;height:25px;min-width:25px;margin-inline-start:5px;padding:3px;border:1px solid currentColor;border-radius:50%;background:transparent;color:#8b929a;opacity:.9;cursor:pointer;box-sizing:border-box;flex:none}
+#ayaAutoScrollToggle svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ayaAutoScrollToggle[aria-pressed="true"]{color:#22a45a;background:rgba(34,164,90,.12);border-color:#22a45a}
+#ayaAutoScrollToggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #pageArea.aya-auto-scroll-mode{position:relative;display:block!important;overflow-y:auto;overflow-x:hidden;scroll-behavior:auto;overscroll-behavior:contain;padding:0!important;box-sizing:border-box!important}
 #pageArea.aya-auto-scroll-mode>#ayaAutoScrollTrack{position:relative;display:block;width:100%;flex:none;margin:0;padding:0}
 #pageArea.aya-auto-scroll-mode .aya-auto-scroll-page{position:relative;width:100%;display:block;overflow:hidden;background:#fff;margin:0;padding:0;box-sizing:border-box}
