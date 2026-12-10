@@ -2948,7 +2948,19 @@ function updateAudioSource(keepPosition = false, options = {}){
     playButton.textContent = "▶";
     clearAyahHighlight();
 
-    loadTimingForCurrentSurah();
+    /* لا نحدد بداية الصفحة قبل اكتمال توقيت القارئ؛ بعض القراء تصل توقيتاتهم بعد metadata الصوت. */
+    let timingReady = false;
+    const timingLoad = loadTimingForCurrentSurah();
+    Promise.resolve(timingLoad).then(()=>{
+      if(audio._ayaLoadToken !== loadToken) return;
+      timingReady = true;
+      if(audio.readyState >= 1) doSeekAndPlay();
+    }).catch(()=>{
+      if(audio._ayaLoadToken !== loadToken) return;
+      /* فشل التوقيت لا يمنع تشغيل القراء الذين لا تتوفر لهم بيانات توقيت. */
+      timingReady = true;
+      if(audio.readyState >= 1) doSeekAndPlay();
+    });
 
     let seekDone = false;
 
@@ -2983,8 +2995,9 @@ function updateAudioSource(keepPosition = false, options = {}){
     const doSeekAndPlay = ()=>{
       if(seekDone) return;
       if(audio._ayaLoadToken !== loadToken) return;
-      /* انتظر بيانات كافية قبل القفز/التشغيل */
+      /* انتظر بيانات الصوت، وكذلك توقيت الصفحة عند الحاجة إلى تحديد بدايتها. */
       if(audio.readyState < 1) return;
+      if(!keepPosition && !Number.isFinite(seekMs) && !timingReady) return;
       seekDone = true;
 
       try{
