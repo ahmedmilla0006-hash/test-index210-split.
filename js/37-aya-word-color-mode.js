@@ -173,7 +173,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    if(token===pageToken&&enabled&&layer.classList.contains('active'))align();
   },delay));
  }
- function clearWord(){layer.querySelectorAll('.aya-word-active,.aya-ayah-active').forEach(e=>{e.classList.remove('aya-word-active','aya-ayah-active');e.style.removeProperty('--aya-word-fill');e.querySelectorAll('path').forEach(p=>{p.style.removeProperty('fill');p.style.removeProperty('fill-opacity')})});if(isAutoScrollMadinah())clearAutoScrollMadinahInk();activeWord='';activeAyah=''}
+ function clearWord(){layer.querySelectorAll('.aya-word-active,.aya-ayah-active').forEach(e=>{e.classList.remove('aya-word-active','aya-ayah-active');e.style.removeProperty('--aya-word-fill');e.querySelectorAll('path').forEach(p=>{p.style.removeProperty('fill');p.style.removeProperty('fill-opacity')})});activeWord='';activeAyah=''}
  async function getRecitation(surah,readerKey=selectedReader){
   const s=Number(surah);if(!s||!isQuranComReader(readerKey))return null;
   const reciterId=QURAN_COM_RECITER_IDS[readerKey],key=recitationCacheKey(readerKey,s);
@@ -400,11 +400,10 @@ const madinahSvg=madinahLayer.querySelector('svg');
    const autoScrollMadinah=isMadinahActive()&&pageArea.classList.contains('aya-auto-scroll-mode');
    svg.setAttribute('preserveAspectRatio', (openingStandard||autoScrollMadinah) ? 'none' : 'xMidYMid meet');
    layer.replaceChildren(svg);
-   if(autoScrollMadinah)layer.style.visibility='hidden';
    await waitForPageLayout();
    if(token!==pageToken||!enabled||selectedReader!==readerKey)return;
    align();
-   layer.style.visibility=autoScrollMadinah?'hidden':'';
+   layer.style.visibility='';
    scheduleOpeningAlignment(token);
   }catch(err){if(token===pageToken&&enabled){layer.replaceChildren();layer.style.visibility='';console.warn('[Aya word color]',err);}}
  }
@@ -461,45 +460,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
    return false;
   }
  };
- // Native Madinah auto-scroll word coloring on the moving page SVG.
-  function isAutoScrollMadinah(){return isMadinahActive()&&pageArea.classList.contains('aya-auto-scroll-mode');}
-  function clearAutoScrollMadinahInk(){const track=document.getElementById('ayaAutoScrollTrack');if(track)track.querySelectorAll('.aya-auto-scroll-word-ink').forEach(node=>node.remove());}
-  function renderAutoScrollMadinahWord(ayahKey,wordKey,color){
-   const track=document.getElementById('ayaAutoScrollTrack'),pageNo=pageNumber();
-   const box=track&&track.querySelector('.aya-auto-scroll-page[data-page="'+pageNo+'"]');
-   const pageSvg=box&&box.querySelector(':scope > svg'),wordSvg=layer.querySelector('svg');
-   if(!pageSvg||!wordSvg||!ayahKey||!wordKey)return;
-   const drawing=Array.from(pageSvg.children).find(node=>node.localName==='g');if(!drawing)return;
-   const parts=String(ayahKey).split(':').map(Number);if(parts.length!==2)return;
-   const polygon=pageSvg.querySelector('.ayahPolygon[surah="'+parts[0]+'"][ayah="'+parts[1]+'"]');
-   const word=wordSvg.querySelector('g.word[data-word-key="'+wordKey+'"]');if(!polygon||!word)return;
-   let wb,svb,pvb;
-   try{
-    wb=word.getBBox();
-    const wa=String(wordSvg.getAttribute('viewBox')||'0 0 345 550').trim().split(/[ ,]+/).map(Number);
-    const pa=String(pageSvg.getAttribute('viewBox')||box.dataset.viewBox||'0 0 456 672').trim().split(/[ ,]+/).map(Number);
-    if(wa.length!==4||pa.length!==4||!wa.every(Number.isFinite)||!pa.every(Number.isFinite)||!wa[2]||!wa[3])return;
-    svb={x:wa[0],y:wa[1],w:wa[2],h:wa[3]};pvb={x:pa[0],y:pa[1],w:pa[2],h:pa[3]};
-   }catch(e){return;}
-   if(!wb||!wb.width||!wb.height)return;
-   const rect={x:pvb.x+(wb.x-svb.x)/svb.w*pvb.w,y:pvb.y+(wb.y-svb.y)/svb.h*pvb.h,width:wb.width/svb.w*pvb.w,height:wb.height/svb.h*pvb.h};
-   clearAutoScrollMadinahInk();
-   const ns='http://www.w3.org/2000/svg';let defs=pageSvg.querySelector(':scope > defs');
-   if(!defs){defs=document.createElementNS(ns,'defs');pageSvg.insertBefore(defs,pageSvg.firstChild);}
-   const id='ayaAutoWordInk'+pageNo;
-   [id+'Ayah',id+'Word',id+'Filter'].forEach(key=>{const oldNode=defs.querySelector('#'+key);if(oldNode)oldNode.remove();});
-   const clipAyah=document.createElementNS(ns,'clipPath');clipAyah.setAttribute('id',id+'Ayah');clipAyah.setAttribute('clipPathUnits','userSpaceOnUse');
-   const ayahShape=document.createElementNS(ns,'path');ayahShape.setAttribute('d',polygon.getAttribute('d')||'');clipAyah.appendChild(ayahShape);defs.appendChild(clipAyah);
-   const clipWord=document.createElementNS(ns,'clipPath');clipWord.setAttribute('id',id+'Word');clipWord.setAttribute('clipPathUnits','userSpaceOnUse');
-   const wordShape=document.createElementNS(ns,'rect');wordShape.setAttribute('x',rect.x);wordShape.setAttribute('y',rect.y);wordShape.setAttribute('width',rect.width);wordShape.setAttribute('height',rect.height);clipWord.appendChild(wordShape);defs.appendChild(clipWord);
-   const filter=document.createElementNS(ns,'filter');filter.setAttribute('id',id+'Filter');
-   const matrix=document.createElementNS(ns,'feColorMatrix');matrix.setAttribute('type','matrix');
-   const hex=String(color||'#168443').replace('#',''),rgb=/^[0-9a-fA-F]{6}$/.test(hex)?[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255):[.086,.518,.263];
-   matrix.setAttribute('values','0.299 0.587 0.114 0 '+rgb[0]+' 0.299 0.587 0.114 0 '+rgb[1]+' 0.299 0.587 0.114 0 '+rgb[2]+' 0 0 0 1 0');filter.appendChild(matrix);defs.appendChild(filter);
-   const makeInk=function(clipId){const g=document.createElementNS(ns,'g');g.classList.add('aya-auto-scroll-word-ink');g.setAttribute('filter','url(#'+id+'Filter)');g.setAttribute('clip-path','url(#'+clipId+')');g.appendChild(drawing.cloneNode(true));return g;};
-   pageSvg.insertBefore(makeInk(id+'Ayah'),polygon);pageSvg.insertBefore(makeInk(id+'Word'),polygon);
-  }
-  function syncWord(){
+ function syncWord(){
    if(!enabled||!isWordColorReader(selectedReader))return;
    if(!wordHighlightEnabled||audio.paused||!wordRanges.size){clearWord();return;}
    const t=audio.currentTime*1000-150;let found='',latestStart=-1;
@@ -515,23 +476,28 @@ const madinahSvg=madinahLayer.querySelector('svg');
    const ayahKey=found.split(':').slice(0,2).join(':');
    let wordColor='#168443';
    try{wordColor=(typeof getAyahDisplayColor==='function'?getAyahDisplayColor():null)||localStorage.getItem('highlightColor')||'#168443';}catch(e){}
-   if(isAutoScrollMadinah()){
-     if(activeAyah!==ayahKey||activeWord!==found){renderAutoScrollMadinahWord(ayahKey,found,wordColor);activeAyah=ayahKey;activeWord=found;}
-     return;
-    }
-    if(activeAyah!==ayahKey){
-     clearWord();activeAyah=ayahKey;const prefix=ayahKey+':';
-     layer.querySelectorAll('g.word[data-word-key]').forEach(el=>{
-      if(String(el.getAttribute('data-word-key')||'').startsWith(prefix)){
-       el.style.setProperty('--aya-word-fill',wordColor);
-       el.querySelectorAll('path').forEach(path=>{path.style.setProperty('fill',wordColor,'important');path.style.setProperty('fill-opacity','1','important')});
-       el.classList.add('aya-ayah-active');
-      }
-     });
-    }
-    if(activeWord!==found){layer.querySelectorAll('.aya-word-active').forEach(el=>el.classList.remove('aya-word-active'));activeWord=found;}
-    const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
-    if(el){el.style.setProperty('--aya-word-fill',wordColor);el.querySelectorAll('path').forEach(path=>{path.style.setProperty('fill',wordColor,'important');path.style.setProperty('fill-opacity','1','important')});el.classList.add('aya-word-active');}
+   if(activeAyah!==ayahKey){
+    clearWord();
+    activeAyah=ayahKey;
+    const prefix=ayahKey+':';
+    layer.querySelectorAll('g.word[data-word-key]').forEach(el=>{
+     if(String(el.getAttribute('data-word-key')||'').startsWith(prefix)){
+      el.style.setProperty('--aya-word-fill',wordColor);
+      el.querySelectorAll('path').forEach(path=>{path.style.setProperty('fill',wordColor,'important');path.style.setProperty('fill-opacity','1','important')});
+      el.classList.add('aya-ayah-active');
+     }
+    });
+   }
+   if(activeWord!==found){
+    layer.querySelectorAll('.aya-word-active').forEach(el=>el.classList.remove('aya-word-active'));
+    activeWord=found;
+   }
+   const el=layer.querySelector('g.word[data-word-key="'+found+'"]');
+   if(el){
+    el.style.setProperty('--aya-word-fill',wordColor);
+    el.querySelectorAll('path').forEach(path=>{path.style.setProperty('fill',wordColor,'important');path.style.setProperty('fill-opacity','1','important')});
+    el.classList.add('aya-word-active');
+   }
   }
   let wordFrame=0;
  function trackWordFrame(){
