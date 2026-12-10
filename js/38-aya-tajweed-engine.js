@@ -110,7 +110,7 @@
     if(a[j]==='ّ')hasShadda=true;
     j++;
    }
-   if(hasSukun)out.push({rule:'qalqalah',letter:a[i],index:i,source:'explicit_sukun',strength:hasShadda?'strong':'minor'});
+   if(hasSukun)out.push({rule:'qalqalah',letter:a[i],index:i,source:'explicit_sukun',strength:hasShadda?'akbar':'sughra_explicit'});
   }
   return out;
  }
