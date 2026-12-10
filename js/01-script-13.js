@@ -2445,6 +2445,22 @@ async function getTimingReadId(){
   return FALLBACK_TIMING_READ_ID;
 }
 
+/* عند استعادة الصفحة نُظهر أول آية فيها حتى قبل تشغيل الصوت.
+   يعتمد هذا على نفس بيانات التوقيت والهندسة، ولا يغيّر موضع الصوت. */
+function drawRestoredPageAyahHighlight(){
+  try{
+    if(!Array.isArray(currentTiming) || !currentTiming.length) return false;
+    const pageItems = currentTiming.filter(item => pageFromTiming(item) === currentPage);
+    if(!pageItems.length) return false;
+    const first = getTopmostAyahItem(pageItems) || pageItems[0];
+    if(!first) return false;
+    drawAyahHighlight(first);
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+
 async function loadTimingForCurrentSurah(){
   const surah =
     Number(
@@ -2488,6 +2504,7 @@ async function loadTimingForCurrentSurah(){
     currentTiming = tagTimingItems(timingCache[cacheKey], surah);
     /* حمّل أيضاً توقيت باقي سور الصفحة للضغط المطوّل */
     loadPageHitTiming(currentPage);
+    requestAnimationFrame(()=>drawRestoredPageAyahHighlight());
     return;
   }else if(timingCache[cacheKey]){
     removeIncompleteTimingCache(cacheKey);
@@ -2505,6 +2522,7 @@ async function loadTimingForCurrentSurah(){
         requestAnimationFrame(function(){
           if(typeof positionHighlightLayer === "function") positionHighlightLayer();
           if(typeof syncHighlight === "function") syncHighlight();
+          drawRestoredPageAyahHighlight();
         });
         return;
       }
