@@ -675,7 +675,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
  function refreshWordToggleButton(){
   const button=document.querySelector('#highlightSettingsOverlay [data-word-color-toggle]');
   if(button){
-   const available=isWordColorReader(selectedReader)&&isMadinahActive();
+   const available=isWordColorReader(selectedReader);
    button.hidden=!available;
    button.style.display=available?'':'none';
    button.textContent=wordHighlightEnabled?'🔵 تمييز الكلمة: مفعّل':'⚪ تمييز الكلمة: متوقف';
@@ -690,7 +690,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
  mushafModeObserver.observe(madinahLayer,{attributes:true,attributeFilter:['class']});
  document.addEventListener('click',function(e){
   const toggle=e.target&&e.target.closest&&e.target.closest('#highlightSettingsOverlay [data-word-color-toggle]');
-  if(toggle&&isWordColorReader(selectedReader)&&isMadinahActive()){
+  if(toggle&&isWordColorReader(selectedReader)){
    wordHighlightEnabled=!wordHighlightEnabled;
    localStorage.setItem('ayaWordHighlightEnabled',wordHighlightEnabled?'1':'0');
    refreshWordToggleButton();
