@@ -134,7 +134,7 @@
     list.innerHTML="";
     const current=selectedReader || sel.value;
     const activeRewaya=(localStorage.getItem("ayaQiraat")==="warsh")?"warsh":"hafs";
-    const wordHighlightReaders=new Set(["ajmy","idrees","islamSobhi","khalidJalil","afasyCaliforniaTrial","yasser","shatri","husary","shuraim","minshawi","afasy"]);
+    const wordHighlightReaders=new Set(["ajmy","idrees","islamSobhi","khalidJalil","afasyCaliforniaTrial","yasser","shatri","husary","shuraim","minshawi","afasy","luhaidan"]);
     const favorites=getReaderFavorites(), query=normalizeReaderSearch(search?search.value:"");
     const keys=Object.keys(RECITERS||{}).filter(key=>{
       const r=RECITERS[key]; return !!r && !r.listenOnly && (r.rewaya||"hafs")===activeRewaya;
