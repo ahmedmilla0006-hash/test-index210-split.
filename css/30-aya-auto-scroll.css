@@ -9,3 +9,9 @@
 #pageArea.aya-auto-scroll-mode .aya-auto-scroll-page>img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center;transform:none!important;pointer-events:none}
 #pageArea.aya-auto-scroll-mode .aya-auto-scroll-highlight{position:absolute;pointer-events:none;overflow:visible}
 #pageArea.aya-auto-scroll-mode>#ayahHighlightLayer{visibility:hidden!important}
+
+/* Madinah SVG pages: retain their native glyphs and ayah hit regions in the continuous track. */
+#pageArea.aya-auto-scroll-madinah>#ayaMadinahLayer{visibility:hidden!important}
+#pageArea.aya-auto-scroll-madinah .aya-auto-scroll-page>svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:hidden}
+#pageArea.aya-auto-scroll-madinah .aya-auto-scroll-page .ayahPolygon{pointer-events:none}
+#pageArea.aya-auto-scroll-madinah .aya-auto-scroll-page .ayahPolygon.auto-scroll-active{fill-opacity:.28!important}
