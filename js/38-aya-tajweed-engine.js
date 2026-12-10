@@ -211,7 +211,7 @@
      if(!markRe.test(a[k]))break;
     }
     let nextIndex=m.next;
-    while(nextIndex<a.length && /[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/.test(a[nextIndex]))nextIndex++;
+    while(nextIndex<a.length && markRe.test(a[nextIndex]))nextIndex++;
     nextLetter=a[nextIndex]||'';
     if(nextLetter)nextMarks=marksAfter(a,nextIndex).marks;
     const afterKasraWithIsti3la=prevHaraka==='ِ'&&ISTI3LA.includes(nextLetter)&&!nextMarks.includes('ِ');
