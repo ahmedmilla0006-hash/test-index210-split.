@@ -195,7 +195,7 @@
  }
  function classifyRa(word,options){
   const a=Array.from(String(word||'')),out=[];
-  const markRe=/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640]/;
+  const markRe=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/;
   for(let i=0;i<a.length;i++){
    if(a[i]!=='ر')continue;
    const m=marksAfter(a,i).marks;
