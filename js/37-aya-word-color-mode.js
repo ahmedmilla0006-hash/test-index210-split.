@@ -47,9 +47,26 @@ const layer=document.createElement('div');
   document.documentElement.classList.toggle('aya-word-only-mode',only);
   if(only&&typeof clearAyahHighlight==='function')clearAyahHighlight();
  }
- function pageNumber(){return Math.max(1,Math.min(604,Number(currentPage)||1))}
+ function pageNumber(){
+  // أثناء التمرير المتصل، الصفحة النشطة تُستخرج من توقيت التلاوة لا من currentPage الثابت.
+  if(pageArea.classList.contains('aya-auto-scroll-mode')){
+   try{
+    const item=typeof getActiveTiming==='function'?getActiveTiming():null;
+    const page=item&&typeof pageFromTiming==='function'?Number(pageFromTiming(item)):0;
+    if(page>=1&&page<=604)return page;
+   }catch(e){}
+  }
+  return Math.max(1,Math.min(604,Number(currentPage)||1));
+ }
  function isMadinahActive(){return madinahLayer.classList.contains('active')}
- function getVisiblePageElement(){return isMadinahActive()?madinahLayer:document.getElementById('quranPage')}
+ function getVisiblePageElement(){
+  if(pageArea.classList.contains('aya-auto-scroll-mode')){
+   const track=document.getElementById('ayaAutoScrollTrack');
+   const page=track&&track.querySelector('.aya-auto-scroll-page[data-page="'+pageNumber()+'"]');
+   if(page)return page;
+  }
+  return isMadinahActive()?madinahLayer:document.getElementById('quranPage');
+ }
  function align(){
   const pageElement=getVisiblePageElement();if(!pageElement)return;
   const r=pageElement.getBoundingClientRect(),a=pageArea.getBoundingClientRect();
@@ -870,4 +887,6 @@ const madinahSvg=madinahLayer.querySelector('svg');
   if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
  },500);
  window.addEventListener('resize',align);
+ // حافظ على محاذاة طبقة الكلمة مع الصفحة الصحيحة أثناء انتقال المصحف المتصل.
+ pageArea.addEventListener('scroll',()=>{if(enabled&&pageArea.classList.contains('aya-auto-scroll-mode'))align();},{passive:true});
 })();
