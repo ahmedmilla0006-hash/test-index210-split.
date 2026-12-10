@@ -5,7 +5,7 @@
 (function (root) {
  'use strict';
  if (root.AyaTajweedLetterMapper) return;
- const MARK_RE=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\\s]/;
+ const MARK_RE=/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\s]/;
  const BASE_RE=/[ء-يٱٰ]/;
  const RULE_SOURCE={
   izhar_halq:'noon',idgham_ghunnah:'noon',idgham_without_ghunnah:'noon',
