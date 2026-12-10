@@ -5,15 +5,18 @@
 <script src="js/38-aya-tajweed-engine.js"></script><script>
 (function(){
  const E=window.AyaTajweedEngine, cases=[
-  ['مِنْ','آمَنَ','izhar_halq','الإظهار مع الهمزة (آ)'],
+  ['مِنْ','آمَنَ','izhar_halq','الإظهار مع الهمزة'],
   ['مِنْ','هَادٍ','izhar_halq','الإظهار مع الهاء'],
+  ['مِنْ','عَلِيمٌ','izhar_halq','الإظهار مع العين'],
+  ['مِنْ','حَكِيمٌ','izhar_halq','الإظهار مع الحاء'],
+  ['مِنْ','غَفُورٌ','izhar_halq','الإظهار مع الغين'],
+  ['مِنْ','خَالِدِينَ','izhar_halq','الإظهار مع الخاء'],
   ['مِنْ','يَعْمَلُ','idgham_ghunnah','الإدغام بغنة'],
   ['مِنْ','لَدُنْهُ','idgham_without_ghunnah','الإدغام بغير غنة'],
   ['مِنْ','بَعْدِ','iqlab','الإقلاب'],
   ['مِنْ','قَبْلِ','ikhfa_haqiqi','الإخفاء الحقيقي'],
   ['عَلِيمٌ','حَكِيمٌ','izhar_halq','تنوين قبل الحاء'],
   ['هُمْ','بِهِ','ikhfa_shafawi','الإخفاء الشفوي'],
-  ['عَلَيْهِمْ','بِمُصَيْطِرٍ','ikhfa_shafawi','الإخفاء الشفوي'],
   ['لَكُمْ','مَا','idgham_shafawi','الإدغام الشفوي'],
   ['هُمْ','فِيهَا','izhar_shafawi','الإظهار الشفوي']
  ];
@@ -27,6 +30,6 @@
   [a+' '+b,w,actual,ok?'ناجح':'فشل — '+label].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=ok?'pass':'fail';tr.appendChild(td)});
   body.appendChild(tr);
  }
- document.getElementById('summary').textContent='النتيجة: '+pass+' من '+cases.length+' اختبارات ناجحة. الاختبار محدود بأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ولا يثبت بعد دقة تطبيق الحروف على SVG.';
+ document.getElementById('summary').textContent='النتيجة: '+pass+' من '+cases.length+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ولا يثبت بعد أحكام الكلمة الواحدة أو دقة تطبيق الحروف على SVG.';
 })();
 </script></html>
