@@ -4,7 +4,7 @@
  const area=document.getElementById('pageArea'), image=document.getElementById('quranPage');
  const baseLayer=document.getElementById('ayahHighlightLayer'), audio=document.getElementById('audio');
  if(!area||!image||!audio)return;
- let enabled=false,track=null,raf=0,lastPage=0,generation=0,lastFrameAt=0,appendPromise=Promise.resolve();
+ let enabled=false,track=null,raf=0,lastPage=0,generation=0,lastFrameAt=0,appendPromise=Promise.resolve(),lastPaintedOverlay=null;
  const svgCache=new Map();
  const clampPage=n=>Math.max(1,Math.min(604,Number(n)||1));
  const pageHeight=()=>Math.max(1,area.clientHeight);
@@ -96,16 +96,20 @@
  }
  function targetY(item){
   const list=typeof currentTiming!=='undefined'?currentTiming:[],i=list.indexOf(item),y1=itemY(item);if(y1==null)return null;
-  const pg=activePage(item),next=i>=0?list[i+1]:null;
-  const y2=next&&activePage(next)===pg?itemY(next):null;
+  /* Continue interpolation into the next timed word, including across page boundaries. */
+  const next=i>=0?list[i+1]:null,y2=next?itemY(next):null;
   const st=Number(item.start_time),en=Number(item.end_time),now=audio.currentTime*1000;
   const fraction=Number.isFinite(st)&&Number.isFinite(en)&&en>st?Math.max(0,Math.min(1,(now-st)/(en-st))):0;
   return y2!=null?y1+(y2-y1)*fraction:y1;
  }
  function paintActive(){
-  if(!track)return;const item=currentItem();if(!item)return;
-  const pg=activePage(item),box=track.querySelector('[data-page="'+pg+'"]'),overlay=box&&box.querySelector('svg');if(!overlay)return;
-  overlay.replaceChildren();const pts=polygonPoints(item);if(!pts.length)return;
+  if(!track)return;const item=currentItem();
+  const pg=activePage(item),box=track.querySelector('[data-page="'+pg+'"]'),overlay=box&&box.querySelector('svg');
+  if(lastPaintedOverlay&&lastPaintedOverlay!==overlay)lastPaintedOverlay.replaceChildren();
+  if(!overlay){lastPaintedOverlay=null;return;}
+  lastPaintedOverlay=overlay;overlay.replaceChildren();
+  if(!item)return;
+  const pts=polygonPoints(item);if(!pts.length)return;
   const mode=typeof highlightMode!=='undefined'?highlightMode:'ayah-highlight';if(mode==='none'||mode==='word-only')return;
   const ns='http://www.w3.org/2000/svg',points=pts.map(p=>p[0]+','+p[1]).join(' ');
   const color=typeof getAyahDisplayColor==='function'?getAyahDisplayColor():(typeof highlightColor!=='undefined'?highlightColor:'#168443');
@@ -145,7 +149,7 @@
   enabled=!!on&&!isMadinah();const b=button();b.textContent=enabled?'التمرير التلقائي: تشغيل':'التمرير التلقائي: إيقاف';b.setAttribute('aria-pressed',String(enabled));
   area.classList.toggle('aya-auto-scroll-mode',enabled);
   if(enabled){lastPage=0;const active=currentItem();rebuild(activePage(active)|| (typeof currentPage!=='undefined'?currentPage:1)).then(()=>{updateTarget(true,0);if(!audio.paused)start();});}
-  else{stop();generation++;if(track){track.remove();track=null;}image.style.display='';if(baseLayer)baseLayer.style.visibility='';area.scrollTop=0;}
+  else{stop();generation++;if(track){track.remove();track=null;}lastPaintedOverlay=null;image.style.display='';if(baseLayer)baseLayer.style.visibility='';area.scrollTop=0;}
  }
  audio.addEventListener('playing',start);audio.addEventListener('pause',stop);audio.addEventListener('ended',stop);
  audio.addEventListener('seeking',stop);audio.addEventListener('seeked',()=>{if(enabled){updateTarget(true,0);if(!audio.paused)start();}});
