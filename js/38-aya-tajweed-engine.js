@@ -137,10 +137,10 @@
  // Uthmani word. Stop-dependent madd is emitted only when options.stop is true.
  const isHamza=c=>['ء','أ','إ','ؤ','ئ','ٱ'].includes(c);
  const isSukunMark=c=>c==='ْ'||c==='ۡ';
- function marksAfter(a,i){let j=i+1,m=[];while(j<a.length&&/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]/.test(a[j])){m.push(a[j]);j++;}return {next:j,marks:m};}
+ function marksAfter(a,i){let j=i+1,m=[];while(j<a.length&&/[\u064B-\u065F\u0670\u06D6-\u06ED]/.test(a[j])){m.push(a[j]);j++;}return {next:j,marks:m};}
  function classifyMaddWord(word,nextWord,options){
   const a=Array.from(String(word||'')),b=Array.from(String(nextWord||'')),opt=options||{},out=[];
-  const baseHaraka=(i)=>{for(let k=i-1;k>=0;k--){if(/[\\u064B-\\u065F]/.test(a[k]))return a[k];if(!/[\\u0670\\u06D6-\\u06ED\\u0640]/.test(a[k]))break;}return '';};
+  const baseHaraka=(i)=>{for(let k=i-1;k>=0;k--){if(/[\u064B-\u065F]/.test(a[k]))return a[k];if(!/[\u0670\u06D6-\u06ED\u0640]/.test(a[k]))break;}return '';};
   for(let i=0;i<a.length;i++){
    const ch=a[i],m=marksAfter(a,i),prev=baseHaraka(i);
    const dagger=ch==='ٰ';
@@ -154,10 +154,10 @@
     rule='madd_lazim';trigger='sukun_or_shadda_after_madd';
    } else if(isHamza(following)){
     rule='madd_wajib_muttasil';trigger='hamza_same_word';
-   } else if(isHamza(b.find(x=>!/[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED\\u0640\\s]/.test(x))||'')){
+   } else if(isHamza(b.find(x=>!/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\\s]/.test(x))||'')){
     rule='madd_jaiz_munfasil';trigger='hamza_next_word';
    } else if(i>0&&isHamza(a[i-1])){
-    rule='madd_bad al'.replace(' ','_');trigger='hamza_before_madd';
+    rule='madd_badal';trigger='hamza_before_madd';
    }
    out.push({rule,letter:ch,index:i,trigger,source:'orthographic_candidate'});
   }
@@ -214,7 +214,8 @@
    ikhfa_shafawi:'الإخفاء الشفوي',
    qalqalah:'القلقلة — عند السكون الصريح',
    lam_shamsiyyah:'اللام الشمسية',
-   lam_qamariyyah:'اللام القمرية',\n   madd_tabii:'المد الطبيعي (مرشح يحتاج ضبط الرسم)',\n   madd_wajib_muttasil:'المد الواجب المتصل',\n   madd_jaiz_munfasil:'المد الجائز المنفصل',\n   madd_bad_al:'مد البدل',\n   madd_lazim:'المد اللازم',\n   madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',\n   madd_leen:'مد اللين (يتطلب الوقف)'
+   lam_qamariyyah:'اللام القمرية',
+   madd_tabii:'المد الطبيعي (مرشح يحتاج ضبط الرسم)',\n   madd_wajib_muttasil:'المد الواجب المتصل',\n   madd_jaiz_munfasil:'المد الجائز المنفصل',\n   madd_bad_al:'مد البدل',\n   madd_lazim:'المد اللازم',\n   madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',\n   madd_leen:'مد اللين (يتطلب الوقف)'
   })
  });
 })();
