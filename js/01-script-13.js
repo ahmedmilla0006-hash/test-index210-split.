@@ -2284,6 +2284,9 @@ function drawAyahHighlight(item){
   }catch(e){}
 
 
+  /* إدريس أبكر: تلوين الكلمة فقط، مع إبقاء حدث الآية للمزامنة والعلامات المرجعية. */
+  if(selectedReader === "idrees") return;
+
   if(highlightMode === "none" || highlightMode === "word-only") return;
   if(!item || !item.polygon || !page.complete) return;
 
