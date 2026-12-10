@@ -12,7 +12,7 @@
   ['مِنْ','بَعْدِ','iqlab','الإقلاب'],
   ['مِنْ','قَبْلِ','ikhfa_haqiqi','الإخفاء الحقيقي'],
   ['عَلِيمٌ','حَكِيمٌ','izhar_halq','تنوين قبل الحاء'],
-  ['هُمْ','بِهِ','null','الميم الساكنة: المثال هنا غير مضبوط كسكون صريح'],
+  ['هُمْ','بِهِ','ikhfa_shafawi','الإخفاء الشفوي'],
   ['عَلَيْهِمْ','بِمُصَيْطِرٍ','ikhfa_shafawi','الإخفاء الشفوي'],
   ['لَكُمْ','مَا','idgham_shafawi','الإدغام الشفوي'],
   ['هُمْ','فِيهَا','izhar_shafawi','الإظهار الشفوي']
@@ -20,7 +20,7 @@
  let pass=0;const body=document.getElementById('rows');
  for(const [a,b,w,label] of cases){
   let got=null;
-  if(label.includes('الميم')) got=E.classifyMeemSakin(a,b);
+  if(w.endsWith('_shafawi')) got=E.classifyMeemSakin(a,b);
   else got=E.classifyNoonOrTanwin(a,b);
   const actual=got?got.rule:'null',ok=actual===w;if(ok)pass++;
   const tr=document.createElement('tr');
