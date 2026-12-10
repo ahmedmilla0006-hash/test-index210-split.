@@ -169,7 +169,7 @@ const madinahSvg=madinahLayer.querySelector('svg');
      .then(async res=>{
       if(!res.ok)throw new Error('تعذر جلب تسجيل القارئ وتوقيتاته من Quran.com');
       const data=await res.json(),file=data.audio_file||{},timestamps=Array.isArray(file.timestamps)?file.timestamps:[];
-      const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&segmentedWord(seg));
+      const hasWordSegments=timestamps.some(v=>Array.isArray(v.segments)&&v.segments.some(seg=>Array.isArray(seg)&&seg.length>=3&&Number.isFinite(Number(seg[1]))&&Number.isFinite(Number(seg[2]))&&Number(seg[2])>Number(seg[1])));
       if(!file.audio_url)throw new Error('لا يوجد رابط صوت لهذا التسجيل');
       return {url:file.audio_url,timestamps,hasWordSegments,readerKey,reciterId,audioFileId:file.id||null};
      });
