@@ -36,7 +36,7 @@
   let b=document.getElementById('ayaAutoScrollToggle');
   if(!b){
    b=document.createElement('button');b.id='ayaAutoScrollToggle';b.type='button';
-   b.setAttribute('aria-label','التمرير التلقائي');b.title='تشغيل أو إيقاف التمرير التلقائي';
+   b.setAttribute('aria-label','تشغيل أو إيقاف التمرير التلقائي');
    b.setAttribute('aria-pressed','false');
    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 4.5 10 8l-6.5 3.5zM15 4v13m-4-4 4 4 4-4M15 10v9m-4-4 4 4 4-4" /></svg>';
    b.addEventListener('click',()=>setEnabled(!enabled));
@@ -154,8 +154,8 @@
  function start(){if(enabled&&!audio.paused&&!raf){lastFrameAt=0;raf=requestAnimationFrame(frame);}}
  function stop(){if(raf)cancelAnimationFrame(raf);raf=0;lastFrameAt=0;}
  function setEnabled(on){
-  if(on&&isMadinah()){const b=button();b.textContent='غير متاح في مصحف المدينة حالياً';return;}
-  enabled=!!on&&!isMadinah();const b=button();b.textContent=enabled?'التمرير التلقائي: تشغيل':'التمرير التلقائي: إيقاف';b.setAttribute('aria-pressed',String(enabled));
+  if(on&&isMadinah()){button();return;}
+  enabled=!!on&&!isMadinah();const b=button();b.setAttribute('aria-pressed',String(enabled));
   area.classList.toggle('aya-auto-scroll-mode',enabled);
   if(enabled){lastPage=0;const active=currentItem();rebuild(activePage(active)|| (typeof currentPage!=='undefined'?currentPage:1)).then(()=>{updateTarget(true,0);if(!audio.paused)start();});}
   else{stop();generation++;if(track){track.remove();track=null;}lastPaintedOverlay=null;image.style.display='';if(baseLayer)baseLayer.style.visibility='';area.scrollTop=0;}
