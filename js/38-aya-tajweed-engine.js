@@ -253,13 +253,6 @@
    if(allah)out.push({...allah,wordIndex:i});
    const hamza=classifyInitialHamza(w);
    if(hamza)out.push({...hamza,wordIndex:i});
-   for(const g of classifyGhunna(w))out.push({...g,wordIndex:i});
-   for(const t of classifyTafkhimLetters(w))out.push({...t,wordIndex:i});
-   for(const r of classifyRa(w))out.push({...r,wordIndex:i});
-   const allah=classifyLafzAllah(i?String(words[i-1].text||words[i-1]):'',w);
-   if(allah)out.push({...allah,wordIndex:i});
-   const hamza=classifyInitialHamza(w);
-   if(hamza)out.push({...hamza,wordIndex:i});
   }
   return out;
  }
