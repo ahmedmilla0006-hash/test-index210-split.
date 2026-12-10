@@ -48,6 +48,8 @@
  function positionOverlay(box){
   const g=imageGeometry(box),svg=box&&box.querySelector('svg');if(!g||!svg)return;
   svg.style.left=g.left+'px';svg.style.top=g.top+'px';svg.style.width=g.width+'px';svg.style.height=g.height+'px';
+  /* Keep exactly one Quran-line-sized breathing space between consecutive pages. */
+  box.style.marginBottom=(g.height/18)+'px';
  }
  async function rebuild(centerOverride){
   if(!enabled||isMadinah())return;
@@ -65,8 +67,8 @@
   if(token!==generation)return;
   if(track)track.remove();track=next;area.insertBefore(track,area.firstChild);
   image.style.display='none';if(baseLayer)baseLayer.style.visibility='hidden';
-  const centerIndex=pages.indexOf(center);
-  area.scrollTop=Math.max(0,centerIndex)*h;
+  const centerBox=track.querySelector('[data-page="'+center+'"]');
+  area.scrollTop=centerBox?centerBox.offsetTop:0;
   lastPage=center;lastFrameAt=0;
   track.querySelectorAll('.aya-auto-scroll-page').forEach(positionOverlay);
   paintActive();
@@ -74,8 +76,7 @@
  function itemY(item){
   const pg=activePage(item),box=track&&track.querySelector('[data-page="'+pg+'"]');if(!box)return null;
   const vb=parseBox(box.dataset.viewBox),cy=polygonCenter(item),g=imageGeometry(box);if(cy==null||!g)return null;
-  const pageIndex=Array.prototype.indexOf.call(track.children,box);
-  return pageIndex*pageHeight()+g.top+((cy-vb.y)/vb.h)*g.height;
+  return box.offsetTop+g.top+((cy-vb.y)/vb.h)*g.height;
  }
  function targetY(item){
   const list=typeof currentTiming!=='undefined'?currentTiming:[],i=list.indexOf(item),y1=itemY(item);if(y1==null)return null;
