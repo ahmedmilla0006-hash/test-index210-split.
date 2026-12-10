@@ -75,7 +75,7 @@
  function updateTarget(force){
   if(!enabled||!track||audio.paused||audio.seeking)return;const item=currentItem();if(!item)return;
   const pg=Number(typeof pageFromTiming==='function'?pageFromTiming(item):currentPage);
-  if(pg!==lastPage&&pg>=1){rebuild();return;}
+  if(pg!==lastPage&&pg>=1){lastPage=pg;rebuild();return;}
   const y=targetY(item);if(y==null)return;const desired=Math.max(0,y-pageHeight()*.42);
   if(force)area.scrollTop=desired;else{const d=desired-area.scrollTop,step=Math.max(1,(Number(audio.playbackRate)||1)*pageHeight()*.018);area.scrollTop+=Math.max(-step,Math.min(step,d));}
   paintActive();
