@@ -48,8 +48,8 @@
  function positionOverlay(box){
   const g=imageGeometry(box),svg=box&&box.querySelector('svg');if(!g||!svg)return;
   svg.style.left=g.left+'px';svg.style.top=g.top+'px';svg.style.width=g.width+'px';svg.style.height=g.height+'px';
-  /* The page wrapper itself is fitted to the rendered SVG, not the viewport height. */
-  box.style.marginBottom=(g.height/18)+'px';
+  /* Join consecutive mushaf pages edge-to-edge: no artificial white gap. */
+  box.style.marginBottom='0px';
  }
  async function rebuild(centerOverride){
   if(!enabled||isMadinah())return;
