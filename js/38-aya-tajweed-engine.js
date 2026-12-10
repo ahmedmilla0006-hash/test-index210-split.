@@ -215,7 +215,13 @@
    qalqalah:'القلقلة — عند السكون الصريح',
    lam_shamsiyyah:'اللام الشمسية',
    lam_qamariyyah:'اللام القمرية',
-   madd_tabii:'المد الطبيعي (مرشح يحتاج ضبط الرسم)',\n   madd_wajib_muttasil:'المد الواجب المتصل',\n   madd_jaiz_munfasil:'المد الجائز المنفصل',\n   madd_bad_al:'مد البدل',\n   madd_lazim:'المد اللازم',\n   madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',\n   madd_leen:'مد اللين (يتطلب الوقف)'
+   madd_tabii:'المد الطبيعي (مرشح يحتاج ضبط الرسم)',
+   madd_wajib_muttasil:'المد الواجب المتصل',
+   madd_jaiz_munfasil:'المد الجائز المنفصل',
+   madd_badal:'مد البدل',
+   madd_lazim:'المد اللازم',
+   madd_arid_lissukun:'المد العارض للسكون (يتطلب سياق الوقف)',
+   madd_leen:'مد اللين (يتطلب الوقف)'
   })
  });
 })();
