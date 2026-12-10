@@ -142,8 +142,8 @@
    track.querySelectorAll('.ayahPolygon.auto-scroll-active').forEach(p=>{p.classList.remove('auto-scroll-active');p.style.removeProperty('fill');p.style.removeProperty('fill-opacity');p.style.removeProperty('stroke');});
    if(!box||!item)return;
    const surah=Number(item._surah||item.surah||(typeof timingSurahLoaded!=='undefined'?timingSurahLoaded:0)),ayah=Number(item.ayah);
-   const polygon=box.querySelector('.ayahPolygon[surah="'+surah+'"][ayah="'+ayah+'"]');
-   if(polygon){const mode=typeof highlightMode!=='undefined'?highlightMode:'ayah-highlight';if(mode!=='none'&&mode!=='word-only'){const color=typeof getAyahDisplayColor==='function'?getAyahDisplayColor():'#168443';polygon.classList.add('auto-scroll-active');polygon.style.setProperty('fill',color,'important');polygon.style.setProperty('fill-opacity','0.28','important');polygon.style.setProperty('stroke',color,'important');polygon.style.setProperty('stroke-width','1.2','important');}}
+   // مصحف المدينة: تلوين نص الآية والكلمة يتم عبر طبقة الكلمات المتزامنة،
+   // ولا نضيف تعبئة أو تظليلًا لمضلع الآية فوق رسم المصحف.
    return;
   }
   const overlay=box&&box.querySelector('.aya-auto-scroll-highlight');
