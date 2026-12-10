@@ -30,6 +30,22 @@
   [a+' '+b,w,actual,ok?'ناجح':'فشل — '+label].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=ok?'pass':'fail';tr.appendChild(td)});
   body.appendChild(tr);
  }
- document.getElementById('summary').textContent='النتيجة: '+pass+' من '+cases.length+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ولا يثبت بعد أحكام الكلمة الواحدة أو دقة تطبيق الحروف على SVG.';
+ // Intra-word noon sakin: verified Quranic word forms in Hafs.
+ const innerCases=[
+  ['أَنْعَمْتَ','izhar_halq','أَنْعَمْتَ — إظهار حلقي قبل العين'],
+  ['أَنْبِئْهُمْ','iqlab','أَنْبِئْهُمْ — إقلاب قبل الباء'],
+  ['الْمُنْذَرِينَ','ikhfa_haqiqi','الْمُنْذَرِينَ — إخفاء قبل الذال'],
+  ['أَنْزَلْنَا','ikhfa_haqiqi','أَنْزَلْنَا — إخفاء قبل الزاي'],
+  ['الدُّنْيَا','izhar_mutlaq','الدُّنْيَا — إظهار مطلق'],
+  ['صِنْوَانٌ','izhar_mutlaq','صِنْوَانٌ — إظهار مطلق'],
+  ['قِنْوَانٌ','izhar_mutlaq','قِنْوَانٌ — إظهار مطلق']
+ ];
+ for(const [word,w,label] of innerCases){
+  const got=E.classifyIntraWordNoon(word),actual=got?got.rule:'null',ok=actual===w;if(ok)pass++;
+  const tr=document.createElement('tr');
+  [word,w,actual,ok?'ناجح':'فشل — '+label].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===3)td.className=ok?'pass':'fail';tr.appendChild(td)});
+  body.appendChild(tr);
+ }
+ document.getElementById('summary').textContent='النتيجة: '+pass+' من '+(cases.length+innerCases.length)+' اختبارات ناجحة. الاختبار يغطي عيّنات أساسية لأحكام النون/التنوين والميم الساكنة بين كلمتين؛ ويشمل الآن حالات داخل الكلمة؛ ولا يثبت دقة تطبيق الحروف على SVG.';
 })();
 </script></html>
