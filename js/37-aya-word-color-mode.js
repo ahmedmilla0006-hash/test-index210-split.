@@ -879,7 +879,11 @@ const madinahSvg=madinahLayer.querySelector('svg');
    return originalReaderChange.call(this,event);
   };
  }
- // يبدأ وضع الكلمات تلقائياً عند اختيار أي قارئ مدعوم في المصحفين.
+ // ثبّت ربط توقيت القارئ فور تحميل الإضافة، قبل حساب بداية الصفحة المحفوظة.
+ // يبقى المؤقت كاحتياط إذا تعذّر التفعيل الأول لأي سبب.
+ if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
+ window.__ayaTimingHooksReady=true;
+ window.dispatchEvent(new Event('aya:timing-hooks-ready'));
  setInterval(()=>{
   if(AUTO_ENABLE_WORD_COLOR&&!enabled)enable();
  },500);
