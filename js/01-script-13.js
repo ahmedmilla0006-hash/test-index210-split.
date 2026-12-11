@@ -3376,7 +3376,26 @@ function updateAudioSource(keepPosition = false, options = {}){
     let seekMs = null;
     let surahNum = 0;
     /* عند بدء التطبيق نبدأ من أول آية في الصفحة المحفوظة، لجميع القراء. */
+    const isStartupRestore = ayaStartupResumePending;
     ayaStartupResumePending = false;
+
+    /* انتظر تثبيت روابط توقيت القارئ في الإضافة 37 عند فتح التطبيق فقط.
+       يمنع حساب بداية الصفحة بتوقيت المصدر الافتراضي قبل ربط توقيت QUA/Quran.com. */
+    if(isStartupRestore && !window.__ayaTimingHooksReady){
+      await new Promise(resolve=>{
+        let settled=false;
+        const finish=()=>{
+          if(settled)return;
+          settled=true;
+          window.removeEventListener("aya:timing-hooks-ready",finish);
+          resolve();
+        };
+        window.addEventListener("aya:timing-hooks-ready",finish,{once:true});
+        setTimeout(finish,2500);
+        if(window.__ayaTimingHooksReady)finish();
+      });
+    }
+    if(pageToken !== audioPageToken || currentPage !== targetPage)return;
 
     try{
       /*
