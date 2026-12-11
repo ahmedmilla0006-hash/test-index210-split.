@@ -3397,6 +3397,23 @@ function updateAudioSource(keepPosition = false, options = {}){
     }
     if(pageToken !== audioPageToken || currentPage !== targetPage)return;
 
+    /* عند جاهزية توقيتات القارئ، أبطل أي نتيجة صفحة جُمعت قبل تركيب
+       wrappers الملف 37؛ وإلا قد تبقى بيانات MP3Quran القديمة في الذاكرة. */
+    if(isStartupRestore){
+      pageHitTimingToken++;
+      pageHitTiming = [];
+      pageHitTimingPage = 0;
+      pageHitTimingReader = "";
+      pageHitTimingLoaded = false;
+      pageHitTimingPromise = null;
+      pageHitTimingPendingPage = 0;
+      pageHitTimingPendingReader = "";
+    }
+    const strictReaderTiming = !!(
+      typeof window.__ayaQuranComOnlyReader === "function" &&
+      window.__ayaQuranComOnlyReader(selectedReader)
+    );
+
     try{
       /*
         مصدر القرار الوحيد لبداية الصفحة:
@@ -3442,8 +3459,9 @@ function updateAudioSource(keepPosition = false, options = {}){
           }
         }
 
-        /* إن لم يوجد توقيت صالح في السورة، استخدم توقيت الآية العليا نفسها. */
-        if(seekMs == null){
+        /* لا نستخدم توقيت الصفحة الخام إذا كان القارئ مربوطاً بمصدر توقيت مستقل.
+           fallback هنا قد يخلط تسجيل MP3Quran بتوقيت Quran.com/اللحيدان. */
+        if(seekMs == null && !strictReaderTiming){
           const st = Number(top.start_time);
           if(Number.isFinite(st)) seekMs = st;
           if(Number(top.ayah) === 1 && typeof surahs !== "undefined" &&
@@ -3480,6 +3498,15 @@ function updateAudioSource(keepPosition = false, options = {}){
 
     if(!surahNum){
       surahNum = Number(getSurahNumberForPage(targetPage)) || 1;
+    }
+
+    /* إذا تعذر الحصول على توقيت مطابق لمصدر القارئ، لا نشغّل من صفر
+       أو من توقيت قارئ آخر؛ ننتظر إصلاح/توفر بيانات المصدر الصحيح. */
+    if(strictReaderTiming && (!surahNum || seekMs == null || !Number.isFinite(Number(seekMs)))){
+      console.error("[Aya startup page timing unavailable]",{
+        reader:selectedReader,page:targetPage,surah:surahNum
+      });
+      return;
     }
 
     /* لا نستعيد ثانية قديمة خاصة بالقارئ؛ نلتزم ببداية الصفحة المحسوبة أعلاه. */
