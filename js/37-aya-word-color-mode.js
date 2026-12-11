@@ -789,12 +789,14 @@ const madinahSvg=madinahLayer.querySelector('svg');
   };
   // صحّح مصدر الصوت الأول بعد تحميل هذا الملف؛ فالتهيئة الأساسية قد تكون
   // حمّلت ملف MP3Quran قبل تثبيت ربط Quran.com في هذه الإضافة.
+  // مهم: لا تحتفظ بالموضع القديم هنا؛ قد يكون صفراً قبل اكتمال استعادة الصفحة.
+  // أعد حساب بداية الصفحة المحفوظة بعد تثبيت توقيت القارئ الصحيح.
   if(isQuranComReader(selectedReader)){
    const startupReader=selectedReader;
    const startupSurah=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
    setTimeout(()=>{
     if(selectedReader!==startupReader||!isQuranComReader(startupReader))return;
-    window.updateAudioSource(true,{autoContinue:!audio.paused,surahNumber:startupSurah});
+    window.updateAudioSource(false,{autoContinue:!audio.paused,surahNumber:startupSurah});
    },0);
   }
  }
