@@ -787,11 +787,11 @@ const madinahSvg=madinahLayer.querySelector('svg');
     return false;
    }
   };
-  // صحّح مصدر الصوت الأول بعد تحميل هذا الملف؛ فالتهيئة الأساسية قد تكون
-  // حمّلت ملف MP3Quran قبل تثبيت ربط Quran.com في هذه الإضافة.
-  // مهم: لا تحتفظ بالموضع القديم هنا؛ قد يكون صفراً قبل اكتمال استعادة الصفحة.
-  // أعد حساب بداية الصفحة المحفوظة بعد تثبيت توقيت القارئ الصحيح.
-  if(isQuranComReader(selectedReader)){
+  // أبقِ تصحيح المصدر الأول لبقية قراء Quran.com كما كان دون تغيير.
+  // اللحيدان والحصري يستعيدان موضع الصفحة من startFromTop في الملف الأساسي:
+  // استدعاء updateAudioSource مع surahNumber هنا يدخل فرع «بداية السورة»
+  // ويُلغي قفزة أول آية في الصفحة؛ لذلك نستثنيهما من هذا التصحيح الإضافي.
+  if(isQuranComReader(selectedReader)&&selectedReader!=='luhaidan'&&selectedReader!=='husary'){
    const startupReader=selectedReader;
    const startupSurah=Number(currentAudioSurah||getSurahNumberForPage(currentPage));
    setTimeout(()=>{
